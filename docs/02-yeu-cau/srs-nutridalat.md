@@ -885,9 +885,211 @@ toàn bộ điều kiện đánh giá.
 
 ## 5. YÊU CẦU BẢO MẬT CHI TIẾT
 
-Chưa đặc tả trong phiên bản 0.1.
 
-Các yêu cầu sẽ được bổ sung với mã SEC-xxx.
+## 5. YÊU CẦU BẢO MẬT CHI TIẾT
+
+### 5.1. Xác thực người dùng nội bộ
+
+**SEC-001: Xác thực tại Backend**
+
+- Nhân viên và Admin phải đăng nhập trước khi truy cập
+  các chức năng quản trị.
+- Spring Security chịu trách nhiệm xác thực.
+- Không tin tưởng vai trò do Frontend tự khai báo.
+- Kiểm thử: Truy cập API quản trị khi chưa đăng nhập
+  phải bị từ chối.
+
+**SEC-002: Bảo vệ mật khẩu**
+
+- Mật khẩu phải được băm bằng thuật toán phù hợp,
+  chẳng hạn Argon2id hoặc BCrypt.
+- Không lưu mật khẩu dạng văn bản thuần.
+- Không trả mật khẩu hoặc giá trị băm qua API.
+- Kiểm thử: Database không chứa mật khẩu thuần.
+
+**SEC-003: Chống dò mật khẩu**
+
+- Hạn chế số lần đăng nhập thất bại.
+- Áp dụng giới hạn tần suất theo tài khoản
+  và các tín hiệu rủi ro phù hợp.
+- Không tiết lộ tài khoản có tồn tại hay không.
+- Kiểm thử: Đăng nhập sai liên tiếp phải
+  kích hoạt cơ chế hạn chế.
+
+**SEC-004: Quản lý phiên đăng nhập**
+
+- Phiên xác thực phải có thời hạn hiệu lực.
+- Đăng xuất phải vô hiệu hóa phiên phù hợp.
+- Khi thay đổi quyền hoặc vô hiệu hóa tài khoản,
+  quyền truy cập phải được cập nhật kịp thời.
+- Cookie phiên, nếu được sử dụng, phải cấu hình
+  HttpOnly, Secure khi dùng HTTPS và SameSite phù hợp.
+- Không lưu thông tin xác thực nhạy cảm
+  trong localStorage.
+- Kiểm thử: Phiên hết hạn không truy cập được API bảo vệ.
+
+### 5.2. Phân quyền
+
+**SEC-005: Kiểm soát quyền theo vai trò**
+
+- Hệ thống phân biệt Khách hàng, Nhân viên và Admin.
+- Nhân viên chỉ được sử dụng chức năng được cấp quyền.
+- Backend kiểm tra quyền tại các API.
+- Kiểm thử: Nhân viên không có quyền
+  không được sử dụng chức năng Admin.
+
+**SEC-006: Chống truy cập trái phép dữ liệu**
+
+- Backend phải kiểm tra quyền trên từng tài nguyên.
+- Không được truy cập dữ liệu khác chỉ bằng cách
+  thay đổi ID trong đường dẫn hoặc request.
+- Kiểm thử: Yêu cầu truy cập tài nguyên không có quyền
+  phải bị từ chối.
+
+**SEC-007: Ngăn tự nâng quyền**
+
+- Chỉ Admin có quyền mới được phân quyền.
+- Không chấp nhận vai trò do client tự gửi
+  nếu người thực hiện không có thẩm quyền.
+- Ghi nhật ký thay đổi quyền.
+- Kiểm thử: Nhân viên không tự cấp quyền Admin.
+
+### 5.3. Bảo vệ REST API
+
+**SEC-008: Validation dữ liệu đầu vào**
+
+- Backend kiểm tra kiểu dữ liệu, độ dài,
+  định dạng và các ràng buộc nghiệp vụ.
+- Không tin tưởng dữ liệu từ Frontend.
+- Không xử lý dữ liệu vượt giới hạn cho phép.
+- Kiểm thử: Request không hợp lệ bị từ chối an toàn.
+
+**SEC-009: Phòng chống SQL Injection**
+
+- Truy vấn dữ liệu sử dụng cơ chế tham số hóa.
+- Không nối trực tiếp dữ liệu người dùng
+  thành câu lệnh SQL.
+- Tài khoản kết nối Database có quyền tối thiểu.
+- Kiểm thử: Dữ liệu đầu vào không thể làm thay đổi
+  cấu trúc truy vấn ngoài ý muốn.
+
+**SEC-010: Phòng chống XSS**
+
+- Nội dung do người dùng nhập phải được xử lý an toàn
+  trước khi hiển thị trên trình duyệt.
+- Hạn chế render HTML không đáng tin cậy.
+- Nội dung HTML được phép sử dụng phải được làm sạch
+  bằng cơ chế phù hợp.
+- Kiểm thử: Nội dung nhập vào không thực thi
+  mã ngoài ý muốn trên trình duyệt.
+
+**SEC-011: Bảo vệ CSRF và CORS**
+
+- Xác định cơ chế xác thực trước khi cấu hình CSRF.
+- Nếu sử dụng xác thực bằng Cookie,
+  phải có biện pháp chống CSRF phù hợp.
+- CORS chỉ cho phép các origin được phê duyệt.
+- Không coi CORS là cơ chế xác thực hay phân quyền.
+- Kiểm thử: Request không hợp lệ từ nguồn ngoài
+  bị xử lý theo chính sách bảo mật.
+
+**SEC-012: Giới hạn tần suất yêu cầu**
+
+- Giới hạn các API nhạy cảm như đăng nhập,
+  yêu cầu xác minh, tra cứu đơn và gửi liên hệ.
+- Có cơ chế hạn chế lạm dụng hoặc gửi yêu cầu tự động.
+- Kiểm thử: Vượt giới hạn phải bị xử lý phù hợp
+  mà không làm lộ dữ liệu nhạy cảm.
+
+### 5.4. Bảo vệ dữ liệu khách hàng
+
+**SEC-013: Xác minh quyền tra cứu đơn hàng**
+
+- Không công khai dữ liệu đơn hàng chỉ bằng mã đơn.
+- Người yêu cầu phải hoàn thành xác minh phù hợp.
+- Mã xác minh, nếu sử dụng, phải có thời hạn,
+  giới hạn số lần thử và chỉ dùng một lần.
+- Không tiết lộ thông tin đơn hàng khi xác minh thất bại.
+- Kiểm thử: Người chưa được xác minh
+  không xem được dữ liệu đơn hàng riêng tư.
+
+**SEC-014: Bảo vệ dữ liệu cá nhân**
+
+- Chỉ thu thập thông tin cần thiết cho nghiệp vụ.
+- Chỉ người có quyền mới được xem thông tin riêng tư.
+- Không trả về dữ liệu cá nhân không cần thiết.
+- Có chính sách lưu trữ và xử lý dữ liệu phù hợp.
+- Kiểm thử: API không trả về trường dữ liệu vượt quyền.
+
+**SEC-015: Bảo vệ quyền đánh giá sản phẩm**
+
+- Backend xác minh người mua và dòng đơn hàng.
+- Đơn hàng phải được giao thành công.
+- Thời gian phải thỏa mãn:
+
+  delivered_at <= now < delivered_at + 24 giờ
+
+- Mỗi dòng sản phẩm trong đơn hàng chỉ được
+  tạo tối đa một đánh giá.
+- Database phải có ràng buộc chống đánh giá trùng.
+- Kiểm thử: Đánh giá ngoài thời hạn,
+  không đúng người mua hoặc gửi trùng phải bị từ chối.
+
+### 5.5. Bảo vệ Database và cấu hình
+
+**SEC-016: Bảo vệ kết nối Database**
+
+- Frontend không kết nối trực tiếp PostgreSQL.
+- Chỉ Backend được sử dụng thông tin kết nối Database.
+- Áp dụng TLS cho kết nối khi môi trường hỗ trợ
+  và yêu cầu cấu hình an toàn.
+- Tách quyền ứng dụng khỏi quyền quản trị Database.
+- Kiểm thử: Frontend không chứa mật khẩu Database.
+
+**SEC-017: Quản lý thông tin bí mật**
+
+- Không đưa mật khẩu, API secret hoặc private key
+  vào mã nguồn hay tài liệu GitHub.
+- Sử dụng biến môi trường hoặc dịch vụ quản lý secrets.
+- Tạo file cấu hình mẫu không chứa thông tin thật.
+- Secret bị lộ phải được thu hồi hoặc thay đổi.
+- Kiểm thử: Kiểm tra repository và cấu hình build
+  không chứa secrets.
+
+### 5.6. Nhật ký và xử lý lỗi
+
+**SEC-018: Nhật ký hoạt động bảo mật**
+
+- Ghi nhận đăng nhập thất bại, từ chối truy cập,
+  thay đổi quyền và các thao tác quản trị quan trọng.
+- Nhật ký có người thực hiện, hành động,
+  thời điểm và kết quả khi phù hợp.
+- Không ghi mật khẩu, mã OTP, token hoặc secrets.
+- Bảo vệ nhật ký khỏi truy cập và sửa đổi trái phép.
+- Kiểm thử: Sự kiện quan trọng được ghi nhận chính xác.
+
+**SEC-019: Xử lý lỗi an toàn**
+
+- API trả về mã HTTP và thông báo lỗi phù hợp.
+- Không công khai stack trace, truy vấn SQL,
+  đường dẫn hệ thống hoặc thông tin bí mật.
+- Lỗi nội bộ được ghi nhận ở phía Backend.
+- Kiểm thử: Request gây lỗi không làm lộ
+  thông tin cấu hình hệ thống.
+
+### 5.7. Kiểm thử bảo mật
+
+**SEC-020: Kiểm thử trước triển khai**
+
+- Kiểm thử xác thực và phân quyền.
+- Kiểm thử truy cập trái phép dữ liệu đơn hàng.
+- Kiểm thử validation và bảo vệ API.
+- Kiểm thử điều kiện đánh giá sản phẩm.
+- Kiểm thử quản lý phiên và bảo vệ secrets.
+- Ghi nhận kết quả thực tế và lỗi cần khắc phục.
+- Không triển khai production khi còn lỗ hổng
+  nghiêm trọng chưa được xử lý.
+
 
 ## 6. TIÊU CHÍ CHẤP NHẬN VÀ TRUY VẾT
 
