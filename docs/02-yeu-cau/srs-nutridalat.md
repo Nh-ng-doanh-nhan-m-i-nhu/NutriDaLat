@@ -505,6 +505,215 @@ toàn bộ điều kiện đánh giá.
   - Không tiết lộ thông tin cá nhân nhạy cảm.
   - Dữ liệu đánh giá được hiển thị an toàn.
 
+### 3.8. Xác thực và tài khoản nội bộ
+
+**FR-023: Đăng nhập hệ thống quản trị**
+
+- Tác nhân: Nhân viên, Admin.
+- Mô tả: Đăng nhập bằng tài khoản nội bộ.
+- Kết quả: Tạo phiên xác thực hợp lệ.
+- Tiêu chí chấp nhận:
+  - Backend xác minh thông tin đăng nhập.
+  - Không cho tài khoản bị vô hiệu hóa đăng nhập.
+  - Giới hạn các lần đăng nhập thất bại.
+  - Không tiết lộ tài khoản có tồn tại hay không.
+
+**FR-024: Đăng xuất**
+
+- Tác nhân: Nhân viên, Admin.
+- Mô tả: Kết thúc phiên đăng nhập.
+- Tiêu chí chấp nhận:
+  - Phiên xác thực được vô hiệu hóa phù hợp.
+  - Không thể tiếp tục sử dụng phiên đã hết hiệu lực.
+
+**FR-025: Quản lý thông tin cá nhân**
+
+- Tác nhân: Nhân viên, Admin.
+- Mô tả: Xem và cập nhật thông tin cá nhân.
+- Tiêu chí chấp nhận:
+  - Chỉ được chỉnh sửa thông tin được phép.
+  - Backend kiểm tra danh tính người thực hiện.
+
+**FR-026: Đổi mật khẩu**
+
+- Tác nhân: Nhân viên, Admin.
+- Mô tả: Đổi mật khẩu tài khoản nội bộ.
+- Tiêu chí chấp nhận:
+  - Xác minh mật khẩu hiện tại hoặc áp dụng
+    cơ chế xác minh an toàn phù hợp.
+  - Kiểm tra chính sách mật khẩu.
+  - Không lưu mật khẩu dạng văn bản thuần.
+  - Xử lý các phiên đăng nhập theo chính sách bảo mật.
+
+### 3.9. Quản lý danh mục và sản phẩm
+
+**FR-027: Quản lý danh mục**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Thêm, xem, sửa và thay đổi trạng thái danh mục.
+- Tiêu chí chấp nhận:
+  - Kiểm tra dữ liệu và quyền thao tác.
+  - Không làm mất quan hệ dữ liệu sản phẩm.
+
+**FR-028: Quản lý sản phẩm**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Tạo, cập nhật và quản lý trạng thái sản phẩm.
+- Tiêu chí chấp nhận:
+  - Dữ liệu sản phẩm phải hợp lệ.
+  - Không công khai sản phẩm chưa được phép bán.
+  - Backend kiểm tra quyền tạo và sửa.
+
+**FR-029: Quản lý biến thể sản phẩm**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Quản lý SKU, giá, quy cách và trạng thái biến thể.
+- Tiêu chí chấp nhận:
+  - SKU phải tuân thủ quy tắc duy nhất.
+  - Giá bán hợp lệ.
+  - Biến thể phải thuộc sản phẩm tồn tại.
+
+**FR-030: Quản lý tồn kho**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Xem và điều chỉnh số lượng tồn kho.
+- Tiêu chí chấp nhận:
+  - Không cho phép số lượng tồn kho âm.
+  - Ngăn cập nhật gây mất nhất quán dữ liệu.
+  - Ghi nhận người thực hiện điều chỉnh quan trọng.
+
+### 3.10. Quản lý đơn hàng
+
+**FR-031: Xem danh sách đơn hàng**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Xem, tìm kiếm và lọc danh sách đơn hàng.
+- Tiêu chí chấp nhận:
+  - Chỉ người có quyền mới được truy cập.
+  - Không trả về dữ liệu nhạy cảm không cần thiết.
+
+**FR-032: Xem chi tiết đơn hàng**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Xem thông tin chi tiết đơn hàng.
+- Tiêu chí chấp nhận:
+  - Backend kiểm tra quyền xem.
+  - Hiển thị thông tin cần thiết cho xử lý nghiệp vụ.
+
+**FR-033: Cập nhật trạng thái đơn hàng**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Cập nhật trạng thái xử lý đơn hàng.
+- Tiêu chí chấp nhận:
+  - Chỉ cho phép chuyển trạng thái hợp lệ.
+  - Không cập nhật trạng thái tùy ý.
+  - Ghi nhận lịch sử thay đổi trạng thái.
+
+**FR-034: Ghi nhận giao hàng thành công**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Ghi nhận thời điểm đơn hàng giao thành công.
+- Kết quả: Lưu thời điểm delivered_at.
+- Tiêu chí chấp nhận:
+  - Chỉ thực hiện khi trạng thái chuyển hợp lệ.
+  - Không cho phép sửa delivered_at tùy tiện.
+  - Thời điểm được lưu nhất quán tại Backend.
+  - Dữ liệu này được sử dụng để kiểm tra
+    điều kiện đánh giá sản phẩm trong 24 giờ.
+
+### 3.11. Quản lý tài khoản và phân quyền
+
+**FR-035: Quản lý tài khoản nội bộ**
+
+- Tác nhân: Admin.
+- Mô tả: Tạo, cập nhật và vô hiệu hóa tài khoản nhân viên.
+- Tiêu chí chấp nhận:
+  - Chỉ Admin có quyền mới được thực hiện.
+  - Không hiển thị mật khẩu hoặc dữ liệu xác thực bí mật.
+  - Ghi nhật ký thao tác quản trị quan trọng.
+
+**FR-036: Quản lý vai trò và quyền**
+
+- Tác nhân: Admin.
+- Mô tả: Gán, thay đổi và thu hồi quyền truy cập.
+- Tiêu chí chấp nhận:
+  - Kiểm tra quyền tại Backend.
+  - Không cho phép tự nâng quyền trái phép.
+  - Các thay đổi quyền phải được ghi nhật ký.
+
+### 3.12. Quản lý nội dung website
+
+**FR-037: Quản lý bài viết**
+
+- Tác nhân: Admin hoặc nhân viên được cấp quyền.
+- Mô tả: Tạo, sửa, ẩn và xuất bản bài viết.
+- Tiêu chí chấp nhận:
+  - Nội dung được kiểm tra trước khi lưu.
+  - Chỉ nội dung công khai được hiển thị cho khách.
+
+**FR-038: Quản lý banner**
+
+- Tác nhân: Admin hoặc nhân viên được cấp quyền.
+- Mô tả: Quản lý hình ảnh, liên kết và trạng thái banner.
+- Tiêu chí chấp nhận:
+  - Kiểm tra dữ liệu và quyền thao tác.
+  - Không chấp nhận liên kết hoặc dữ liệu nguy hiểm.
+
+**FR-039: Quản lý nội dung trang chủ**
+
+- Tác nhân: Admin.
+- Mô tả: Cấu hình các nội dung và khu vực
+  được phép quản trị trên trang chủ.
+- Tiêu chí chấp nhận:
+  - Chỉ người có quyền mới được chỉnh sửa.
+  - Nội dung được cập nhật nhất quán.
+
+### 3.13. Quản lý đánh giá và liên hệ
+
+**FR-040: Quản lý đánh giá sản phẩm**
+
+- Tác nhân: Admin.
+- Mô tả: Xem, kiểm duyệt, ẩn hoặc hiện đánh giá.
+- Tiêu chí chấp nhận:
+  - Không sửa nội dung gốc của khách tùy tiện.
+  - Thao tác kiểm duyệt được ghi nhận.
+  - Không công khai dữ liệu riêng tư.
+
+**FR-041: Quản lý liên hệ**
+
+- Tác nhân: Nhân viên có quyền, Admin.
+- Mô tả: Xem và cập nhật trạng thái xử lý liên hệ.
+- Tiêu chí chấp nhận:
+  - Kiểm tra quyền xem và xử lý.
+  - Bảo vệ thông tin liên hệ của khách hàng.
+
+### 3.14. Báo cáo và nhật ký hoạt động
+
+**FR-042: Xem báo cáo quản trị**
+
+- Tác nhân: Admin.
+- Mô tả: Xem số liệu đơn hàng, doanh thu
+  và các thống kê được hệ thống hỗ trợ.
+- Tiêu chí chấp nhận:
+  - Dữ liệu thống kê phải có phạm vi rõ ràng.
+  - Không hiển thị số liệu ngoài quyền truy cập.
+  - Công thức thống kê phải thống nhất với nghiệp vụ.
+
+**FR-043: Xem nhật ký hoạt động quản trị**
+
+- Tác nhân: Admin có quyền.
+- Mô tả: Tra cứu các hoạt động quản trị quan trọng.
+- Dữ liệu dự kiến:
+  - Người thực hiện.
+  - Loại thao tác.
+  - Đối tượng bị tác động.
+  - Thời điểm.
+  - Kết quả thao tác.
+- Tiêu chí chấp nhận:
+  - Chỉ người có quyền được truy cập nhật ký.
+  - Không lưu mật khẩu, token hoặc secrets vào nhật ký.
+  - Hạn chế sửa hoặc xóa nhật ký trái phép.
+
 ## 4. YÊU CẦU PHI CHỨC NĂNG
 
 Chưa đặc tả trong phiên bản 0.1.
