@@ -373,6 +373,138 @@ toàn bộ điều kiện đánh giá.
     chỉ dựa vào mã đơn hàng.
 
 
+### 3.5. Tra cứu đơn hàng
+
+**FR-015: Yêu cầu tra cứu đơn hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Khách hàng nhập thông tin cần thiết
+  để yêu cầu tra cứu đơn hàng.
+- Điều kiện: Đơn hàng đã được tạo trong hệ thống.
+- Kết quả: Hệ thống tiếp nhận yêu cầu xác minh.
+- Tiêu chí chấp nhận:
+  - Khách không bắt buộc đăng nhập.
+  - Không công khai thông tin đơn hàng chỉ bằng
+    một mã đơn hàng có thể đoán được.
+  - Giới hạn tần suất yêu cầu nhằm hạn chế
+    hành vi dò tìm đơn hàng.
+
+**FR-016: Xác minh quyền tra cứu đơn hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Hệ thống xác minh người yêu cầu có
+  quyền truy cập thông tin đơn hàng.
+- Cơ chế dự kiến: Xác minh qua mã dùng một lần
+  gửi đến kênh liên hệ đã được xác thực
+  của đơn hàng.
+- Điều kiện:
+  - Thông tin xác minh hợp lệ.
+  - Mã xác minh còn hiệu lực.
+  - Chưa vượt quá số lần thử cho phép.
+- Kết quả:
+  - Thành công: Cho phép truy cập có giới hạn.
+  - Thất bại: Từ chối truy cập.
+- Tiêu chí chấp nhận:
+  - Backend kiểm tra toàn bộ điều kiện.
+  - Mã xác minh có thời hạn sử dụng.
+  - Mã xác minh không được tái sử dụng.
+  - Không tiết lộ dữ liệu đơn hàng khi
+    xác minh thất bại.
+
+**FR-017: Xem thông tin đơn hàng đã xác minh**
+
+- Tác nhân: Khách hàng.
+- Điều kiện: Đã xác minh quyền truy cập phù hợp.
+- Mô tả: Hiển thị thông tin đơn hàng được phép xem.
+- Thông tin dự kiến:
+  - Mã đơn hàng.
+  - Danh sách sản phẩm đã mua.
+  - Số lượng và đơn giá tại thời điểm đặt.
+  - Tổng tiền.
+  - Trạng thái đơn hàng.
+  - Thông tin giao hàng được phép hiển thị.
+- Tiêu chí chấp nhận:
+  - Không truy cập được đơn hàng khác.
+  - Quyền truy cập có thời hạn.
+  - Không hiển thị dữ liệu nội bộ không cần thiết.
+
+### 3.6. Liên hệ
+
+**FR-018: Gửi liên hệ**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Gửi yêu cầu liên hệ đến NutriDaLat.
+- Dữ liệu:
+  - Họ tên.
+  - Thông tin liên hệ.
+  - Chủ đề.
+  - Nội dung.
+- Kết quả: Hệ thống ghi nhận liên hệ hợp lệ.
+- Tiêu chí chấp nhận:
+  - Các trường bắt buộc được kiểm tra.
+  - Giới hạn độ dài dữ liệu.
+  - Hạn chế gửi liên hệ hàng loạt.
+  - Không chấp nhận dữ liệu nguy hiểm.
+
+**FR-019: Xem kết quả gửi liên hệ**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Thông báo kết quả tiếp nhận liên hệ.
+- Kết quả:
+  - Thành công: Hiển thị xác nhận đã tiếp nhận.
+  - Thất bại: Hiển thị thông báo phù hợp.
+- Tiêu chí chấp nhận:
+  - Không hiển thị lỗi kỹ thuật nội bộ.
+  - Không làm lộ thông tin nhạy cảm.
+
+### 3.7. Đánh giá sản phẩm
+
+**FR-020: Xác minh quyền đánh giá**
+
+- Tác nhân: Khách hàng.
+- Điều kiện:
+  - Sản phẩm thuộc đơn hàng đã giao thành công.
+  - Người mua đã hoàn tất xác minh.
+  - Thời gian đánh giá vẫn còn hiệu lực.
+- Mô tả: Backend kiểm tra quyền đánh giá
+  đối với dòng sản phẩm trong đơn hàng.
+- Tiêu chí chấp nhận:
+  - Không cho phép người chưa xác minh đánh giá.
+  - Không cho phép đánh giá sản phẩm không mua.
+  - Không cho phép đánh giá đơn chưa giao thành công.
+
+**FR-021: Gửi đánh giá sản phẩm**
+
+- Tác nhân: Khách hàng đã được xác minh.
+- Mô tả: Khách hàng gửi đánh giá cho sản phẩm
+  đủ điều kiện.
+- Dữ liệu dự kiến:
+  - Mức đánh giá.
+  - Nội dung nhận xét.
+- Điều kiện thời gian:
+
+  delivered_at <= now < delivered_at + 24 giờ
+
+- Kết quả: Backend ghi nhận đánh giá hợp lệ.
+- Tiêu chí chấp nhận:
+  - Chỉ một đánh giá cho mỗi dòng sản phẩm
+    thuộc một đơn hàng.
+  - Backend xác minh điều kiện tại thời điểm gửi.
+  - Không chấp nhận đánh giá quá thời hạn.
+  - Kiểm tra dữ liệu đầu vào.
+  - Không cho phép tạo đánh giá trùng khi
+    gửi yêu cầu đồng thời.
+
+**FR-022: Xem đánh giá sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Hiển thị các đánh giá được phép công khai.
+- Kết quả: Danh sách đánh giá gắn với sản phẩm.
+- Tiêu chí chấp nhận:
+  - Không hiển thị đánh giá bị ẩn.
+  - Không tiết lộ thông tin cá nhân nhạy cảm.
+  - Dữ liệu đánh giá được hiển thị an toàn.
+
 ## 4. YÊU CẦU PHI CHỨC NĂNG
 
 Chưa đặc tả trong phiên bản 0.1.
