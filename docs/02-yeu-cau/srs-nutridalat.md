@@ -1093,10 +1093,216 @@ toàn bộ điều kiện đánh giá.
 
 ## 6. TIÊU CHÍ CHẤP NHẬN VÀ TRUY VẾT
 
-Chưa đặc tả trong phiên bản 0.1.
 
-Các tiêu chí sẽ được xây dựng sau khi thống nhất
-yêu cầu chức năng và phi chức năng.
+## 6. TIÊU CHÍ CHẤP NHẬN VÀ TRUY VẾT YÊU CẦU
+
+### 6.1. Mục đích
+
+Thiết lập mối liên hệ giữa yêu cầu hệ thống,
+quy tắc nghiệp vụ và các trường hợp kiểm thử.
+
+Mỗi yêu cầu phải có phương pháp xác minh
+và kết quả kiểm thử được ghi nhận rõ ràng.
+
+### 6.2. Quy ước mã định danh
+
+| Mã | Ý nghĩa |
+|---|---|
+| FR-xxx | Yêu cầu chức năng |
+| NFR-xxx | Yêu cầu phi chức năng |
+| BR-xxx | Quy tắc nghiệp vụ |
+| SEC-xxx | Yêu cầu bảo mật |
+| TC-xxx | Trường hợp kiểm thử |
+
+Các mã được sử dụng nhất quán trong SRS,
+tài liệu API, thiết kế hệ thống và kiểm thử.
+
+### 6.3. Nguyên tắc chấp nhận
+
+Một yêu cầu chỉ được xác nhận đạt khi:
+
+1. Chức năng đã được triển khai.
+2. Đáp ứng đúng yêu cầu đã được phê duyệt.
+3. Có trường hợp kiểm thử tương ứng.
+4. Kết quả thực tế phù hợp kết quả mong đợi.
+5. Không còn lỗi nghiêm trọng ảnh hưởng
+   đến yêu cầu được kiểm tra.
+6. Có bằng chứng kiểm thử khi cần thiết.
+
+Trạng thái kiểm thử bao gồm:
+
+- Chưa thực hiện.
+- Đạt.
+- Không đạt.
+- Bị chặn.
+- Không áp dụng (cần nêu lý do).
+
+### 6.4. Tiêu chí chấp nhận nghiệp vụ
+
+**AC-001: Xem sản phẩm**
+
+- Khách hàng xem được sản phẩm đang bán.
+- Sản phẩm bị ẩn không xuất hiện công khai.
+- Thông tin biến thể và giá hiển thị phù hợp.
+- Liên kết: FR-001, FR-002, FR-006, FR-007.
+
+**AC-002: Tìm kiếm và lọc**
+
+- Tìm kiếm trả về kết quả phù hợp từ khóa.
+- Lọc và phân trang hoạt động đúng.
+- Không có kết quả được xử lý phù hợp.
+- Liên kết: FR-003, FR-004, FR-005.
+
+**AC-003: Giỏ hàng**
+
+- Khách có thể thêm, sửa và xóa dòng hàng.
+- Số lượng phải hợp lệ.
+- Tổng tiền tạm tính chính xác.
+- Liên kết: FR-008 đến FR-011.
+
+**AC-004: Đặt hàng COD**
+
+- Khách đặt hàng không cần đăng nhập.
+- Backend xác minh giá và tồn kho.
+- Đơn hàng hợp lệ được tạo thành công.
+- Không phát sinh dữ liệu không nhất quán.
+- Liên kết: FR-012 đến FR-014;
+  BR-001, BR-002, BR-003;
+  NFR-008.
+
+**AC-005: Tra cứu đơn hàng**
+
+- Người chưa xác minh không xem được
+  thông tin đơn hàng riêng tư.
+- Người xác minh hợp lệ chỉ truy cập
+  thông tin đơn hàng được cho phép.
+- Liên kết: FR-015 đến FR-017;
+  BR-004; SEC-013.
+
+**AC-006: Đánh giá sản phẩm**
+
+- Chỉ người mua đã xác minh được đánh giá.
+- Đơn hàng phải giao thành công.
+- Thời điểm đánh giá thỏa mãn:
+  delivered_at <= now < delivered_at + 24 giờ
+- Một dòng đơn hàng chỉ có một đánh giá.
+- Liên kết: FR-020 đến FR-022;
+  BR-007 đến BR-010; SEC-015.
+
+**AC-007: Xác thực và phân quyền**
+
+- Nhân viên, Admin đăng nhập hợp lệ.
+- Tài khoản không có quyền bị từ chối.
+- Không thể tự nâng quyền trái phép.
+- Liên kết: FR-023 đến FR-026,
+  FR-035, FR-036; SEC-001 đến SEC-007.
+
+**AC-008: Quản lý sản phẩm**
+
+- Người có quyền quản lý được danh mục,
+  sản phẩm, biến thể và tồn kho.
+- Dữ liệu sai bị từ chối.
+- Liên kết: FR-027 đến FR-030.
+
+**AC-009: Quản lý đơn hàng**
+
+- Người có quyền xem và xử lý đơn hàng.
+- Chỉ cho phép chuyển trạng thái hợp lệ.
+- Ghi nhận chính xác thời điểm giao hàng.
+- Liên kết: FR-031 đến FR-034.
+
+**AC-010: Quản lý nội dung**
+
+- Người có quyền quản lý bài viết,
+  banner và nội dung trang chủ.
+- Nội dung chưa công khai không hiển thị.
+- Liên kết: FR-037 đến FR-039.
+
+**AC-011: Liên hệ và kiểm duyệt**
+
+- Khách hàng gửi liên hệ hợp lệ.
+- Người có quyền xử lý liên hệ.
+- Admin quản lý đánh giá theo quyền.
+- Liên kết: FR-018, FR-019,
+  FR-040, FR-041.
+
+**AC-012: Báo cáo và nhật ký**
+
+- Admin có quyền xem báo cáo.
+- Hoạt động quản trị quan trọng
+  được ghi nhận theo yêu cầu.
+- Liên kết: FR-042, FR-043;
+  SEC-018.
+
+### 6.5. Ma trận truy vết ban đầu
+
+| Mã yêu cầu | Test case dự kiến | Trạng thái |
+|---|---|---|
+| FR-001 | TC-001 | Chưa thực hiện |
+| FR-008 | TC-002 | Chưa thực hiện |
+| FR-013 | TC-003 | Chưa thực hiện |
+| FR-016 | TC-004 | Chưa thực hiện |
+| FR-021 | TC-005 | Chưa thực hiện |
+| FR-023 | TC-006 | Chưa thực hiện |
+| FR-033 | TC-007 | Chưa thực hiện |
+| FR-036 | TC-008 | Chưa thực hiện |
+| SEC-006 | TC-009 | Chưa thực hiện |
+| SEC-013 | TC-010 | Chưa thực hiện |
+| SEC-015 | TC-011 | Chưa thực hiện |
+| NFR-004 | TC-012 | Chưa thực hiện |
+| NFR-008 | TC-013 | Chưa thực hiện |
+
+Bảng trên là mẫu truy vết ban đầu,
+chưa bao phủ toàn bộ yêu cầu hệ thống.
+
+Ma trận đầy đủ sẽ được lập trong:
+docs/02-yeu-cau/ma-tran-chuc-nang.md
+
+Mỗi yêu cầu có thể liên kết với nhiều test case.
+Mỗi test case có thể kiểm tra nhiều yêu cầu.
+
+### 6.6. Quy trình xác minh
+
+1. Kiểm tra mã yêu cầu trong SRS.
+2. Xác định các tình huống cần kiểm thử.
+3. Thiết kế test case với dữ liệu đầu vào,
+   các bước thực hiện và kết quả mong đợi.
+4. Thực hiện kiểm thử trong môi trường xác định.
+5. Ghi nhận kết quả thực tế và bằng chứng.
+6. Tạo issue đối với lỗi phát hiện.
+7. Kiểm thử lại sau khi sửa.
+8. Cập nhật trạng thái truy vết.
+
+### 6.7. Trách nhiệm kiểm thử
+
+- Vũ Quốc Cường phụ trách kiểm thử tích hợp
+  và kiểm thử toàn hệ thống.
+- Các thành viên Backend kiểm thử module
+  do mình phát triển.
+- Cả nhóm tham gia rà soát yêu cầu
+  và trường hợp kiểm thử liên quan.
+- Kết quả phải phản ánh đúng quá trình
+  kiểm thử đã thực hiện.
+
+### 6.8. Điều kiện nghiệm thu
+
+Hệ thống chỉ được đề xuất nghiệm thu khi:
+
+- Các yêu cầu bắt buộc đã được triển khai.
+- Các test case quan trọng được thực hiện.
+- Các lỗi nghiêm trọng đã được xử lý.
+- Các yêu cầu bảo mật quan trọng đạt kiểm thử.
+- Tài liệu và kết quả kiểm thử được cập nhật.
+- Phiên bản triển khai hoạt động theo phạm vi
+  đã được nhóm phê duyệt.
+
+### 6.9. Trạng thái hiện tại
+
+Tài liệu đang trong giai đoạn đặc tả yêu cầu.
+
+Chưa có kết quả kiểm thử hệ thống được xác nhận.
+Các tiêu chí và mã test case là kế hoạch dự kiến.
+
 
 ---
 
