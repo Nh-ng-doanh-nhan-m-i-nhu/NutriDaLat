@@ -716,9 +716,172 @@ toàn bộ điều kiện đánh giá.
 
 ## 4. YÊU CẦU PHI CHỨC NĂNG
 
-Chưa đặc tả trong phiên bản 0.1.
 
-Các yêu cầu sẽ được bổ sung với mã NFR-xxx.
+## 4. YÊU CẦU PHI CHỨC NĂNG
+
+### 4.1. Hiệu năng
+
+**NFR-001: Thời gian phản hồi API**
+
+- Các API đọc dữ liệu thông thường cần có thời gian
+  phản hồi p95 không vượt quá 1 giây.
+- Đo tại Backend trong môi trường kiểm thử đã xác định.
+- Không tính thời gian truyền dữ liệu qua mạng Internet.
+- Các API nghiệp vụ phức tạp có thể được quy định
+  ngưỡng riêng khi xây dựng kế hoạch kiểm thử.
+
+**NFR-002: Hiệu năng tải trang**
+
+- Trang chủ, danh sách sản phẩm và trang chi tiết
+  sản phẩm cần được tối ưu tài nguyên.
+- Mục tiêu Largest Contentful Paint (LCP)
+  không vượt quá 2,5 giây ở phân vị 75.
+- Đo trong điều kiện thiết bị, mạng và dữ liệu
+  được ghi rõ trong tài liệu kiểm thử.
+- Sử dụng Lighthouse để hỗ trợ đánh giá,
+  không coi điểm Lighthouse là kết quả
+  trải nghiệm thực tế của mọi người dùng.
+
+**NFR-003: Khả năng xử lý đồng thời**
+
+- Hệ thống cần được kiểm thử với tối thiểu
+  20 người dùng ảo hoạt động đồng thời.
+- Các kịch bản gồm xem sản phẩm, tìm kiếm
+  và đặt hàng COD.
+- Không phát sinh lỗi dữ liệu, đơn hàng trùng
+  do xử lý đồng thời hoặc tồn kho âm.
+- Kết quả phải ghi nhận thời gian phản hồi,
+  tỷ lệ lỗi và điều kiện môi trường kiểm thử.
+
+### 4.2. Giao diện và khả năng sử dụng
+
+**NFR-004: Responsive**
+
+- Giao diện hỗ trợ desktop, tablet và mobile.
+- Kiểm thử tại các viewport đại diện:
+  375px, 768px, 1024px và 1440px.
+- Không xuất hiện cuộn ngang ngoài ý muốn.
+- Các thao tác mua hàng quan trọng phải sử dụng
+  được trên thiết bị di động.
+
+**NFR-005: Tính nhất quán giao diện**
+
+- Sử dụng Design System NutriDaLat.
+- Font chính: Be Vietnam Pro.
+- Màu thương hiệu:
+  - Xanh thông: #244F38
+  - Xanh đậm: #193B29
+  - Kem sáng: #F8F5EC
+  - Nâu trà: #A97A48
+- Thành phần giao diện có kiểu dáng,
+  trạng thái và phản hồi nhất quán.
+
+**NFR-006: Khả năng sử dụng**
+
+- Các chức năng chính có nhãn và thông báo rõ ràng.
+- Biểu mẫu hiển thị lỗi gần trường dữ liệu liên quan.
+- Người dùng được thông báo khi thao tác thành công,
+  thất bại hoặc đang xử lý.
+- Không làm mất dữ liệu đã nhập khi xảy ra lỗi
+  có thể khôi phục.
+- Hỗ trợ thao tác bàn phím đối với
+  các thành phần tương tác chính.
+
+**NFR-007: Khả năng tiếp cận**
+
+- Hướng đến WCAG 2.2 mức AA cho các luồng chính.
+- Nội dung cần có độ tương phản phù hợp.
+- Hình ảnh có văn bản thay thế khi cần.
+- Biểu mẫu có label và trạng thái lỗi dễ nhận biết.
+- Không chỉ sử dụng màu sắc để truyền đạt trạng thái.
+- Kết quả được xác minh bằng kiểm tra tự động
+  kết hợp kiểm tra thủ công.
+
+### 4.3. Độ tin cậy và toàn vẹn dữ liệu
+
+**NFR-008: Toàn vẹn dữ liệu đơn hàng**
+
+- Các thao tác tạo đơn hàng và cập nhật tồn kho
+  phải bảo đảm tính nhất quán dữ liệu.
+- Không cho phép tồn kho âm.
+- Khi giao dịch thất bại, hệ thống phải xử lý
+  rollback phù hợp.
+- Kiểm thử các trường hợp gửi yêu cầu đồng thời,
+  gửi lặp và lỗi trong quá trình xử lý.
+
+**NFR-009: Xử lý lỗi**
+
+- API trả về mã HTTP và cấu trúc lỗi thống nhất.
+- Lỗi validation phải có thông báo phù hợp.
+- Không trả stack trace hoặc thông tin nội bộ
+  nhạy cảm cho khách hàng.
+- Các lỗi quan trọng được ghi log phục vụ xử lý.
+
+**NFR-010: Sao lưu và khôi phục dữ liệu**
+
+- Phải xây dựng quy trình sao lưu và khôi phục
+  phù hợp với gói Supabase đang sử dụng.
+- Tài liệu triển khai phải mô tả phương pháp,
+  tần suất và trách nhiệm sao lưu.
+- Thực hiện ít nhất một lần kiểm thử khôi phục
+  trên môi trường không phải production.
+- Không tuyên bố có khả năng khôi phục
+  khi chưa kiểm thử thành công.
+
+### 4.4. Bảo trì và mở rộng
+
+**NFR-011: Khả năng bảo trì mã nguồn**
+
+- Frontend chia component, router, stores và services.
+- Backend phân tách Controller, Service,
+  Repository và các lớp dữ liệu phù hợp.
+- Tuân thủ quy tắc đặt tên của dự án.
+- Không lặp lại logic nghiệp vụ quan trọng
+  ở nhiều nơi khi có thể tái sử dụng.
+- Các module được tổ chức rõ ràng để dễ kiểm thử.
+
+**NFR-012: Quản lý thay đổi Database**
+
+- Cấu trúc Database được quản lý bằng Flyway.
+- Migration phải được lưu trong Git.
+- Không chỉnh sửa migration đã áp dụng
+  tùy tiện trên môi trường dùng chung.
+- Mọi thay đổi schema cần được kiểm tra
+  tính tương thích với ứng dụng.
+
+**NFR-013: Khả năng mở rộng**
+
+- Hệ thống cần tách Frontend, Backend và Database.
+- REST API có thể được sử dụng bởi nhiều giao diện
+  nếu có nhu cầu mở rộng.
+- Các chức năng được tổ chức thành module.
+- Việc mở rộng không được bỏ qua kiểm tra
+  xác thực, phân quyền và dữ liệu.
+
+### 4.5. Triển khai và tương thích
+
+**NFR-014: Khả năng triển khai**
+
+- Frontend và Backend có cấu hình theo môi trường.
+- Secrets được quản lý ngoài mã nguồn.
+- Cấu hình production không dùng thông tin
+  đăng nhập hoặc khóa bí mật của môi trường phát triển.
+- Hệ thống sử dụng HTTPS khi triển khai công khai.
+- Có tài liệu hướng dẫn build, chạy và triển khai.
+- Quy trình triển khai phải có bước kiểm tra
+  hoạt động sau khi phát hành.
+
+**NFR-015: Tương thích trình duyệt**
+
+- Hỗ trợ các phiên bản ổn định hiện hành
+  của Chrome, Edge và Firefox.
+- Kiểm thử Safari trên thiết bị hoặc
+  môi trường kiểm thử phù hợp khi có điều kiện.
+- Các luồng chính cần hoạt động nhất quán:
+  xem sản phẩm, giỏ hàng, đặt hàng và quản trị.
+- Những giới hạn tương thích được ghi nhận
+  trong báo cáo kiểm thử.
+
 
 ## 5. YÊU CẦU BẢO MẬT CHI TIẾT
 
