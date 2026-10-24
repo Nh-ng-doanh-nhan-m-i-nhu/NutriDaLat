@@ -227,9 +227,151 @@ toàn bộ điều kiện đánh giá.
 
 ## 3. YÊU CẦU CHỨC NĂNG
 
-Chưa đặc tả trong phiên bản 0.1.
 
-Các yêu cầu sẽ được bổ sung với mã FR-xxx.
+## 3. YÊU CẦU CHỨC NĂNG
+
+### 3.1. Xem và tìm kiếm sản phẩm
+
+**FR-001: Xem danh sách sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Hiển thị các sản phẩm đang được phép bán.
+- Dữ liệu: Tên, hình ảnh, giá hiển thị, trạng thái.
+- Kết quả: Khách hàng xem được danh sách sản phẩm.
+- Tiêu chí chấp nhận: Sản phẩm ngừng kinh doanh
+  không xuất hiện trong danh sách bán công khai.
+
+**FR-002: Xem chi tiết sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Xem hình ảnh, mô tả, giá, biến thể và
+  thông tin liên quan của sản phẩm.
+- Kết quả: Hiển thị đúng dữ liệu sản phẩm.
+- Tiêu chí chấp nhận: Chỉ hiển thị dữ liệu
+  được phép công khai.
+
+**FR-003: Tìm kiếm sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Tìm sản phẩm bằng từ khóa.
+- Kết quả: Trả về danh sách phù hợp.
+- Tiêu chí chấp nhận: Từ khóa không có kết quả
+  phải được xử lý và hiển thị phù hợp.
+
+**FR-004: Lọc và sắp xếp sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Lọc theo danh mục và khoảng giá;
+  sắp xếp theo các tiêu chí được hỗ trợ.
+- Kết quả: Danh sách phù hợp điều kiện đã chọn.
+- Tiêu chí chấp nhận: Kết quả phải thỏa mãn
+  điều kiện lọc đã áp dụng.
+
+**FR-005: Phân trang danh sách sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Chia kết quả thành các trang.
+- Kết quả: Khách hàng điều hướng được giữa các trang.
+- Tiêu chí chấp nhận: Không trả trùng sản phẩm
+  giữa các trang trong cùng một kết quả ổn định.
+
+### 3.2. Biến thể sản phẩm
+
+**FR-006: Chọn biến thể sản phẩm**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Chọn biến thể như khối lượng hoặc quy cách.
+- Kết quả: Hiển thị thông tin của biến thể được chọn.
+- Tiêu chí chấp nhận: Giá và tình trạng hàng
+  phải tương ứng với biến thể.
+
+**FR-007: Kiểm tra khả năng mua biến thể**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Kiểm tra biến thể có được phép bán hay không.
+- Kết quả: Thông báo phù hợp nếu không thể mua.
+- Tiêu chí chấp nhận: Backend kiểm tra trạng thái
+  và tồn kho khi tiếp nhận yêu cầu đặt hàng.
+
+### 3.3. Giỏ hàng
+
+**FR-008: Thêm sản phẩm vào giỏ hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Thêm biến thể sản phẩm và số lượng.
+- Kết quả: Giỏ hàng được cập nhật.
+- Tiêu chí chấp nhận: Không chấp nhận số lượng
+  không hợp lệ.
+
+**FR-009: Thay đổi số lượng trong giỏ hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Tăng, giảm hoặc nhập số lượng.
+- Kết quả: Cập nhật số lượng và tổng tiền tạm tính.
+- Tiêu chí chấp nhận: Số lượng phải là số nguyên dương.
+
+**FR-010: Xóa sản phẩm khỏi giỏ hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Xóa dòng sản phẩm được chọn.
+- Kết quả: Giỏ hàng được cập nhật.
+- Tiêu chí chấp nhận: Tổng tiền tạm tính
+  được tính lại chính xác.
+
+**FR-011: Xem tổng tiền giỏ hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Hiển thị tổng tiền tạm tính.
+- Kết quả: Khách hàng biết tổng tiền sản phẩm.
+- Tiêu chí chấp nhận: Tổng tiền phải phản ánh
+  số lượng và giá hiển thị của từng dòng hàng.
+- Lưu ý: Giá tại giỏ hàng không phải căn cứ
+  xác nhận giá cuối cùng của đơn hàng.
+
+### 3.4. Đặt hàng COD
+
+**FR-012: Nhập thông tin giao hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Nhập thông tin người nhận, số điện thoại,
+  địa chỉ giao hàng và ghi chú nếu có.
+- Kết quả: Thông tin được kiểm tra trước khi đặt hàng.
+- Tiêu chí chấp nhận: Các trường bắt buộc
+  phải hợp lệ.
+
+**FR-013: Đặt hàng không cần tài khoản**
+
+- Tác nhân: Khách hàng.
+- Điều kiện: Giỏ hàng có ít nhất một dòng hàng hợp lệ.
+- Mô tả: Khách hàng xác nhận đơn hàng với
+  phương thức thanh toán COD.
+- Xử lý:
+  1. Backend kiểm tra dữ liệu giao hàng.
+  2. Backend kiểm tra sản phẩm và biến thể.
+  3. Backend kiểm tra giá bán và tồn kho.
+  4. Backend tính toán tổng tiền đơn hàng.
+  5. Backend tạo đơn hàng khi điều kiện hợp lệ.
+- Kết quả: Trả về kết quả đặt hàng phù hợp.
+- Tiêu chí chấp nhận:
+  - Không yêu cầu khách hàng đăng nhập.
+  - Không sử dụng giá tiền do Frontend gửi
+    làm giá xác nhận đơn hàng.
+  - Không tạo đơn hàng không hợp lệ.
+  - Không làm phát sinh dữ liệu đơn hàng
+    không nhất quán khi xử lý thất bại.
+
+**FR-014: Hiển thị kết quả đặt hàng**
+
+- Tác nhân: Khách hàng.
+- Mô tả: Thông báo đặt hàng thành công hoặc thất bại.
+- Kết quả: Khách hàng biết trạng thái xử lý.
+- Tiêu chí chấp nhận:
+  - Thông báo thành công chỉ xuất hiện sau khi
+    Backend xác nhận tạo đơn hàng thành công.
+  - Không hiển thị dữ liệu nhạy cảm không cần thiết.
+  - Không công khai thông tin đơn hàng riêng tư
+    chỉ dựa vào mã đơn hàng.
+
 
 ## 4. YÊU CẦU PHI CHỨC NĂNG
 
