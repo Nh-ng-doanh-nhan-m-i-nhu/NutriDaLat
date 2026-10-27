@@ -3,8 +3,7 @@
 # DỰ ÁN NUTRIDALAT
 
 **Phiên bản:** 2.0  
-**Trạng thái:** Đã phê duyệt nội dung SRS V2.0, chờ đồng bộ GitHub  
-**Nhóm thực hiện:** 5 sinh viên  
+**Trạng thái:** Đã phê duyệt nội dung SRS V2.0
 **Tên hệ thống:** NutriDaLat  
 **Slogan:** Tinh hoa Đà Lạt trong từng món quà  
 
@@ -1282,10 +1281,7 @@ Hệ thống chỉ được đề xuất nghiệm thu khi:
 
 ### 6.9. Trạng thái hiện tại
 
-Tài liệu SRS phiên bản 2.0 đang chờ phê duyệt và đồng bộ lên GitHub.
-
-Chưa có kết quả kiểm thử hệ thống được xác nhận.
-Các tiêu chí và mã test case là kế hoạch dự kiến.
+Tài liệu SRS phiên bản 2.0 đã được phê duyệt về nội dung và cập nhật trên nhánh docs/order-workflow. Chưa có kết quả kiểm thử hệ thống được xác nhận
 
 
 ---
