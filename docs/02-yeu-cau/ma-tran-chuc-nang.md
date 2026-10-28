@@ -1,218 +1,246 @@
-
 # MA TRẬN CHỨC NĂNG VÀ PHÂN QUYỀN NUTRIDALAT
 
-**Phiên bản:** 0.1  
-**Trạng thái:** Dự thảo thiết kế phân quyền  
-**Tài liệu tham chiếu:** srs-nutridalat.md
+**Phiên bản:** 2.0  
+**Trạng thái:** Đã phê duyệt nội dung V2.0, chờ cập nhật và review trên GitHub  
+**Tài liệu tham chiếu:** `srs-nutridalat.md` (SRS V2.0), `quy-trinh-don-hang-va-ton-kho.md` (nghiệp vụ V2.0)  
+**Phạm vi:** Khách hàng không có tài khoản, Nhân viên, Admin
 
 ## 1. Mục đích
 
-Tài liệu xác định quyền truy cập và thao tác của
-các nhóm người dùng trên hệ thống NutriDaLat.
+Tài liệu xác định quyền truy cập và thao tác đối với chức năng NutriDaLat, làm căn cứ triển khai Spring Security, REST API, giao diện và kiểm thử. Đây là ma trận **phân quyền dự kiến**, không xác nhận tính năng đã được lập trình hoặc kiểm thử.
 
-Đây là cơ sở xây dựng Spring Security, REST API,
-giao diện quản trị và kiểm thử phân quyền.
-
-## 2. Các nhóm người dùng
+## 2. Nhóm người dùng
 
 ### 2.1. Khách hàng
 
-- Không bắt buộc đăng ký hoặc đăng nhập.
-- Được sử dụng chức năng mua sắm công khai.
-- Phải xác minh quyền khi truy cập dữ liệu đơn hàng
-  hoặc gửi đánh giá sản phẩm.
+- Không phải tạo tài khoản khi mua COD.
+- Được sử dụng các chức năng mua hàng công khai.
+- Chỉ được xem thông tin riêng tư của **đúng đơn hàng** khi Backend chấp nhận quyền truy cập của yêu cầu đó.
+- Chỉ được nhận xét dòng hàng đã giao thành công, trong 24 giờ, sau kiểm tra quyền bổ sung phù hợp.
+- Không tự thay đổi trạng thái, sửa hay hủy đơn qua website; liên hệ nhân viên nếu cần hỗ trợ.
 
 ### 2.2. Nhân viên
 
 - Phải đăng nhập bằng tài khoản nội bộ.
-- Được cấp các quyền nghiệp vụ cụ thể.
-- Không mặc nhiên có quyền quản lý mọi chức năng.
-- Không được tự nâng quyền.
+- Quyền được cấp theo từng thao tác, nguyên tắc ít quyền nhất.
+- Không mặc nhiên được sử dụng mọi chức năng quản trị hoặc tự cấp quyền.
+- Việc nhân viên sử dụng giao diện khách hàng không tạo ra quyền truy cập đơn hàng của khách khác.
 
 ### 2.3. Admin
 
-- Phải đăng nhập bằng tài khoản nội bộ.
-- Có quyền quản trị theo chính sách hệ thống.
-- Chịu trách nhiệm quản lý tài khoản và phân quyền.
-- Các thao tác nhạy cảm phải được ghi nhật ký.
+- Phải đăng nhập và được kiểm tra quyền tại Backend.
+- Chịu trách nhiệm quản lý người dùng nội bộ, phân quyền, cấu hình và giám sát.
+- Quyền quản trị không được dùng để bỏ qua điều kiện tồn kho, trạng thái đơn và nhật ký.
 
 ## 3. Quy ước ma trận
 
 | Ký hiệu | Ý nghĩa |
 |---|---|
-| C | Được truy cập công khai |
-| V | Cần xác minh người mua |
-| P | Cần quyền nghiệp vụ tương ứng |
-| A | Chỉ Admin có quyền |
-| - | Không được phép |
+| C | Công khai, không yêu cầu đăng nhập; Backend vẫn kiểm tra dữ liệu và nghiệp vụ |
+| V | Quyền truy cập giới hạn theo **đúng đơn/dòng hàng** đã được Backend kiểm tra; không đồng nghĩa QR hoặc `localStorage` tự chứng minh danh tính |
+| P | Cần đăng nhập và có quyền nghiệp vụ tương ứng |
+| A | Chỉ Admin có quyền nghiệp vụ tương ứng |
+| - | Không được phép theo vai trò đó |
 
-Lưu ý:
-
-- Quyền được kiểm tra tại Backend.
-- Việc ẩn chức năng trên Frontend không thay thế
-  kiểm tra quyền truy cập.
-- Người dùng nội bộ có thể sử dụng chức năng
-  mua sắm công khai như khách hàng.
+**Lưu ý:** C/P/A thể hiện điều kiện *vai trò*, không thay thế validation, kiểm tra trạng thái hoặc quyền tài nguyên. Thành viên nội bộ có thể mua như khách, nhưng muốn sử dụng quyền V phải qua cùng cơ chế kiểm tra quyền của khách. Quyền cụ thể của từng nhân viên được cấp riêng, không mặc định theo chức danh.
 
 ## 4. Ma trận chức năng khách hàng
 
 | Chức năng | Khách hàng | Nhân viên | Admin | SRS |
-|---|---|---|---|---|
-| Xem sản phẩm | C | C | C | FR-001, FR-002 |
+|---|:---:|:---:|:---:|---|
+| Xem danh sách sản phẩm công khai | C | C | C | FR-001 |
+| Xem chi tiết sản phẩm | C | C | C | FR-002 |
 | Tìm kiếm sản phẩm | C | C | C | FR-003 |
-| Lọc, phân trang | C | C | C | FR-004, FR-005 |
-| Chọn biến thể | C | C | C | FR-006, FR-007 |
-| Thêm vào giỏ hàng | C | C | C | FR-008 |
-| Cập nhật giỏ hàng | C | C | C | FR-009 |
-| Xóa dòng giỏ hàng | C | C | C | FR-010 |
-| Xem tổng tạm tính | C | C | C | FR-011 |
+| Lọc, sắp xếp sản phẩm | C | C | C | FR-004 |
+| Phân trang | C | C | C | FR-005 |
+| Chọn biến thể | C | C | C | FR-006 |
+| Kiểm tra khả năng mua biến thể | C | C | C | FR-007 |
+| Thêm biến thể vào giỏ | C | C | C | FR-008 |
+| Điều chỉnh số lượng giỏ | C | C | C | FR-009 |
+| Xóa dòng giỏ | C | C | C | FR-010 |
+| Xem tổng tiền giỏ | C | C | C | FR-011 |
 | Nhập thông tin giao hàng | C | C | C | FR-012 |
-| Đặt hàng COD | C | C | C | FR-013, FR-014 |
-| Yêu cầu tra cứu đơn | C | C | C | FR-015 |
-| Xác minh người mua | V | V | V | FR-016 |
-| Xem đơn đã xác minh | V | V | V | FR-017 |
-| Gửi liên hệ | C | C | C | FR-018, FR-019 |
-| Gửi đánh giá | V | V | V | FR-020, FR-021 |
-| Xem đánh giá công khai | C | C | C | FR-022 |
+| Đặt hàng COD | C | C | C | FR-013 |
+| Xem kết quả đặt hàng, chọn Lưu/Không lưu Bill | C | C | C | FR-014 |
+| Nhận Bill ảnh/QR và tham chiếu truy cập của **đơn vừa tạo** | C | C | C | FR-015 |
+| Kiểm tra quyền mở liên kết Bill/QR | V | V | V | FR-016 |
+| Xem chi tiết đúng đơn đã được cấp quyền | V | V | V | FR-017 |
+| Gửi liên hệ | C | C | C | FR-018 |
+| Xem kết quả gửi liên hệ | C | C | C | FR-019 |
+| Kiểm tra quyền nhận xét cho dòng hàng | V | V | V | FR-020 |
+| Gửi nhận xét văn bản, tối đa 3 ảnh | V | V | V | FR-021 |
+| Xem nhận xét đã duyệt | C | C | C | FR-022 |
+| Xem phí giao hàng và ETA dự kiến trước khi đặt | C | C | C | FR-045 |
 
-Các quyền V chỉ có hiệu lực với đơn hàng hoặc
-dòng đơn hàng đã được xác minh phù hợp.
+**Ràng buộc:** `FR-015` chỉ trả quyền truy cập của đơn mới tạo sau khi giao dịch đặt hàng thành công; không phải endpoint công khai tạo Bill cho bất kỳ mã đơn nào. Quyền V phải do Backend xác thực theo phạm vi từng đơn hoặc từng dòng chi tiết đơn. Không hỗ trợ tìm đơn công khai bằng số điện thoại, tên hoặc mã đơn tuần tự. Khách không xem trạng thái vận hành nội bộ trên trang Bill/QR.
 
 ## 5. Ma trận chức năng quản trị
 
 | Chức năng | Khách hàng | Nhân viên | Admin | SRS |
-|---|---|---|---|---|
+|---|:---:|:---:|:---:|---|
 | Đăng nhập quản trị | - | P | A | FR-023 |
 | Đăng xuất | - | P | A | FR-024 |
 | Quản lý thông tin cá nhân | - | P | A | FR-025 |
 | Đổi mật khẩu | - | P | A | FR-026 |
 | Quản lý danh mục | - | P | A | FR-027 |
-| Quản lý sản phẩm | - | P | A | FR-028 |
-| Quản lý biến thể | - | P | A | FR-029 |
-| Quản lý tồn kho | - | P | A | FR-030 |
+| Quản lý sản phẩm, xóa mềm | - | P | A | FR-028 |
+| Quản lý biến thể, SKU, giá | - | P | A | FR-029 |
+| Xem/điều chỉnh tồn kho | - | P | A | FR-030 |
 | Xem danh sách đơn hàng | - | P | A | FR-031 |
-| Xem chi tiết đơn hàng | - | P | A | FR-032 |
-| Cập nhật trạng thái đơn | - | P | A | FR-033 |
-| Ghi nhận giao thành công | - | P | A | FR-034 |
+| Xem chi tiết đơn hàng nội bộ | - | P | A | FR-032 |
+| Cập nhật trạng thái đơn hợp lệ | - | P | A | FR-033 |
+| Ghi nhận giao thành công, `delivered_at` | - | P | A | FR-034 |
 | Quản lý tài khoản nội bộ | - | - | A | FR-035 |
-| Quản lý vai trò, quyền | - | - | A | FR-036 |
+| Quản lý vai trò và quyền | - | - | A | FR-036 |
 | Quản lý bài viết | - | P | A | FR-037 |
 | Quản lý banner | - | P | A | FR-038 |
 | Quản lý nội dung trang chủ | - | - | A | FR-039 |
-| Kiểm duyệt đánh giá | - | - | A | FR-040 |
+| Kiểm duyệt nhận xét | - | - | A | FR-040 |
 | Quản lý liên hệ | - | P | A | FR-041 |
 | Xem báo cáo quản trị | - | - | A | FR-042 |
 | Xem nhật ký hoạt động | - | - | A | FR-043 |
+| Cấu hình bảng phí vận chuyển | - | - | A | FR-044 |
+| Gọi điện, xác nhận đơn trước chuẩn bị | - | P | A | FR-046 |
+| Chỉnh sửa đơn trước bàn giao | - | P | A | FR-047 |
+| Hủy đơn hợp lệ, ghi lý do, hoàn tồn phù hợp | - | P | A | FR-048 |
+| Xử lý giao thất bại, giao lại hoặc chờ hoàn | - | P | A | FR-049 |
+| Tiếp nhận, kiểm tra hàng hoàn | - | P | A | FR-050 |
+| Cấp lại/thu hồi quyền truy cập Bill sau xác minh | - | P | A | FR-051 |
 
-Ghi chú:
-
-- P chỉ có hiệu lực khi tài khoản được cấp quyền.
-- A yêu cầu tài khoản Admin có quyền thích hợp.
-- Các API phải từ chối truy cập khi thiếu quyền.
-- Người dùng nội bộ không được dùng chức năng
-  công khai để bỏ qua cơ chế xác minh người mua.
+**Lưu ý:** Tác vụ tự động đánh dấu đơn chờ xác nhận quá 24 giờ hoặc chuyển giao thất bại quá 72 giờ do Backend thực hiện bằng tác vụ hệ thống, không cấp quyền C/V/P trực tiếp để gọi tùy ý. Admin vẫn phải tuân thủ điều kiện giao dịch và ghi nhật ký.
 
 ## 6. Danh mục quyền nghiệp vụ dự kiến
 
-### 6.1. Sản phẩm
+Tên quyền dùng chữ in hoa và dấu gạch dưới, để triển khai Spring Security. Danh mục dưới đây cần được nhóm thống nhất khi thiết kế endpoint; chưa phải tên enum/database đã triển khai.
 
-- DANH_MUC_XEM
-- DANH_MUC_TAO
-- DANH_MUC_SUA
-- SAN_PHAM_XEM
-- SAN_PHAM_TAO
-- SAN_PHAM_SUA
-- SAN_PHAM_DOI_TRANG_THAI
-- BIEN_THE_QUAN_LY
-- TON_KHO_XEM
-- TON_KHO_DIEU_CHINH
+### 6.1. Danh mục, sản phẩm và tồn kho
+
+- `DANH_MUC_XEM`, `DANH_MUC_TAO`, `DANH_MUC_SUA`
+- `SAN_PHAM_XEM`, `SAN_PHAM_TAO`, `SAN_PHAM_SUA`, `SAN_PHAM_XOA_MEM`
+- `BIEN_THE_QUAN_LY`
+- `TON_KHO_XEM`, `TON_KHO_DIEU_CHINH`
+
+Không sử dụng quyền bật/tắt `DANG_BAN` thủ công để thay thế quy tắc tự xác định `CON_HANG` (tồn > 10) và `TAM_HET_HANG` (tồn ≤ 10). Quyền xóa mềm khác quyền điều chỉnh tồn.
 
 ### 6.2. Đơn hàng
 
-- DON_HANG_XEM
-- DON_HANG_XEM_CHI_TIET
-- DON_HANG_CAP_NHAT_TRANG_THAI
-- DON_HANG_XAC_NHAN_GIAO
+- `DON_HANG_XEM`
+- `DON_HANG_XEM_CHI_TIET`
+- `DON_HANG_XAC_NHAN`
+- `DON_HANG_CAP_NHAT_TRANG_THAI`
+- `DON_HANG_XAC_NHAN_GIAO`
+- `DON_HANG_CHINH_SUA`
+- `DON_HANG_HUY`
+- `DON_HANG_XU_LY_GIAO_THAT_BAI`
+- `DON_HANG_XU_LY_HOAN`
+- `BILL_HO_TRO_TRUY_CAP`
 
-### 6.3. Nội dung và tương tác
+Mỗi quyền là điều kiện cần, không phải điều kiện đủ. Ví dụ `DON_HANG_XAC_NHAN` chỉ có hiệu lực khi đã liên hệ khách và Backend xác nhận tồn kho hợp lệ trong giao dịch trừ tồn.
 
-- BAI_VIET_QUAN_LY
-- BANNER_QUAN_LY
-- TRANG_CHU_QUAN_LY
-- DANH_GIA_KIEM_DUYET
-- LIEN_HE_XEM
-- LIEN_HE_XU_LY
+### 6.3. Vận chuyển
 
-### 6.4. Quản trị hệ thống
+- `PHI_VAN_CHUYEN_XEM`
+- `PHI_VAN_CHUYEN_CAU_HINH` (Admin)
 
-- TAI_KHOAN_QUAN_LY
-- VAI_TRO_QUAN_LY
-- PHAN_QUYEN_QUAN_LY
-- BAO_CAO_XEM
-- NHAT_KY_XEM
+Khách hàng sử dụng API tính phí công khai theo địa chỉ được chọn, không được thay đổi bảng giá quản trị. Phí tính ra và phí ghi vào đơn do Backend quyết định.
 
-Danh mục quyền sẽ được rà soát khi thiết kế API.
-Chưa coi đây là danh mục quyền cuối cùng.
+### 6.4. Nội dung, nhận xét và liên hệ
+
+- `BAI_VIET_QUAN_LY`
+- `BANNER_QUAN_LY`
+- `TRANG_CHU_QUAN_LY`
+- `DANH_GIA_KIEM_DUYET`
+- `LIEN_HE_XEM`, `LIEN_HE_XU_LY`
+
+### 6.5. Quản trị hệ thống
+
+- `TAI_KHOAN_QUAN_LY`
+- `VAI_TRO_QUAN_LY`
+- `PHAN_QUYEN_QUAN_LY`
+- `BAO_CAO_XEM`
+- `NHAT_KY_XEM`
 
 ## 7. Quy tắc kiểm soát truy cập
 
-**AUTH-001:** Mọi API quản trị yêu cầu xác thực.
+**AUTH-001:** Mọi API quản trị phải xác thực tài khoản nội bộ.
 
-**AUTH-002:** Backend kiểm tra quyền tương ứng
-trước khi thực hiện nghiệp vụ.
+**AUTH-002:** Backend kiểm tra quyền nghiệp vụ và điều kiện trạng thái trước khi thực hiện thao tác.
 
-**AUTH-003:** Tài khoản nhân viên không được
-tự nâng quyền hoặc sửa vai trò của mình.
+**AUTH-003:** Nhân viên không được tự nâng quyền hoặc sửa vai trò của mình.
 
-**AUTH-004:** Mọi yêu cầu truy cập đơn hàng
-của khách phải được xác minh phù hợp.
+**AUTH-004:** API chi tiết đơn công khai chỉ cho phép truy cập đúng đơn hàng theo bằng chứng/quyền truy cập hợp lệ. Quyền phải có phạm vi, khả năng thu hồi và cơ chế bảo vệ phù hợp.
 
-**AUTH-005:** Không sử dụng ID tài nguyên
-làm bằng chứng sở hữu hoặc quyền truy cập.
+**AUTH-005:** Không coi ID đơn, số điện thoại, tên người nhận hoặc dữ liệu trong `localStorage` là bằng chứng sở hữu đơn.
 
-**AUTH-006:** Thay đổi quyền phải được
-ghi nhận trong nhật ký hoạt động.
+**AUTH-006:** Thay đổi quyền và thao tác quản trị quan trọng phải ghi nhật ký, không ghi token hoặc bí mật.
 
-**AUTH-007:** Chức năng chỉnh sửa tồn kho
-phải kiểm tra quyền và tính hợp lệ dữ liệu.
+**AUTH-007:** Điều chỉnh tồn phải kiểm tra quyền, số lượng, lịch sử biến động và toàn vẹn giao dịch. Không cho phép tồn âm hoặc hoàn tồn hai lần.
 
-**AUTH-008:** Chức năng đánh giá phải kiểm tra
-điều kiện tại Backend, không chỉ tại Frontend.
+**AUTH-008:** Quyền nhận xét được kiểm tra tại Backend, gắn với đúng dòng hàng, đúng thời hạn 24 giờ và chưa gửi nhận xét trước đó. Liên kết QR có thể bị chuyển tiếp; **quy trình xác minh người nhận xét cụ thể cần được chốt ở thiết kế bảo mật**.
 
-## 8. Quy tắc bảo mật khi triển khai
+**AUTH-009:** Không sử dụng quyền xem Bill để sửa, hủy hoặc cập nhật trạng thái đơn.
 
-- Dùng Spring Security kiểm soát xác thực.
-- Dùng kiểm tra quyền ở API và tầng nghiệp vụ
-  đối với dữ liệu cần bảo vệ.
-- Áp dụng nguyên tắc quyền tối thiểu.
-- Trả HTTP 401 khi yêu cầu cần xác thực
-  nhưng chưa có phiên hợp lệ.
-- Trả HTTP 403 khi đã xác thực nhưng thiếu quyền.
-- Các trường hợp dữ liệu riêng tư cần xử lý
-  phản hồi phù hợp để tránh tiết lộ sự tồn tại.
-- Không tin tưởng quyền hoặc vai trò
-  được Frontend gửi lên.
-- Không dựa vào localStorage để cấp quyền.
+**AUTH-010:** Người có quyền sửa đơn chỉ được thao tác trước khi bàn giao; thay đổi tiền hàng/phí cần sự đồng ý của khách và kiểm tra lại tại Backend.
+
+**AUTH-011:** Người có quyền hủy đơn phải ghi lý do; hoàn tồn phụ thuộc trạng thái và bằng chứng đã trừ tồn, không theo lựa chọn trực tiếp của frontend.
+
+**AUTH-012:** Quyền xác nhận giao thành công chỉ áp dụng chuyển trạng thái hợp lệ; ghi `delivered_at` tại Backend, không cho sửa tùy tiện.
+
+**AUTH-013:** Xử lý giao thất bại/hoàn hàng theo mốc 72 giờ; chỉ cộng tồn hàng hoàn đã nhận và đủ điều kiện bán.
+
+**AUTH-014:** Chỉ Admin được cấu hình biểu phí; API tính phí cho khách dùng cấu hình có hiệu lực và lưu mức phí tại thời điểm tạo đơn.
+
+**AUTH-015:** Cấp lại liên kết Bill sau khi mất quyền truy cập cần xác minh thích hợp, giới hạn dữ liệu công khai và khả năng thu hồi liên kết cũ.
+
+## 8. Nguyên tắc bảo mật khi triển khai
+
+- Spring Security kiểm soát phiên và quyền API quản trị.
+- Backend kiểm tra quyền ở API và tầng nghiệp vụ khi cần bảo vệ tài nguyên.
+- API công khai vẫn có kiểm tra dữ liệu, chống gửi lặp và giới hạn tần suất phù hợp.
+- Trả HTTP 401 khi chưa được xác thực nhưng endpoint yêu cầu xác thực; HTTP 403 khi đã xác thực mà thiếu quyền. Trường hợp truy cập đơn sai có thể phản hồi không tiết lộ sự tồn tại tài nguyên.
+- Không tin tưởng quyền, giá, tình trạng hàng hoặc phí giao do frontend gửi.
+- Không đưa bí mật kết nối PostgreSQL/Supabase vào frontend hay repository.
+- Link/QR không chứa mã đơn dễ đoán làm bí mật truy cập. Bảo vệ token khỏi log, lịch sử truy cập và rò rỉ ngoài ý muốn; quyết định cách lưu token an toàn ở bước thiết kế.
+- Không coi người cầm Bill là người mua đã xác minh cho mọi hành động.
+- Ảnh nhận xét phải được kiểm tra định dạng, kích thước và nội dung an toàn; số lượng tối đa 3.
+- Phân quyền cụ thể đối với nhân viên sẽ được ghi nhận trong dữ liệu tài khoản/vai trò, không hard-code mọi nhân viên có toàn quyền.
 
 ## 9. Kiểm thử phân quyền dự kiến
 
 | Test case | Nội dung | Kết quả mong đợi |
 |---|---|---|
-| TC-AUTH-001 | Khách truy cập API quản trị | Bị từ chối |
-| TC-AUTH-002 | Nhân viên không có quyền sửa sản phẩm | Bị từ chối |
-| TC-AUTH-003 | Nhân viên tự nâng quyền | Bị từ chối |
-| TC-AUTH-004 | Truy cập đơn hàng chưa xác minh | Bị từ chối |
-| TC-AUTH-005 | Người mua truy cập đơn khác | Bị từ chối |
-| TC-AUTH-006 | Tạo đánh giá không đủ điều kiện | Bị từ chối |
-| TC-AUTH-007 | Admin hợp lệ sử dụng chức năng được cấp | Được phép |
-| TC-AUTH-008 | Tài khoản bị vô hiệu hóa truy cập API | Bị từ chối |
+| TC-AUTH-001 | Khách gọi API quản trị | Bị từ chối |
+| TC-AUTH-002 | Nhân viên thiếu quyền sửa sản phẩm | Bị từ chối |
+| TC-AUTH-003 | Nhân viên tự cấp quyền Admin | Bị từ chối |
+| TC-AUTH-004 | Mở chi tiết đơn không có quyền hợp lệ | Bị từ chối, không lộ dữ liệu |
+| TC-AUTH-005 | Dùng quyền đơn A truy cập đơn B | Bị từ chối |
+| TC-AUTH-006 | Gửi nhận xét sai đơn/dòng hàng/quá 24 giờ hoặc trùng | Bị từ chối |
+| TC-AUTH-007 | Admin có quyền thực hiện thao tác được phép | Cho phép nếu điều kiện nghiệp vụ hợp lệ |
+| TC-AUTH-008 | Tài khoản bị vô hiệu hóa gọi API | Bị từ chối |
+| TC-AUTH-009 | Nhân viên không có quyền xác nhận đơn | Bị từ chối, không trừ tồn |
+| TC-AUTH-010 | Xác nhận đơn khi biến thể còn ≤ 10 | Bị từ chối, đơn giữ nguyên |
+| TC-AUTH-011 | Hủy đơn thiếu lý do hoặc yêu cầu hoàn tồn hai lần | Bị từ chối |
+| TC-AUTH-012 | Sửa đơn sau bàn giao | Bị từ chối |
+| TC-AUTH-013 | Nhân viên không có quyền cấu hình phí | Bị từ chối |
+| TC-AUTH-014 | Tự chuyển giao thất bại sang hoàn tồn khi chưa nhận hàng | Bị từ chối |
+| TC-AUTH-015 | Dùng mã đơn tuần tự để mở Bill đơn khác | Bị từ chối |
+| TC-AUTH-016 | Dùng QR của người khác để gửi nhận xét khi chưa đáp ứng xác minh | Bị từ chối |
+| TC-AUTH-017 | Tài khoản thiếu quyền hỗ trợ cấp lại Bill | Bị từ chối |
+| TC-AUTH-018 | Nhận xét chưa duyệt xuất hiện công khai | Không được hiển thị |
 
-Các test case trên chưa được thực hiện.
+Các test case trên là kế hoạch dự kiến, **chưa thực hiện**. Kết quả thực tế và bằng chứng phải được cập nhật khi kiểm thử.
 
-## 10. Trạng thái tài liệu
+## 10. Đối chiếu SRS và trạng thái tài liệu
 
-Tài liệu ở phiên bản dự thảo.
+- Các mã từ `FR-001` đến `FR-051` đều được ánh xạ trong ma trận tại mục 4 và 5.
+- Mục 4 chỉ mô tả chức năng phía khách hàng; mục 5 mô tả chức năng quản trị. Một số chức năng dùng chung (ví dụ mua COD) được thể hiện ở mục 4.
+- Những quyền chi tiết trong mục 6 được đề xuất để triển khai `FR-027` đến `FR-051`, chưa xác nhận đã tạo trong mã nguồn.
+- Quy tắc nghiệp vụ có tính ưu tiên theo tài liệu `quy-trinh-don-hang-va-ton-kho.md` V2.0 và SRS V2.0; khi phát hiện mâu thuẫn phải kiểm tra lại trước khi lập trình.
+- Chưa triển khai hoặc kiểm thử cơ chế phân quyền thực tế trong source mới.
 
-Chưa triển khai cơ chế phân quyền thực tế.
-Danh mục quyền và cơ chế xác minh sẽ được
-hoàn thiện trong giai đoạn thiết kế Backend.
+## LỊCH SỬ CẬP NHẬT
+
+| Phiên bản | Nội dung | Trạng thái |
+|---|---|---|
+| 0.1 | Ma trận chức năng theo SRS bản đầu | Dự thảo |
+| 2.0 | Đồng bộ 51 chức năng SRS và quy trình bán hàng V2.0 | Đã phê duyệt nội dung |
