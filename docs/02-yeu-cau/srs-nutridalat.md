@@ -2,9 +2,11 @@
 # ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)
 # DỰ ÁN NUTRIDALAT
 
-**Phiên bản:** 2.0  
-**Trạng thái:** Đã phê duyệt nội dung SRS V2.0
-**Tên hệ thống:** NutriDaLat  
+**Phiên bản:** 2.1 (REV2)
+**Trạng thái:** DRAFT – Cập nhật CR-SHIP-01 (Mô hình vận chuyển Hybrid Geoapify - Hiệu chỉnh REV2)
+**Ngày cập nhật:** 13/11/2026
+**Căn cứ phê duyệt:** Quyết định phê duyệt có điều kiện CR-SHIP-01 và yêu cầu hiệu chỉnh REV2 từ Điều phối tổng (Chat 00)
+**Tên hệ thống:** NutriDaLat
 **Slogan:** Tinh hoa Đà Lạt trong từng món quà  
 
 ---
@@ -222,7 +224,32 @@ Admin có các chức năng quản trị:
 
 **BR-020:** Hàng hoàn chỉ được cộng vào tồn bán được khi đã nhận thực tế và kiểm tra đủ điều kiện.
 
-**BR-021:** Kho xuất phát Hải Phòng; phí Hải Phòng 15.000–20.000đ (dự kiến ngày hôm sau), miền Bắc ngoài Hải Phòng 25.000–30.000đ (2–3 ngày), miền Trung/Nam 35.000đ (4–5 ngày). Admin cấu hình mức cụ thể theo đơn vị hành chính hiện hành lưu trong PostgreSQL. Không tính km, không dùng Google Maps/API địa chỉ ngoài. Mốc dự kiến tính từ lúc nhân viên xác nhận.
+**BR-021:** Kho xuất phát cố định tại Hải Phòng. Hệ thống áp dụng mô hình vận chuyển Hybrid: ưu tiên tính khoảng cách đường bộ thực tế bằng Geoapify API (Geocoding & Routing) kết hợp công thức phí tham số do Admin cấu hình.
+- Công thức tính cước theo cự ly đường bộ (Đã phê duyệt chính thức theo Quyết định D-13/M-04 ngày 13/11/2026):
+  * Lựa chọn chính thức: Phương án A — Tính phí vận chuyển phân bậc theo bước km.
+  * Công thức tính cước thô:
+    $$\text{FeeRaw} = P_{\text{base}} + \left\lceil \frac{\max(0, \text{Distance} - d_{\text{base}})}{\Delta d} \right\rceil \times P_{\text{step}}$$
+  * Ràng buộc tham số và cự ly:
+    - $\text{Distance} \ge 0$: Khoảng cách đường bộ thực tế tính từ kho Hải Phòng (km).
+    - $d_{\text{base}} \ge 0$: Cự ly cơ sở (km), do Admin cấu hình.
+    - $\Delta d > 0$: Bước nhảy cự ly (km), do Admin cấu hình.
+    - $P_{\text{base}} \ge 0$: Mức cước cơ sở (VND) áp dụng cho cự ly $\le d_{\text{base}}$.
+    - $P_{\text{step}} \ge 0$: Đơn giá cước cho mỗi bước nhảy cự ly vượt cơ sở (VND/bước).
+  * Ghi chú quyết định: Phương án tuyến tính liên tục theo km ($P_{\text{km}}$) không được lựa chọn cho phiên bản triển khai ban đầu theo Quyết định D-13/M-04. Các giá trị cụ thể của tham số ($d_{\text{base}}, \Delta d, P_{\text{base}}, P_{\text{step}}, P_{\text{cap}}$) tiếp tục ở trạng thái chờ quyết định vận hành/kinh doanh, không tự đặt giá trị cứng; chưa thay đổi schema DDL của DB-01.
+- Chính sách làm tròn tiền cước và phí trần:
+  $$\text{FeeFinal} = \min\left(\left\lceil \frac{\text{FeeRaw}}{1000} \right\rceil \times 1000, P_{\text{cap}}\right)$$
+  Tiền cước được làm tròn lên bội số 1.000 VND gần nhất để phù hợp thanh toán COD. Mức phí trần $P_{\text{cap}}$ bắt buộc tuân thủ ràng buộc cấu hình: $P_{\text{cap}} \ge P_{\text{base}}$ và $P_{\text{cap}}$ là bội số của 1.000 VND ($P_{\text{cap}} \pmod{1000} = 0$).
+- Phân định dữ liệu cự ly và chuẩn Geoapify API:
+  * *Cự ly tới tọa độ công trình/số nhà (`GEOAPIFY_PRECISE`):* Khi Geocoding khớp cấp công trình/số nhà (`result_type = 'building'`). Routing API tính cự ly đường bộ tới tọa độ công trình/thửa đất được nhận diện trên bản đồ; không gọi là chính xác tuyệt đối tới cửa nhà (vì phụ thuộc độ phân giải bản đồ số và điểm tiếp giáp mạng lưới đường bộ). Kết quả định vị bắt buộc phải kiểm tra đối soát với danh mục đơn vị hành chính nội bộ (PostgreSQL).
+  * *Cự ly ước tính cấp đường phố (`GEOAPIFY_STREET`):* Khi Geocoding chỉ khớp đến trục đường phố (`result_type = 'street'`). Routing API cho cự ly ước tính tới điểm đại diện trục đường; giao diện hiển thị nhãn "Ước tính theo tuyến đường", tuyệt đối không gọi là chính xác đến số nhà.
+  * *Cự ly ước tính cấp tâm đơn vị hành chính (`GEOAPIFY_CENTROID`):* Khi địa chỉ chi tiết không định vị được hoặc độ tin cậy thấp, hệ thống thực hiện Geocoding với tham số truy vấn `type=locality` (hoặc `type=city`/`type=postcode`) kết hợp tên Phường/Xã + Tỉnh/Thành. Routing API tính cự ly từ kho Hải Phòng tới tâm Phường/Xã; giao diện hiển thị nhãn "Ước tính theo tâm Phường/Xã".
+  * *Quy chuẩn thuật ngữ và xử lý không đối soát được:* Tuyệt đối không dùng `result_type = 'locality'` (do `locality` là tham số lọc `type`, không phải giá trị `result_type` trả về của API). Không mặc định `suburb` hay `district` tương ứng trực tiếp với Phường/Xã trong phân cấp hành chính Việt Nam; hệ thống bắt buộc kiểm tra và đối soát kết quả định vị so với danh mục đơn vị hành chính nội bộ lưu trong PostgreSQL. **Trường hợp kết quả Geocoding cấp hành chính không đối soát chính xác được với đơn vị Phường/Xã đã chọn (hoặc trả về phạm vi địa lý quá rộng/không xác định), hệ thống tuyệt đối KHÔNG sử dụng tọa độ centroid đó để tính cự ly; lập tức chuyển sang mức biểu phí phân vùng dự phòng hợp lệ (`TINH > VUNG`) hoặc chặn Checkout theo quy định nếu không có biểu phí fallback hợp lệ.**
+- Cơ chế dự phòng (Fallback): Khi xảy ra lỗi kết nối API, timeout quá 3000ms, HTTP 429/5xx, hết hạn mức Quota trong ngày (3.000 credits/ngày; không mặc định một request luôn tiêu tốn một credit) hoặc địa bàn hải đảo không có tuyến đường bộ liên tục, hệ thống tự động chuyển sang áp dụng Biểu phí phân vùng dự phòng cố định theo đúng 3 cấp độ chuẩn hóa: `PHUONG_XA > TINH > VUNG`. Tuyệt đối không bổ sung cấp `QUAN_HUYEN` vào thiết kế 28 bảng khi chưa được phê duyệt. Các mức phí cố định V2.0 (15k-20k, 25k-30k, 35k) chỉ là dữ liệu tham khảo cho biểu phí dự phòng chưa chốt cấu hình chính thức.
+- Trường hợp không thể báo giá: Nếu địa chỉ không xác định được và không có biểu phí dự phòng hợp lệ, hệ thống tuyệt đối không tự động tạo đơn COD với cước bất kỳ hoặc cước bằng 0 (`don_hang.tong_cod` không được NULL); giao diện hướng dẫn khách hàng gửi yêu cầu liên hệ để nhân viên hỗ trợ khảo sát tuyến. Yêu cầu liên hệ không phải là đơn hàng.
+- Báo giá tạm tính và Quote Token: Báo giá tạm tính đi kèm Quote Token có thời hạn (TTL 15 phút, cấu hình được), ràng buộc chặt chẽ với địa chỉ nhận hàng, cước tạm tính, phiên bản cấu hình biểu phí. Khi tạo đơn, Backend thẩm định lại Quote Token, tính toán lại toàn bộ tiền hàng và phí vận chuyển để xác định lại tổng COD thực tế; nếu Quote Token hết hạn hoặc tổng tiền COD tính lại tăng so với mức hiển thị trên màn hình Checkout của khách, Backend từ chối tạo đơn (HTTP 409 Conflict) và yêu cầu khách xác nhận lại trước khi tạo đơn, tuyệt đối chống âm thầm thay đổi tổng COD.
+- Thông báo xử lý địa chỉ và Attribution: Giao diện hiển thị thông báo minh bạch cho khách hàng về việc địa chỉ giao hàng được chuyển tiếp đến dịch vụ bản đồ bên thứ ba để xác định cự ly và tính cước; hiển thị ghi nhận bản quyền phù hợp với điều khoản Geoapify (Powered by Geoapify, © OpenStreetMap contributors).
+- Quy tắc ETA: Thời gian giao hàng dự kiến (ETA) là quy tắc đề xuất vận hành độc lập với thời gian lái xe lý thuyết của API, và bắt buộc tính từ mốc thời điểm nhân viên gọi điện xác nhận đơn thành công (`confirmed_at`).
+- Snapshot dữ liệu vận chuyển: Các thông tin snapshot vận chuyển (`phi_van_chuyen`, `khoang_cach_km`, `phuong_thuc_tinh_phi`, `nguon_khoang_cach`, `so_ngay_giao_du_kien`) là các thuộc tính dữ liệu nghiệp vụ phục vụ lưu trữ lịch sử đơn hàng; chưa thay đổi schema DDL của DB-01 (DB-01 đang được review song song).
 
 **BR-022:** Luồng chính `CHO_XAC_NHAN → DANG_CHUAN_BI → DANG_GIAO → GIAO_THANH_CONG`. Ngoại lệ: `GIAO_THAT_BAI`, `CHO_HOAN_HANG`, `DA_HOAN_HANG`, `DA_HUY`. Khách không xem tiến trình nội bộ.
 
@@ -347,12 +374,21 @@ Admin có các chức năng quản trị:
 
 **FR-013: Đặt hàng COD không cần tài khoản**
 
-- Tác nhân: Khách hàng.
-- Khách xem lại sản phẩm, phí giao và tổng COD, sau đó xác nhận lần cuối.
-- Backend kiểm tra thông tin giao hàng, trạng thái sản phẩm/biến thể, ngưỡng tồn `> 10`, số lượng và tính lại giá, phí vận chuyển.
-- Tạo đơn `CHO_XAC_NHAN`, lưu chi tiết và số tiền tại thời điểm đặt; chưa trừ hay giữ tồn.
-- Ngăn đơn trùng do yêu cầu gửi lặp và rollback toàn bộ khi tạo thất bại.
-- Kết quả: ghi nhận yêu cầu đặt hàng, chờ nhân viên gọi xác nhận.
+- Tác nhân: Khách hàng, Backend.
+- Điều kiện tiên quyết: Khách hàng đã hoàn thành bước báo giá cước tạm tính và nhận được `Quote Token` hợp lệ kèm thời hạn hiệu lực (TTL 15 phút, cấu hình được) ràng buộc với địa chỉ nhận hàng và cấu hình biểu phí tại thời điểm báo giá.
+- Khách hàng xem lại danh mục sản phẩm, biến thể, số lượng, giá bán, phí giao hàng và tổng tiền COD hiển thị trên màn hình Checkout, sau đó nhấn xác nhận đặt hàng kèm `Quote Token`.
+- Thẩm định và tính toán lại tại Backend:
+  * Backend thẩm định `Quote Token`: kiểm tra tính toàn vẹn, thời hạn hiệu lực (chưa quá TTL 15 phút) và đối chiếu khớp chính xác với địa chỉ nhận hàng gửi lên. Nếu `Quote Token` hết hạn hoặc không khớp, Backend từ chối tạo đơn và yêu cầu khách hàng tính lại cước phí.
+  * Backend kiểm tra thông tin người nhận, trạng thái sản phẩm/biến thể (không bị xóa mềm), ngưỡng tồn kho khả dụng `> 10` và số lượng đặt hợp lệ.
+  * Chặn tạo đơn khi thiếu phí: Tuyệt đối không tạo đơn COD khi chưa xác định được cước phí giao hàng hợp lệ (`don_hang.tong_cod` không được phép nhận giá trị `NULL`). Trường hợp không tính được cước (không định vị được và không có biểu phí fallback hợp lệ), giao diện hướng dẫn khách gửi form "Yêu cầu liên hệ" hỗ trợ khảo sát tuyến.
+  * Backend tính toán lại toàn bộ đơn giá sản phẩm, thành tiền và cước phí vận chuyển để xác định lại tổng tiền COD thực tế:
+    + Nếu tổng tiền COD tính lại tại Backend (do biến động giá sản phẩm hoặc phí vận chuyển) cao hơn mức tổng COD mà khách đã xác nhận trên màn hình Checkout: Backend từ chối tạo đơn (HTTP 409 Conflict), trả về bảng phân tích chi tiết số tiền mới và yêu cầu khách hàng xác nhận lại; tuyệt đối không tự ý âm thầm tăng tổng COD của đơn hàng.
+    + Nếu tổng tiền COD hợp lệ và khớp (hoặc khách đã đồng ý mức mới): Backend tiến hành tạo đơn hàng.
+- Tạo đơn và Snapshot thông tin vận chuyển:
+  * Tạo đơn ở trạng thái `CHO_XAC_NHAN`, lưu thông tin chi tiết các dòng đơn hàng và số tiền tại thời điểm đặt; chưa trừ hay giữ tồn kho.
+  * Snapshot cố định toàn bộ thông tin vận chuyển vào đơn hàng: `phi_van_chuyen`, `khoang_cach_km` (NULL nếu dùng fallback), `phuong_thuc_tinh_phi` (`GEOAPIFY_KM` hoặc `FALLBACK_ZONE`), `nguon_khoang_cach` (`GEOAPIFY_PRECISE`, `GEOAPIFY_STREET`, `GEOAPIFY_CENTROID`, hoặc `FALLBACK`), `so_ngay_giao_du_kien`.
+- Ngăn chặn đơn trùng: Xử lý idempotent ngăn tạo đơn trùng do yêu cầu gửi lặp; rollback toàn bộ giao dịch cơ sở dữ liệu nếu có bất kỳ bước nào thất bại.
+- Kết quả: Ghi nhận yêu cầu đặt hàng ở trạng thái `CHO_XAC_NHAN`, sinh tham chiếu đơn và chuyển tiếp sang bước hiển thị kết quả đặt hàng, chờ nhân viên gọi điện xác nhận.
 
 **FR-014: Hiển thị kết quả đặt hàng và lựa chọn lưu Bill**
 
@@ -632,21 +668,38 @@ Admin có các chức năng quản trị:
   - Không lưu mật khẩu, token hoặc secrets vào nhật ký.
   - Hạn chế sửa hoặc xóa nhật ký trái phép.
 
-### 3.15. Nghiệp vụ bán hàng bổ sung V2.0
+### 3.15. Nghiệp vụ bán hàng bổ sung V2.1
 
 **FR-044: Cấu hình bảng phí vận chuyển**
 
 - Tác nhân: Admin.
-- Quản lý mức phí chính xác và thời gian giao dự kiến theo tỉnh/thành, có ngoại lệ phường/xã khi cần.
-- Dữ liệu địa chỉ hành chính Việt Nam hiện hành được quản lý trong Backend/PostgreSQL, không gọi API ngoài.
-- Không cấu hình tính phí theo km.
+- Quản lý 2 chế độ cấu hình bảng phí phục vụ mô hình vận chuyển Hybrid:
+  1. Cấu hình công thức tính phí theo khoảng cách đường bộ (Km) — Đã phê duyệt chính thức (Quyết định D-13/M-04 ngày 13/11/2026):
+     - Lựa chọn công thức chính thức: Phương án A — Tính phí vận chuyển phân bậc theo bước km.
+     - Các tham số cấu hình gồm: Cự ly cơ sở ($d_{\text{base}} \ge 0$), Mức cước cơ sở ($P_{\text{base}} \ge 0$), Bước nhảy cự ly ($\Delta d > 0$), Đơn giá mỗi bước nhảy ($P_{\text{step}} \ge 0$):
+       $$\text{FeeRaw} = P_{\text{base}} + \left\lceil \frac{\max(0, \text{Distance} - d_{\text{base}})}{\Delta d} \right\rceil \times P_{\text{step}}$$
+     - Ràng buộc làm tròn và mức phí trần tối đa ($P_{\text{cap}}$):
+       $$\text{FeeFinal} = \min\left(\left\lceil \frac{\text{FeeRaw}}{1000} \right\rceil \times 1000, P_{\text{cap}}\right)$$
+       Tiền cước được làm tròn lên hàng nghìn VND gần nhất; cấu hình phí trần bắt buộc thỏa mãn $P_{\text{cap}} \ge P_{\text{base}}$ và $P_{\text{cap}}$ là bội số của 1.000 VND ($P_{\text{cap}} \pmod{1000} = 0$).
+     - Ghi chú quyết định: Phương án tuyến tính liên tục theo km ($P_{\text{km}}$) không được lựa chọn cho phiên bản triển khai ban đầu theo Quyết định D-13/M-04. Các giá trị cụ thể của tham số ($d_{\text{base}}, \Delta d, P_{\text{base}}, P_{\text{step}}, P_{\text{cap}}$) tiếp tục ở trạng thái chờ quyết định vận hành/kinh doanh, không tự đặt giá trị cứng; chưa thay đổi schema DDL của DB-01.
+  2. Cấu hình biểu phí phân vùng dự phòng (Fallback Zone Matrix): Quản lý mức cước và ETA dự phòng theo đúng 3 cấp độ chuẩn hóa: `PHUONG_XA > TINH > VUNG` xuất phát từ kho Hải Phòng, phục vụ cơ chế Fallback khi Geoapify gặp sự cố kỹ thuật hoặc địa bàn hải đảo không có tuyến đường bộ liên tục. Tuyệt đối không bổ sung cấp `QUAN_HUYEN` vào cấu trúc bảng phí khi chưa được phê duyệt. Các mức cước V2.0 trước đây (15k-20k, 25k-30k, 35k) là số liệu tham khảo cho biểu phí dự phòng chưa chốt cấu hình chính thức.
+- Quản lý tham số vận hành: Cờ kích hoạt Geoapify, thời gian hiệu lực của báo giá tạm tính (Quote TTL, mặc định 15 phút, cấu hình được).
+- Ràng buộc toàn vẹn: Ngăn chặn chồng lấn thời gian hiệu lực giữa các quy tắc trong cùng phạm vi địa bàn.
 
 **FR-045: Tính phí giao hàng và thời gian dự kiến**
 
 - Tác nhân: Khách hàng, Backend.
-- Căn cứ địa chỉ giao, Backend trả về một mức phí cụ thể trước khi khách xác nhận COD.
-- Hải Phòng: 15.000–20.000đ, ngày hôm sau; miền Bắc ngoài Hải Phòng: 25.000–30.000đ, 2–3 ngày; miền Trung/Nam: 35.000đ, 4–5 ngày.
-- Thời gian dự kiến tính từ lúc nhân viên xác nhận đơn; phí áp dụng tại thời điểm đặt được lưu cố định vào đơn.
+- Giai đoạn Báo giá tạm tính (Pre-checkout): Căn cứ địa chỉ giao hàng do khách nhập, Backend gọi Geoapify (Geocoding & Routing) để tính khoảng cách đường bộ xuất phát từ kho Hải Phòng và áp dụng công thức cước:
+  - Phân định rõ dữ liệu cự ly theo tài liệu kỹ thuật chuẩn của Geoapify Geocoding API:
+    * *Cự ly tới tọa độ công trình/số nhà (`GEOAPIFY_PRECISE`):* Khi Geocoding khớp `result_type = 'building'`. Hệ thống gọi Geoapify Routing API để có cự ly đường bộ tới tọa độ công trình/thửa đất được nhận diện trên bản đồ; không gọi là chính xác tuyệt đối tới cửa nhà (vì phụ thuộc độ phân giải bản đồ số và điểm tiếp giáp đường). Kết quả định vị bắt buộc phải kiểm tra đối soát với danh mục đơn vị hành chính nội bộ (PostgreSQL).
+    * *Cự ly ước tính cấp đường phố (`GEOAPIFY_STREET`):* Khi Geocoding chỉ khớp đến trục đường phố (`result_type = 'street'`). Hệ thống gọi Routing API tính cự ly tới điểm đại diện trục đường; giao diện hiển thị nhãn "Ước tính theo tuyến đường", tuyệt đối không gọi là chính xác đến số nhà.
+    * *Cự ly ước tính cấp tâm đơn vị hành chính (`GEOAPIFY_CENTROID`):* Khi địa chỉ chi tiết không định vị được hoặc độ tin cậy thấp, hệ thống thực hiện Geocoding với tham số lọc `type=locality` (hoặc `type=city`/`type=postcode`) kết hợp tên Phường/Xã + Tỉnh/Thành. Tuyệt đối không dùng `result_type = 'locality'` (do `locality` là tham số `type`, không phải giá trị `result_type` trả về của API). Không mặc định `suburb` hay `district` tương ứng trực tiếp với Phường/Xã trong phân cấp hành chính Việt Nam; hệ thống bắt buộc kiểm tra và đối soát kết quả định vị so với danh mục đơn vị hành chính nội bộ lưu trong PostgreSQL. **Trường hợp kết quả Geocoding cấp hành chính không đối soát chính xác được với đơn vị Phường/Xã đã chọn (hoặc trả về phạm vi địa lý quá rộng/không xác định), hệ thống tuyệt đối KHÔNG sử dụng tọa độ centroid đó để tính khoảng cách; lập tức chuyển sang mức biểu phí phân vùng dự phòng hợp lệ (`TINH > VUNG`) hoặc chặn Checkout theo quy định nếu không có biểu phí fallback hợp lệ.**
+  - Cơ chế dự phòng (Fallback): Tự động chuyển sang áp dụng Biểu phí phân vùng dự phòng (`PHUONG_XA > TINH > VUNG`) khi Geoapify bị lỗi kết nối, timeout quá 3000ms, HTTP 429/5xx, hết hạn mức Quota trong ngày (3.000 credits/ngày; không mặc định 1 request = 1 credit) hoặc địa bàn hải đảo không có tuyến đường bộ liên tục.
+  - Trường hợp không thể báo giá: Nếu địa chỉ không xác định được và không có biểu phí dự phòng hợp lệ, hệ thống tuyệt đối không tự gán cước bất kỳ hoặc cước bằng 0; chặn tạo đơn COD (`don_hang.tong_cod` không được phép nhận giá trị `NULL`); giao diện hướng dẫn khách hàng gửi yêu cầu liên hệ để nhân viên hỗ trợ khảo sát tuyến.
+  - Báo giá tạm tính được cấp kèm Quote Token có thời hạn (TTL 15 phút, cấu hình được), ràng buộc chặt chẽ với địa chỉ nhận hàng, mức cước, phiên bản cấu hình biểu phí và dữ liệu tính cước.
+- Giai đoạn Tạo đơn: Backend thẩm định Quote Token (chưa hết hạn TTL 15 phút, khớp địa chỉ nhận); tính toán lại toàn bộ đơn giá, thành tiền và cước phí vận chuyển để xác định lại tổng tiền COD thực tế. Nếu tổng tiền COD tính lại (do biến động giá sản phẩm hoặc cước phí) cao hơn mức tổng COD mà khách đã xác nhận trên màn hình Checkout, Backend từ chối tạo đơn (HTTP 409 Conflict), trả về bảng chi tiết số tiền mới và yêu cầu khách hàng xác nhận lại; tuyệt đối không tự ý âm thầm tăng tổng COD của đơn hàng.
+- Chính sách ETA: Thời gian giao dự kiến là đề xuất vận hành độc lập với thời gian lái xe lý thuyết của API, được phân bậc theo khoảng cách đường bộ/địa bàn (các mốc ngày là đề xuất vận hành tham khảo, chưa phải cam kết cố định) và bắt buộc tính từ thời điểm nhân viên gọi điện xác nhận đơn thành công (`confirmed_at`).
+- Snapshot dữ liệu vận chuyển: Mức phí vận chuyển, cự ly km, nguồn cự ly, phương thức tính phí và số ngày ETA được snapshot vào đơn hàng tại thời điểm tạo đơn. Đây là các thuộc tính dữ liệu nghiệp vụ phục vụ lưu trữ lịch sử đơn hàng; chưa thay đổi schema DDL của DB-01.
 
 **FR-046: Gọi điện xác nhận đơn**
 
@@ -989,9 +1042,15 @@ Admin có các chức năng quản trị:
 
 - Chỉ thu thập thông tin cần thiết cho nghiệp vụ.
 - Chỉ người có quyền mới được xem thông tin riêng tư.
-- Không trả về dữ liệu cá nhân không cần thiết.
+- Không trả về dữ liệu cá nhân không cần thiết; áp dụng che bớt số điện thoại (masking) trên giao diện Bill công khai.
 - Có chính sách lưu trữ và xử lý dữ liệu phù hợp.
-- Kiểm thử: API không trả về trường dữ liệu vượt quyền.
+- Tối thiểu hóa dữ liệu khi tương tác với dịch vụ ngoài (Geoapify): Địa chỉ giao hàng chi tiết có thể cấu thành dữ liệu cá nhân. Hệ thống áp dụng chính sách tối thiểu hóa: payload gửi sang Geoapify Geocoding API chỉ bao gồm dữ liệu địa chỉ tối thiểu cần thiết để định vị địa lý (số nhà, tên đường, phường/xã, tỉnh/thành theo mức độ cần thiết); tuyệt đối KHÔNG gửi kèm họ tên khách hàng, số điện thoại, email, ghi chú giao hàng, mã đơn hàng hay các dữ liệu định danh cá nhân (PII) không cần thiết khác ngoài dữ liệu địa chỉ phục vụ định vị.
+- Backend xác minh và không ghi log dữ liệu nhạy cảm hoặc PII vào nhật ký kiểm toán tích hợp.
+- Thông báo xử lý địa chỉ và ghi nhận bản quyền (Attribution):
+  * Giao diện người dùng (tại khu vực nhập địa chỉ giao hàng hoặc trang Checkout) có thông báo minh bạch, dễ hiểu cho khách hàng biết về việc thông tin địa chỉ giao hàng được chuyển tiếp đến dịch vụ bản đồ bên thứ ba để xác định cự ly và tính cước vận chuyển.
+  * Hiển thị thông tin ghi nhận nguồn bản quyền dịch vụ bản đồ (Powered by Geoapify, dữ liệu bản đồ © OpenStreetMap contributors) phù hợp với điều khoản sử dụng Geoapify (vị trí hiển thị linh hoạt tại khu vực tính cước hoặc chân trang/chính sách, không áp đặt cứng nhắc một định dạng duy nhất).
+- Khóa bí mật API Key của Geoapify được lưu tại biến môi trường bảo mật của Backend, tuyệt đối không đưa ra client-side.
+- Kiểm thử: API không trả về trường dữ liệu vượt quyền; request sang bên thứ ba được kiểm tra payload không chứa PII ngoài dữ liệu địa chỉ tối thiểu phục vụ định vị; kiểm tra giao diện hiển thị thông báo xử lý địa chỉ và attribution hợp lệ (kiểm thử qua `TC-SEC-014`).
 
 **SEC-015: Bảo vệ quyền gửi nhận xét**
 
@@ -1205,21 +1264,43 @@ Trạng thái kiểm thử bao gồm:
 - Liên kết: FR-042, FR-043;
   SEC-018.
 
-**AC-013: Vận chuyển theo địa bàn**
+**AC-013: Vận chuyển theo cự ly và địa bàn (Mô hình Hybrid)**
 
-- Backend tính phí cụ thể dựa vào tỉnh/thành, phường/xã
-  với dữ liệu lưu nội bộ.
-- Thời gian giao dự kiến tính từ lúc nhân viên xác nhận.
-- Không gọi API bản đồ, không tính km.
-- Liên kết: FR-044, FR-045, BR-021.
+- Backend ưu tiên tính cự ly đường bộ qua Geoapify (Geocoding & Routing) và áp dụng công thức phí phân bậc theo bước km đã phê duyệt chính thức (Quyết định D-13/M-04 ngày 13/11/2026); tự động fallback sang Biểu phí phân vùng dự phòng khi API lỗi hoặc vùng đảo không có đường bộ.
+- Áp dụng chính sách làm tròn tiền cước lên hàng nghìn đồng gần nhất và khống chế không vượt quá mức phí trần $P_{\text{cap}}$ (với điều kiện $P_{\text{cap}} \ge P_{\text{base}}$ và $P_{\text{cap}}$ là bội số 1.000 VND):
+  $$\text{FeeFinal} = \min\left(\left\lceil \frac{\text{FeeRaw}}{1000} \right\rceil \times 1000, P_{\text{cap}}\right)$$
+- Phân định minh bạch nguồn cự ly theo Geoapify schema: Cấp công trình/thửa đất (`result_type = 'building'`), Cấp đường phố (`result_type = 'street'`), Cấp tâm đơn vị hành chính (sử dụng tham số lọc `type=locality` hoặc Geocoding tâm hành chính; tuyệt đối không dùng `result_type = 'locality'`). Không mặc định suburb/district tương ứng phường/xã; bắt buộc kiểm tra đối soát kết quả định vị với danh mục hành chính nội bộ. Không gọi cự ly đến tọa độ building là chính xác tuyệt đối tới cửa nhà. Nếu kết quả Geocoding cấp hành chính không đối soát chính xác được với Phường/Xã đã chọn thì không dùng centroid đó làm căn cứ tính cước, chuyển sang mức biểu phí fallback hợp lệ (`TINH > VUNG`) hoặc chặn Checkout nếu thiếu biểu phí dự phòng.
+- Chuẩn hóa cấp độ fallback: `PHUONG_XA > TINH > VUNG`. Tuyệt đối không bổ sung cấp QUAN_HUYEN khi chưa được phê duyệt.
+- Hạn mức Geoapify 3.000 credits/ngày (không mặc định 1 request = 1 credit). Địa bàn không xác định được cước: Chặn tạo đơn COD tự động (`don_hang.tong_cod` không được NULL), hướng dẫn khách gửi yêu cầu liên hệ để nhân viên hỗ trợ khảo sát tuyến.
+- Báo giá tạm tính đi kèm Quote Token (TTL 15 phút, cấu hình được); Backend tính lại toàn bộ tiền hàng và phí vận chuyển lúc tạo đơn, nếu tổng COD tính lại tăng thì từ chối (HTTP 409 Conflict) và bắt buộc yêu cầu khách xác nhận lại, chống âm thầm tăng tổng COD.
+- Giao diện có thông báo xử lý địa chỉ qua dịch vụ bản đồ bên thứ ba và attribution Geoapify / OpenStreetMap hợp lệ; tối thiểu hóa dữ liệu chỉ gửi địa chỉ tối thiểu cần thiết để định vị.
+- Thời gian giao dự kiến là đề xuất vận hành tính từ lúc nhân viên gọi điện xác nhận đơn (`confirmed_at`).
+- Snapshot thông tin vận chuyển là thuộc tính dữ liệu nghiệp vụ, chưa thay đổi schema DDL của DB-01.
+- Liên kết: FR-013, FR-044, FR-045, BR-021, SEC-014.
 
-### 6.5. Ma trận truy vết ban đầu
+### 6.5. Danh mục trường hợp kiểm thử vận chuyển Hybrid (CR-SHIP-01)
+
+| Mã | Tình huống kiểm thử | Dữ liệu & Điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| `TC-SHIP-01` | Định vị cấp công trình/số nhà (`building`) | Khách nhập địa chỉ đầy đủ; Geocoding trả về `result_type = 'building'` | Backend gọi Routing API tính khoảng cách đường bộ thực tế tới vị trí công trình (tọa độ đại diện công trình, không khẳng định chính xác tuyệt đối tới cửa nhà); đối soát kết quả với danh mục đơn vị hành chính Việt Nam nội bộ; áp dụng công thức cước phân bậc theo bước km đã phê duyệt chính thức (Quyết định D-13/M-04); snapshot `phuong_thuc_tinh_phi = GEOAPIFY_KM` và `nguon_khoang_cach = GEOAPIFY_PRECISE`. |
+| `TC-SHIP-02` | Định vị ước tính cấp đường phố (`street`) | Địa chỉ chỉ khớp tên đường; Geocoding trả về `result_type = 'street'` | Backend gọi Routing API tính cự ly tới trục đường; giao diện hiển thị nhãn "Ước tính theo tuyến đường" (không khẳng định chính xác tới số nhà); đối soát kết quả với danh mục đơn vị hành chính nội bộ; snapshot `nguon_khoang_cach = GEOAPIFY_STREET`. |
+| `TC-SHIP-03` | Fallback định vị cấp tâm Phường/Xã | Địa chỉ chi tiết không định vị được; Geocoding theo đơn vị hành chính với tham số truy vấn `type=locality` kết hợp tên xã/tỉnh (không dùng `result_type = 'locality'`); không mặc định suburb/district tương ứng phường/xã, bắt buộc đối soát với danh mục hành chính nội bộ | Nếu đối soát khớp Phường/Xã nội bộ: Backend gọi Routing API tính cự ly tới tâm Phường/Xã; giao diện hiển thị nhãn "Ước tính theo tâm Phường/Xã"; snapshot `nguon_khoang_cach = GEOAPIFY_CENTROID`. Nếu KHÔNG đối soát chính xác được Phường/Xã: không dùng cự ly centroid này, tự động chuyển sang biểu phí fallback cấp Tỉnh/Vùng (`TINH > VUNG`) hoặc chặn tạo đơn COD theo TC-SHIP-09 nếu không có biểu phí dự phòng. |
+| `TC-SHIP-04` | Địa bàn hải đảo không có tuyến đường bộ liên tục | Địa chỉ thuộc huyện đảo (Cát Hải, Bạch Long Vĩ, Phú Quốc...); Routing API báo không có tuyến | Backend tự động fallback sang Biểu phí dự phòng theo thứ tự ưu tiên `PHUONG_XA > TINH > VUNG` trong cơ sở dữ liệu; snapshot `phuong_thuc_tinh_phi = FALLBACK_ZONE`, `khoang_cach_km = NULL`. |
+| `TC-SHIP-05` | Sự cố kỹ thuật hoặc cạn quota Geoapify | Kịch bản giả lập (không tuyên bố đã thử nghiệm thực tế với Geoapify): Geoapify API timeout > 3000ms, HTTP 429/5xx hoặc cạn hạn mức gói miễn phí 3.000 credits/ngày (không mặc định 1 req = 1 credit); địa bàn có quy tắc fallback hợp lệ | Backend tự động fallback trong suốt sang Biểu phí dự phòng theo cấp độ phù hợp (`PHUONG_XA > TINH > VUNG`); khách hàng đặt hàng bình thường không bị gián đoạn; ghi log cảnh báo lỗi tích hợp. (Trường hợp không có biểu phí fallback hợp lệ sẽ áp dụng TC-SHIP-09). |
+| `TC-SHIP-06` | Kiểm tra công thức phân bậc theo bước km (D-13/M-04), các điểm biên và phí trần $P_{\text{cap}}$ | Thử nghiệm các trường hợp biên: (1) Cự ly trong cự ly cơ sở $\text{Distance} \le d_{\text{base}}$ (ví dụ $d = 0$, $d = d_{\text{base}}$); (2) Biên bước nhảy: $\text{Distance} = d_{\text{base}} + k \times \Delta d$ và $\text{Distance} = d_{\text{base}} + k \times \Delta d + \epsilon$ (vượt mốc biên bước nhảy); (3) Cước thô lẻ cần làm tròn lên 1.000đ; (4) Cự ly xa khiến $\text{FeeRaw} > P_{\text{cap}}$; cấu hình đảm bảo $d_{\text{base}} \ge 0, \Delta d > 0, P_{\text{base}} \ge 0, P_{\text{step}} \ge 0, P_{\text{cap}} \ge P_{\text{base}}$ và $P_{\text{cap}}$ là bội số của 1.000 VND | (1) Khi $\text{Distance} \le d_{\text{base}} \implies \text{FeeRaw} = P_{\text{base}}$; (2) Tại đúng mốc biên $d_{\text{base}} + k \times \Delta d \implies$ số bước nhảy là đúng $k$, khi vượt mốc dù chỉ $0.01$ km thì số bước nhảy $\lceil \dots \rceil$ tự động tăng lên $k + 1$; (3) Cước thô được làm tròn lên bội số 1.000 VND gần nhất ($\lceil \text{FeeRaw}/1000 \rceil \times 1000$); (4) Nếu cước vượt phí trần thì khống chế đúng bằng $P_{\text{cap}}$ theo công thức $\text{FeeFinal} = \min(\lceil \text{FeeRaw}/1000 \rceil \times 1000, P_{\text{cap}})$. |
+| `TC-SHIP-07` | Hiệu lực báo giá tạm tính (Quote TTL 15 phút) | Khách nhận báo giá tại thời điểm $T_0$; gửi đơn tại $T_0 + 10$ phút và tại $T_0 + 16$ phút | Đặt hàng trong 15 phút: Quote Token hợp lệ, tạo đơn thành công; Đặt hàng sau 15 phút: Quote Token hết hạn, Backend từ chối tạo đơn và yêu cầu tính lại cước. |
+| `TC-SHIP-08` | Thẩm định lại đơn hàng khi Checkout và tổng COD tăng | Mức phí vận chuyển hoặc đơn giá sản phẩm tính lại tại Backend làm tổng COD cao hơn mức hiển thị trên màn hình Checkout của khách | Backend từ chối tạo đơn (HTTP 409 Conflict), trả về bảng chi tiết số tiền mới (tiền hàng, phí ship, tổng COD mới) và yêu cầu khách hàng xác nhận lại; tuyệt đối không tự ý âm thầm tăng tổng COD. |
+| `TC-SHIP-09` | Chặn tạo đơn COD khi không xác định được cước phí | Địa chỉ không thể định vị qua Geoapify và không có biểu phí dự phòng hợp lệ | Backend từ chối tạo đơn COD (`don_hang.tong_cod` không được NULL); giao diện hiển thị form gửi yêu cầu liên hệ để nhân viên hỗ trợ; yêu cầu liên hệ không phải đơn hàng. |
+| `TC-SHIP-10` | Snapshot vận chuyển bất biến sau khi tạo đơn | Admin cập nhật lại công thức Km hoặc bảng phí phân vùng sau khi đơn hàng đã tạo | Cước phí, cự ly km, nguồn cự ly, phương thức tính và ETA của các đơn hàng cũ vẫn giữ nguyên vẹn không bị cập nhật theo cấu hình mới. |
+| `TC-SEC-014` | Tối thiểu hóa dữ liệu và nghĩa vụ thông báo/attribution khi gọi Geoapify (SEC-014) | Khách hàng nhập thông tin đặt hàng gồm họ tên, SĐT và địa chỉ giao hàng | Payload gửi sang Geoapify Geocoding API chỉ bao gồm dữ liệu địa chỉ tối thiểu cần thiết để định vị địa lý (số nhà, đường, phường/xã, tỉnh/thành theo mức độ cần thiết); tuyệt đối không gửi họ tên, số điện thoại, email, ghi chú giao hàng, mã đơn hàng hay PII không cần thiết khác ngoài dữ liệu địa chỉ phục vụ định vị; xác minh Backend không ghi log dữ liệu nhạy cảm/PII vào nhật ký kiểm toán tích hợp; kiểm tra giao diện người dùng hiển thị thông báo xử lý địa chỉ qua bên thứ ba và thông tin attribution hợp lệ (Powered by Geoapify, © OpenStreetMap contributors). |
+
+### 6.6. Ma trận truy vết ban đầu
 
 | Mã yêu cầu | Test case dự kiến | Trạng thái |
 |---|---|---|
 | FR-001 | TC-001 | Chưa thực hiện |
 | FR-008 | TC-002 | Chưa thực hiện |
-| FR-013 | TC-003 | Chưa thực hiện |
+| FR-013 | TC-SALE-001, TC-SALE-028, TC-SHIP-07, TC-SHIP-08, TC-SHIP-09 | Chưa thực hiện |
 | FR-016 | TC-SALE-021 | Chưa thực hiện |
 | FR-021 | TC-005 | Chưa thực hiện |
 | FR-023 | TC-006 | Chưa thực hiện |
@@ -1230,10 +1311,16 @@ Trạng thái kiểm thử bao gồm:
 | SEC-015 | TC-011 | Chưa thực hiện |
 | NFR-004 | TC-012 | Chưa thực hiện |
 | NFR-008 | TC-SALE-007, TC-SALE-009, TC-SALE-013 | Chưa thực hiện |
-| FR-045 | TC-SALE-029 | Chưa thực hiện |
+| SEC-014 | TC-SEC-014 | Chưa thực hiện |
+| FR-044 | TC-AUTH-013, TC-SHIP-10 | Chưa thực hiện |
+| FR-045 | TC-SALE-029, TC-SHIP-01, TC-SHIP-02, TC-SHIP-03, TC-SHIP-04, TC-SHIP-05, TC-SHIP-06, TC-SHIP-07, TC-SHIP-08, TC-SHIP-09, TC-SHIP-10 | Chưa thực hiện |
 | FR-048 | TC-SALE-014 | Chưa thực hiện |
 | FR-049 | TC-SALE-016 | Chưa thực hiện |
 | FR-050 | TC-SALE-018 | Chưa thực hiện |
+| BR-021 | TC-SHIP-01 đến TC-SHIP-10, TC-SEC-014 | Chưa thực hiện |
+| AC-013 | TC-SHIP-01 đến TC-SHIP-10, TC-SEC-014 | Chưa thực hiện |
+
+*Ghi chú:* Test case `TC-SALE-029` được hiệu chỉnh kỳ vọng từ tính cước cố định sang: Kiểm tra tính cước theo mô hình Hybrid (ưu tiên cự ly Km Geoapify, fallback biểu phí Hải Phòng) và snapshot cố định vào đơn hàng.
 
 Bảng trên là mẫu truy vết ban đầu,
 chưa bao phủ toàn bộ yêu cầu hệ thống.
@@ -1244,7 +1331,7 @@ docs/02-yeu-cau/ma-tran-chuc-nang.md
 Mỗi yêu cầu có thể liên kết với nhiều test case.
 Mỗi test case có thể kiểm tra nhiều yêu cầu.
 
-### 6.6. Quy trình xác minh
+### 6.7. Quy trình xác minh
 
 1. Kiểm tra mã yêu cầu trong SRS.
 2. Xác định các tình huống cần kiểm thử.
@@ -1256,7 +1343,7 @@ Mỗi test case có thể kiểm tra nhiều yêu cầu.
 7. Kiểm thử lại sau khi sửa.
 8. Cập nhật trạng thái truy vết.
 
-### 6.7. Trách nhiệm kiểm thử
+### 6.8. Trách nhiệm kiểm thử
 
 - Vũ Quốc Cường phụ trách kiểm thử tích hợp
   và kiểm thử toàn hệ thống.
@@ -1267,7 +1354,7 @@ Mỗi test case có thể kiểm tra nhiều yêu cầu.
 - Kết quả phải phản ánh đúng quá trình
   kiểm thử đã thực hiện.
 
-### 6.8. Điều kiện nghiệm thu
+### 6.9. Điều kiện nghiệm thu
 
 Hệ thống chỉ được đề xuất nghiệm thu khi:
 
@@ -1279,10 +1366,13 @@ Hệ thống chỉ được đề xuất nghiệm thu khi:
 - Phiên bản triển khai hoạt động theo phạm vi
   đã được nhóm phê duyệt.
 
-### 6.9. Trạng thái hiện tại
+### 6.10. Trạng thái hiện tại
 
-Tài liệu SRS phiên bản 2.0 đã được phê duyệt về nội dung và cập nhật trên nhánh docs/order-workflow. Chưa có kết quả kiểm thử hệ thống được xác nhận
+Tài liệu SRS phiên bản 2.1 (REV2) đã tích hợp đầy đủ yêu cầu thay đổi nghiệp vụ CR-SHIP-01 (Mô hình tính cước vận chuyển Hybrid Geoapify kết hợp Biểu phí phân vùng dự phòng) và được hiệu chỉnh toàn diện theo các yêu cầu rà soát của Điều phối tổng (Chat 00), đang chờ nghiệm thu tài liệu chính thức.
 
+Bộ tài liệu thiết kế cơ sở dữ liệu DB-01 (28 bảng) đang được Điều phối tổng rà soát song song, chưa nghiệm thu chính thức và chưa bàn giao DDL cuối cùng.
+
+Chức năng tính cước vận chuyển Hybrid Geoapify là đặc tả nghiệp vụ, CHƯA được lập trình hoặc tích hợp trong mã nguồn Backend Spring Boot, Frontend Vue 3 hay Migration thực tế. Chưa có kết quả kiểm thử hệ thống được xác nhận trên môi trường chạy thật.
 
 ---
 
@@ -1292,3 +1382,5 @@ Tài liệu SRS phiên bản 2.0 đã được phê duyệt về nội dung và 
 |---|---|---|
 | 0.1 | Giới thiệu, tổng quan và quy tắc nghiệp vụ nền tảng | Dự thảo |
 | 2.0 | Đồng bộ nghiệp vụ bán hàng với tài liệu quy trình V2.0 | Đã phê duyệt nội dung |
+| 2.1 | Cập nhật CR-SHIP-01: Mô hình tính cước vận chuyển Hybrid Geoapify + Biểu phí phân vùng dự phòng, phân biệt tham số truy vấn `type=locality` với các giá trị phản hồi `result_type` (`building`, `street`), làm rõ công thức phí trần và quy tắc làm tròn lên 1.000đ, hiệu chỉnh kỳ vọng TC-SALE-029 và bổ sung bộ test case TC-SHIP-01 đến TC-SHIP-10 | Dự thảo chờ nghiệm thu |
+| 2.1 (REV2) | Hiệu chỉnh REV2 theo yêu cầu review Chat 00 và đồng bộ Quyết định D-13/M-04 ngày 13/11/2026: Phê duyệt chính thức Phương án A — tính cước phân bậc theo bước km, loại bỏ phương án tuyến tính khỏi đặc tả triển khai ban đầu; chuẩn hóa test case biên TC-SHIP-01 và TC-SHIP-06; bổ sung yêu cầu Quote Token, TTL 15 phút, chặn tạo đơn khi thiếu phí, thẩm định lại tổng tiền COD (tiền hàng + phí ship) và trả về HTTP 409 Conflict vào FR-013; bổ sung quy tắc xử lý khi Geocoding cấp hành chính không đối soát được Phường/Xã nội bộ (chuyển fallback hoặc chặn tạo đơn); hoàn thiện SEC-014 và TC-SEC-014 (tối thiểu hóa dữ liệu chỉ gửi địa chỉ tối thiểu, không gửi họ tên, SĐT, email, ghi chú, mã đơn hay PII không cần thiết; khôi phục nghĩa vụ thông báo xử lý địa chỉ và attribution Powered by Geoapify, © OpenStreetMap contributors); chuẩn hóa TC-SHIP-08 bao phủ thay đổi tổng tiền COD; cập nhật ma trận truy vết FR-013. | Dự thảo hoàn thiện chờ nghiệm thu |

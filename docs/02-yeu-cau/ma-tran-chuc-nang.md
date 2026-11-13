@@ -1,8 +1,10 @@
 # MA TRẬN CHỨC NĂNG VÀ PHÂN QUYỀN NUTRIDALAT
 
-**Phiên bản:** 2.0  
-**Trạng thái:** Đã phê duyệt nội dung V2.0, chờ cập nhật và review trên GitHub  
-**Tài liệu tham chiếu:** `srs-nutridalat.md` (SRS V2.0), `quy-trinh-don-hang-va-ton-kho.md` (nghiệp vụ V2.0)  
+**Phiên bản:** 2.1 (REV2)
+**Trạng thái:** DRAFT – Cập nhật CR-SHIP-01 (Mô hình vận chuyển Hybrid Geoapify - Hiệu chỉnh REV2)
+**Ngày cập nhật:** 13/11/2026
+**Căn cứ phê duyệt:** Quyết định phê duyệt có điều kiện CR-SHIP-01 và yêu cầu hiệu chỉnh REV2 từ Điều phối tổng (Chat 00)
+**Tài liệu tham chiếu:** `srs-nutridalat.md` (SRS V2.1), `quy-trinh-don-hang-va-ton-kho.md` (nghiệp vụ V2.1)
 **Phạm vi:** Khách hàng không có tài khoản, Nhân viên, Admin
 
 ## 1. Mục đích
@@ -142,7 +144,7 @@ Mỗi quyền là điều kiện cần, không phải điều kiện đủ. Ví 
 - `PHI_VAN_CHUYEN_XEM`
 - `PHI_VAN_CHUYEN_CAU_HINH` (Admin)
 
-Khách hàng sử dụng API tính phí công khai theo địa chỉ được chọn, không được thay đổi bảng giá quản trị. Phí tính ra và phí ghi vào đơn do Backend quyết định.
+Khách hàng sử dụng API báo giá cước công khai theo địa chỉ được chọn. Hệ thống áp dụng mô hình vận chuyển Hybrid: ưu tiên xác định khoảng cách đường bộ thực tế bằng Geoapify API (Geocoding & Routing) kết hợp công thức phí tham số trong Backend; sử dụng biểu phí phân vùng dự phòng khi API gặp sự cố (timeout, 429/5xx, cạn quota 3.000 credits/ngày) hoặc địa bàn hải đảo. Áp dụng công thức cước phân bậc theo bước km đã phê duyệt chính thức theo Quyết định D-13/M-04 ngày 13/11/2026 ($\text{FeeRaw} = P_{\text{base}} + \lceil \max(0, \text{Distance} - d_{\text{base}}) / \Delta d \rceil \times P_{\text{step}}$); phương án tuyến tính không được lựa chọn cho phiên bản triển khai ban đầu; các tham số cụ thể ($d_{\text{base}}, \Delta d, P_{\text{base}}, P_{\text{step}}, P_{\text{cap}}$) tiếp tục ở trạng thái chờ quyết định vận hành/kinh doanh, không tự đặt giá trị cứng; chưa sửa đổi schema DB-01. Phân định minh bạch cự ly cấp công trình/số nhà (`result_type = 'building'`, không gọi là chính xác tuyệt đối tới cửa nhà; bắt buộc đối soát danh mục hành chính nội bộ), cự ly ước tính cấp đường (`result_type = 'street'`), và cự ly ước tính tâm Phường/Xã (dùng tham số truy vấn `type=locality`, không dùng `result_type = 'locality'`; không mặc định suburb/district là phường/xã, bắt buộc đối soát danh mục nội bộ). Nếu kết quả Geocoding cấp hành chính không đối soát chính xác được với Phường/Xã đã chọn thì không dùng centroid đó làm căn cứ tính cước, chuyển sang mức biểu phí fallback hợp lệ (`TINH > VUNG`) hoặc chặn tạo đơn COD nếu thiếu biểu phí dự phòng. Áp dụng quy tắc làm tròn lên 1.000 VND và mức phí trần $P_{\text{cap}}$ ($P_{\text{cap}} \ge P_{\text{base}}$ và là bội số 1.000 VND): $\text{FeeFinal} = \min(\lceil \text{FeeRaw}/1000 \rceil \times 1000, P_{\text{cap}})$. Biểu phí phân vùng dự phòng chuẩn hóa 3 cấp độ (`PHUONG_XA > TINH > VUNG`, không có cấp QUAN_HUYEN). Báo giá tạm tính được cấp kèm Quote Token (TTL 15 phút, cấu hình được). Backend thẩm định lại Quote Token, tính toán lại toàn bộ tiền hàng và cước phí khi tạo đơn, snapshot cố định vào đơn hàng (snapshot là thuộc tính dữ liệu nghiệp vụ, chưa sửa DDL DB-01); tuyệt đối không tin tưởng dữ liệu do frontend tự gửi. Nếu tổng tiền COD tính lại tăng so với mức khách đã xác nhận trên màn hình Checkout, Backend từ chối tạo đơn (HTTP 409 Conflict) và yêu cầu khách xác nhận lại trước khi tạo đơn. Không tạo đơn COD khi chưa xác định được cước phí hợp lệ (`don_hang.tong_cod` không được NULL). Giao diện hiển thị thông báo xử lý địa chỉ qua dịch vụ bản đồ bên thứ ba và attribution hợp lệ (Powered by Geoapify, © OpenStreetMap contributors); tuân thủ tối thiểu hóa dữ liệu chỉ gửi địa chỉ tối thiểu cần thiết để định vị, không gửi họ tên, SĐT, email, ghi chú, mã đơn hay PII không cần thiết.
 
 ### 6.4. Nội dung, nhận xét và liên hệ
 
@@ -188,7 +190,7 @@ Khách hàng sử dụng API tính phí công khai theo địa chỉ được ch
 
 **AUTH-013:** Xử lý giao thất bại/hoàn hàng theo mốc 72 giờ; chỉ cộng tồn hàng hoàn đã nhận và đủ điều kiện bán.
 
-**AUTH-014:** Chỉ Admin được cấu hình biểu phí; API tính phí cho khách dùng cấu hình có hiệu lực và lưu mức phí tại thời điểm tạo đơn.
+**AUTH-014:** Chỉ Admin có quyền cấu hình biểu phí (`PHI_VAN_CHUYEN_CAU_HINH`), gồm công thức cự ly phân bậc theo bước km đã phê duyệt chính thức (Quyết định D-13/M-04) với các tham số ($d_{\text{base}}, P_{\text{base}}, \Delta d, P_{\text{step}}, P_{\text{cap}}$) có ràng buộc $d_{\text{base}} \ge 0, \Delta d > 0, P_{\text{base}} \ge 0, P_{\text{step}} \ge 0, P_{\text{cap}} \ge P_{\text{base}}$ và $P_{\text{cap}}$ là bội số của 1.000 VND, quy tắc làm tròn lên 1.000đ, thời hạn Quote TTL (15 phút, cấu hình được) và biểu phí phân vùng dự phòng 3 cấp độ chuẩn hóa (`PHUONG_XA > TINH > VUNG`). API tính phí cho khách dùng cấu hình có hiệu lực và snapshot cố định mức phí cùng cự ly, phương thức tính cước tại thời điểm tạo đơn (snapshot là thuộc tính nghiệp vụ, chưa sửa DDL DB-01). Backend bắt buộc tính lại toàn bộ tiền hàng và phí giao để kiểm tra tổng COD thực tế; nếu tổng COD tăng so với mức khách đã xác nhận thì từ chối tạo đơn (HTTP 409 Conflict) và yêu cầu xác nhận lại. Cấm tự động tạo đơn COD khi chưa xác định được cước phí hợp lệ (`don_hang.tong_cod` không được NULL).
 
 **AUTH-015:** Cấp lại liên kết Bill sau khi mất quyền truy cập cần xác minh thích hợp, giới hạn dữ liệu công khai và khả năng thu hồi liên kết cũ.
 
@@ -235,8 +237,10 @@ Các test case trên là kế hoạch dự kiến, **chưa thực hiện**. Kế
 - Các mã từ `FR-001` đến `FR-051` đều được ánh xạ trong ma trận tại mục 4 và 5.
 - Mục 4 chỉ mô tả chức năng phía khách hàng; mục 5 mô tả chức năng quản trị. Một số chức năng dùng chung (ví dụ mua COD) được thể hiện ở mục 4.
 - Những quyền chi tiết trong mục 6 được đề xuất để triển khai `FR-027` đến `FR-051`, chưa xác nhận đã tạo trong mã nguồn.
-- Quy tắc nghiệp vụ có tính ưu tiên theo tài liệu `quy-trinh-don-hang-va-ton-kho.md` V2.0 và SRS V2.0; khi phát hiện mâu thuẫn phải kiểm tra lại trước khi lập trình.
-- Chưa triển khai hoặc kiểm thử cơ chế phân quyền thực tế trong source mới.
+- Quy tắc nghiệp vụ có tính ưu tiên theo tài liệu `quy-trinh-don-hang-va-ton-kho.md` V2.1 (REV2) và SRS V2.1 (REV2); khi phát hiện mâu thuẫn phải kiểm tra lại trước khi lập trình.
+- Tài liệu phân quyền V2.1 (REV2) đã đồng bộ toàn diện với CR-SHIP-01 theo các yêu cầu rà soát của Điều phối tổng (Chat 00), đang chờ nghiệm thu tài liệu chính thức.
+- Bộ tài liệu thiết kế cơ sở dữ liệu DB-01 (28 bảng) đang được Điều phối tổng rà soát song song, chưa nghiệm thu chính thức và chưa bàn giao DDL cuối cùng.
+- Chức năng vận chuyển Hybrid Geoapify và cơ chế phân quyền là đặc tả thiết kế, CHƯA được lập trình hoặc kiểm thử trong source mới.
 
 ## LỊCH SỬ CẬP NHẬT
 
@@ -244,3 +248,5 @@ Các test case trên là kế hoạch dự kiến, **chưa thực hiện**. Kế
 |---|---|---|
 | 0.1 | Ma trận chức năng theo SRS bản đầu | Dự thảo |
 | 2.0 | Đồng bộ 51 chức năng SRS và quy trình bán hàng V2.0 | Đã phê duyệt nội dung |
+| 2.1 | Đồng bộ mô hình vận chuyển Hybrid Geoapify (CR-SHIP-01), làm rõ quyền cấu hình biểu phí AUTH-014, công thức cước trần và làm tròn, trạng thái DB-01 và cập nhật đối chiếu SRS V2.1 | Dự thảo chờ nghiệm thu |
+| 2.1 (REV2) | Hiệu chỉnh REV2 theo yêu cầu review Chat 00 và đồng bộ Quyết định D-13/M-04 ngày 13/11/2026: Phê duyệt chính thức Phương án A — tính cước phân bậc theo bước km, loại bỏ phương án tuyến tính khỏi đặc tả triển khai ban đầu; chuẩn hóa test case biên TC-SHIP-06, đồng thời giữ đúng nội dung quyền AUTH-014; bổ sung yêu cầu Quote Token, TTL 15 phút, chặn tạo đơn khi thiếu phí, thẩm định lại tổng tiền COD (tiền hàng + phí ship) và trả về HTTP 409 Conflict vào Section 6.3 và AUTH-014; bổ sung quy tắc xử lý khi Geocoding cấp hành chính không đối soát được Phường/Xã nội bộ (chuyển fallback hoặc chặn tạo đơn); hoàn thiện kiểm soát bảo vệ dữ liệu SEC-014 (tối thiểu hóa dữ liệu chỉ gửi địa chỉ tối thiểu, không gửi họ tên, SĐT, email, ghi chú, mã đơn hay PII không cần thiết; khôi phục nghĩa vụ thông báo xử lý địa chỉ và attribution Powered by Geoapify, © OpenStreetMap contributors); làm rõ snapshot là thuộc tính dữ liệu nghiệp vụ chưa sửa DDL DB-01. | Dự thảo hoàn thiện chờ nghiệm thu |
