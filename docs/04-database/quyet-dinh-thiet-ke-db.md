@@ -286,10 +286,10 @@
     - **Quy trình thẩm định khi Submit đơn hàng (FR-013, TC-SALE-001, TC-SHIP-07, TC-SHIP-08, BLOCK-V13-02, BLOCK-V13-03):**
       1. Khách hàng gửi kèm Quote Token trong HTTP POST tạo đơn.
       2. Backend giải mã và xác thực chữ ký số HMAC-SHA256 bằng `server_secret`. Nếu chữ ký không hợp lệ $\implies$ Từ chối ngay lập tức (HTTP 400 Bad Request).
-      3. Kiểm tra thời hạn 15 phút tại Backend: Nếu $\text{CURRENT\_TIMESTAMP} \ge \text{expires\_at}$ (token hết hiệu lực ngay tại thời điểm `expires_at`, TTL mặc định 15 phút) $\implies$ Từ chối và yêu cầu client làm mới báo giá cước.
+      3. **Kiểm tra thời hạn hiệu lực của Quote Token tại Backend (TC-SHIP-07):** Nếu $\text{CURRENT\_TIMESTAMP} \ge \text{expires\_at}$ (token hết hiệu lực ngay tại thời điểm `expires_at`, TTL mặc định 15 phút) $\implies$ Từ chối tạo đơn và yêu cầu client làm mới báo giá cước.
       4. Backend tính toán lại độc lập `cart_items_hash` từ giỏ hàng hiện tại và `shipping_address_hash` từ địa chỉ khách gửi lên. Nếu không khớp $\implies$ Báo giá không còn hợp lệ, từ chối tạo đơn.
       5. **Thẩm định lại cước và tổng COD độc lập:** Backend tính toán lại tiền hàng, cước vận chuyển (theo quy tắc phí đang áp dụng) và tổng COD. Tuyệt đối không tin cước hay tổng tiền do Frontend tự khai báo.
-      6. **Xử lý khi biểu phí thay đổi (BLOCK-V13-02):** Nếu biểu phí hệ thống vừa thay đổi làm tổng COD mới **TĂNG LÊN** so với `quoted_total_cod` mà khách đã xác nhận $\implies$ Backend trả về lỗi **`HTTP 409 Conflict`**, hiển thị mức phí mới và yêu cầu khách hàng xác nhận lại; tuyệt đối không tự động tạo đơn giá cũ.
+      6. **Xử lý khi biểu phí thay đổi làm tăng tổng COD (TC-SHIP-08, BLOCK-V13-02):** Nếu biểu phí hệ thống vừa thay đổi làm tổng COD mới **TĂNG LÊN** so với `quoted_total_cod` mà khách đã xác nhận $\implies$ Backend trả về lỗi **`HTTP 409 Conflict`**, hiển thị bảng chi tiết mức tiền mới và yêu cầu khách hàng xác nhận lại; tuyệt đối không tự động tạo đơn giá cũ.
     - **Phân biệt Quote Token và Idempotency Key:**
       * *Quote Token:* Ràng buộc cam kết báo giá tạm tính (15 phút) trước khi đơn tồn tại.
       * *Idempotency Key (`khoa_idempotency`):* Chống gửi trùng lặp request HTTP tạo đơn do mạng chập chờn (D-07).
