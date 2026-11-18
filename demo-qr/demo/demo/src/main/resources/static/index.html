@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>NutriDaLat – Tinh hoa Đà Lạt trong từng món quà</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <a class="logo" href="#">NutriDaLat</a>
+        <button class="icon" id="themeBtn" aria-label="Đổi giao diện sáng/tối">
+          Sáng/Tối
+        </button>
+        <button
+          class="icon"
+          id="histBtn"
+          aria-label="Tra cứu đơn hàng"
+          title="Tra cứu đơn hàng"
+        >
+          Đơn hàng
+        </button>
+        <button class="icon" id="cartBtn" aria-label="Mở giỏ hàng">
+          Giỏ hàng (<span id="cnt">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Tinh hoa Đà Lạt trong từng món quà.</h1>
+          <p>
+            Cà phê, matcha, trái cây sấy, mứt và hạt dinh dưỡng chọn lọc từ Đà
+            Lạt, đóng gói gọn gàng để biếu tặng hoặc dùng hằng ngày.
+          </p>
+          <a class="btn sun" href="#menu">Xem sản phẩm</a>
+          <div class="promo">
+            <b>Giảm 10% đơn đầu</b>Nhập mã <code>GIAM10</code> ở giỏ hàng. Đơn
+            từ 300.000đ được miễn phí giao hàng (<code>FREESHIP</code>).
+          </div>
+        </div>
+        <div class="lg">
+          <img
+            src="logo.jpg"
+            alt="Logo NutriDaLat – Tinh hoa Đà Lạt trong từng món quà"
+          />
+        </div>
+      </div>
+    </section>
+
+    <main class="wrap" id="menu">
+      <div class="tools">
+        <input
+          type="search"
+          id="q"
+          placeholder="Tìm sản phẩm…"
+          aria-label="Tìm sản phẩm"
+        />
+        <select id="sort" aria-label="Sắp xếp">
+          <option value="pop">Mặc định</option>
+          <option value="asc">Giá thấp đến cao</option>
+          <option value="desc">Giá cao đến thấp</option>
+        </select>
+        <button class="chip" id="favOnly" aria-pressed="false">
+          ♥ Yêu thích
+        </button>
+      </div>
+      <div class="chips" id="cats"></div>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <section class="how">
+      <div class="wrap">
+        <div style="line-height: 1.8">
+          <b>CÔNG TY TNHH NUTRIDALAT</b><br />Địa chỉ:36/36 Cát bi Hải Phòng
+          Việt Nam<br />Điện thoại: (0263) 3812 345<br /><br />Mã số thuế:
+          5800123456<br />Ngày cấp: 10/03/2026 – Nơi cấp: Cơ quan đăng ký kinh
+          doanh Hải Phòng
+        </div>
+      </div>
+    </section>
+    <footer>
+      <div class="wrap">
+        © 2026 NutriDaLat · Tinh hoa Đà Lạt trong từng món quà
+      </div>
+    </footer>
+
+    <div class="shade" id="shade"></div>
+    <aside class="drawer" id="drawer" aria-label="Giỏ hàng">
+      <div class="dh">
+        <h2>Giỏ hàng</h2>
+        <button class="icon" id="closeCart" aria-label="Đóng giỏ hàng">
+          ✕
+        </button>
+      </div>
+      <div class="dbody" id="items"></div>
+      <div class="sum" id="sum"></div>
+    </aside>
+
+    <div class="modal" id="m">
+      <div class="mbox" id="mbox" role="dialog" aria-modal="true"></div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

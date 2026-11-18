@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>NutriDaLat – Quản trị</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px 16px 60px;
+      }
+      header.top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      header.top h1 {
+        font-size: 20px;
+        margin: 0;
+        flex: 1;
+      }
+      .card-a {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+        overflow-x: auto;
+      }
+      .tab {
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 16px;
+        white-space: nowrap;
+      }
+      .tab[aria-selected="true"] {
+        background: var(--green);
+        color: var(--green-ink);
+        border-color: var(--green);
+      }
+      .tab .bd {
+        display: inline-block;
+        min-width: 18px;
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--red);
+        color: #fff;
+        font-size: 12px;
+        line-height: 18px;
+        text-align: center;
+      }
+      .tools {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        align-items: center;
+      }
+      .tools input,
+      .tools select {
+        flex: 1;
+        min-width: 180px;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 11px;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        margin: 10px 0 4px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.act {
+        white-space: nowrap;
+        text-align: right;
+      }
+      .thumb {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: var(--line);
+        display: block;
+      }
+      .btn.sm {
+        padding: 6px 11px;
+        font-size: 13px;
+      }
+      .btn.danger {
+        background: var(--red);
+        color: #fff;
+        border-color: var(--red);
+      }
+      .login {
+        max-width: 360px;
+        margin: 12vh auto;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+      }
+      @media (max-width: 640px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+        .hide-m {
+          display: none;
+        }
+      }
+      dialog {
+        border: 0;
+        border-radius: 16px;
+        padding: 20px;
+        max-width: 560px;
+        width: calc(100% - 32px);
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .toastA {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--bg);
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 14px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 10;
+      }
+      .toastA.on {
+        opacity: 1;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .err {
+        color: var(--red);
+        font-size: 13px;
+        min-height: 18px;
+        margin-top: 8px;
+      }
+      .sbadge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        background: color-mix(in srgb, var(--dot) 18%, transparent);
+      }
+      .sbadge::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--dot);
+      }
+      .s-PENDING {
+        --dot: #d79a1e;
+      }
+      .s-CONFIRMED {
+        --dot: #2f7fd1;
+      }
+      .s-SHIPPING {
+        --dot: #8a5cd6;
+      }
+      .s-DELIVERED {
+        --dot: #2e9a55;
+      }
+      .s-CANCELLED {
+        --dot: #c62828;
+      }
+      .chips2 {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .chip2 {
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 12px;
+      }
+      .chip2[aria-pressed="true"] {
+        background: var(--green);
+        color: var(--green-ink);
+        border-color: var(--green);
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 6px 10px;
+        font-size: 14px;
+        margin: 12px 0;
+      }
+      .kv dt {
+        color: var(--muted);
+      }
+      .kv dd {
+        margin: 0;
+        word-break: break-word;
+      }
+      .tot td {
+        border: 0;
+        padding: 4px 8px;
+      }
+      .tot tr:last-child td {
+        font-weight: 700;
+        border-top: 1px solid var(--line);
+        padding-top: 8px;
+      }
+      .acts {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <section id="loginView" class="login card-a">
+        <h1 style="margin-top: 0; font-size: 20px">Đăng nhập quản trị</h1>
+        <form id="loginForm">
+          <label for="key">Mật khẩu admin</label>
+          <input
+            id="key"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <div class="err" id="loginErr" role="alert"></div>
+          <button
+            class="btn sun"
+            type="submit"
+            style="width: 100%; margin-top: 8px"
+          >
+            Đăng nhập
+          </button>
+        </form>
+        <p class="meta" style="margin-top: 14px">
+          <a href="/">← Về trang bán hàng</a>
+        </p>
+      </section>
+
+      <section id="adminView" class="hidden">
+        <header class="top">
+          <h1>Quản trị NutriDaLat</h1>
+          <a class="btn ghost sm" href="/">Xem cửa hàng</a>
+          <button class="btn ghost sm" id="logout">Đăng xuất</button>
+        </header>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-t="orders" aria-selected="true">
+            Đơn hàng<span class="bd hidden" id="pendBd"></span>
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            data-t="products"
+            aria-selected="false"
+          >
+            Sản phẩm
+          </button>
+          <button class="tab" role="tab" data-t="cats" aria-selected="false">
+            Danh mục
+          </button>
+        </div>
+
+        <!-- ĐƠN HÀNG -->
+        <div id="tab-orders" class="card-a">
+          <div class="chips2" id="stChips"></div>
+          <div class="tools">
+            <input
+              id="oq"
+              placeholder="Tìm theo mã đơn, tên, số điện thoại…"
+              aria-label="Tìm đơn hàng"
+            /><button class="btn ghost sm" id="oReload">Tải lại</button>
+          </div>
+          <div style="overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th class="hide-m">Thời gian</th>
+                  <th>Khách hàng</th>
+                  <th class="num">Tổng</th>
+                  <th>Trạng thái</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="oRows"></tbody>
+            </table>
+          </div>
+          <div id="oEmpty" class="empty hidden">Chưa có đơn hàng nào.</div>
+        </div>
+
+        <!-- SẢN PHẨM -->
+        <div id="tab-products" class="card-a hidden">
+          <div class="tools">
+            <input
+              id="q"
+              placeholder="Tìm theo tên, nhóm…"
+              aria-label="Tìm sản phẩm"
+            />
+            <select id="catF" aria-label="Lọc danh mục"></select>
+            <button class="btn sun" id="addBtn">+ Thêm sản phẩm</button>
+          </div>
+          <div style="overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Tên</th>
+                  <th class="hide-m">Danh mục</th>
+                  <th class="hide-m">Nhóm</th>
+                  <th class="num">Giá</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div id="empty" class="empty hidden">Không có sản phẩm nào.</div>
+        </div>
+
+        <!-- DANH MỤC -->
+        <div id="tab-cats" class="card-a hidden">
+          <form id="catForm" class="tools">
+            <input
+              id="catName"
+              placeholder="Tên danh mục mới…"
+              maxlength="100"
+              aria-label="Tên danh mục mới"
+            /><button class="btn sun" type="submit">+ Thêm danh mục</button>
+          </form>
+          <div
+            class="err"
+            id="catErr"
+            role="alert"
+            style="margin: -4px 0 8px"
+          ></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Tên danh mục</th>
+                <th class="num">Số sản phẩm</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cRows"></tbody>
+          </table>
+          <div id="cEmpty" class="empty hidden">Chưa có danh mục nào.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sản phẩm -->
+    <dialog id="dlg">
+      <form id="pf" novalidate>
+        <h2 id="dlgTitle" style="margin-top: 0">Thêm sản phẩm</h2>
+        <label for="f_name">Tên sản phẩm</label
+        ><input id="f_name" maxlength="200" required />
+        <div class="grid2">
+          <div>
+            <label for="f_cat">Danh mục</label
+            ><select id="f_cat" required></select>
+          </div>
+          <div>
+            <label for="f_grp">Nhóm</label><input id="f_grp" maxlength="100" />
+          </div>
+        </div>
+        <label for="f_price">Giá (đ)</label
+        ><input
+          id="f_price"
+          type="number"
+          min="0"
+          step="1000"
+          inputmode="numeric"
+          required
+        />
+        <label for="f_desc">Mô tả</label
+        ><textarea id="f_desc" rows="3"></textarea>
+        <div class="err" id="formErr" role="alert"></div>
+        <div class="acts">
+          <button type="button" class="btn ghost" id="cancel">Hủy</button
+          ><button type="submit" class="btn sun" id="saveBtn">Lưu</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Danh mục: đổi tên -->
+    <dialog id="cdlg">
+      <form id="cf" novalidate>
+        <h2 style="margin-top: 0">Đổi tên danh mục</h2>
+        <label for="cName">Tên mới</label
+        ><input id="cName" maxlength="100" required />
+        <p class="meta">Các sản phẩm thuộc danh mục này sẽ được đổi theo.</p>
+        <div class="err" id="cfErr" role="alert"></div>
+        <div class="acts">
+          <button type="button" class="btn ghost" id="cCancel">Hủy</button
+          ><button type="submit" class="btn sun">Lưu</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Đơn hàng: chi tiết -->
+    <dialog id="odlg"><div id="oBody"></div></dialog>
+
+    <div class="toastA" id="toastA" role="status"></div>
+
+    <script>
+      const API = "/api";
+      const $ = (s) => document.querySelector(s);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+      const when = (t) => (t ? new Date(t).toLocaleString("vi-VN") : "");
+      const slug = (s) =>
+        String(s)
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "D")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      const imgOf = (name) =>
+        "/image/" + slug(String(name).split(" – ")[0]) + ".jpg";
+      const norm = (s) =>
+        String(s)
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "")
+          .replace(/đ/g, "d")
+          .toLowerCase();
+
+      const STATUS = {
+        PENDING: "Chờ xác nhận",
+        CONFIRMED: "Đã xác nhận",
+        SHIPPING: "Đang giao",
+        DELIVERED: "Đã giao",
+        CANCELLED: "Đã hủy",
+      };
+      const NEXT = {
+        PENDING: ["CONFIRMED", "CANCELLED"],
+        CONFIRMED: ["SHIPPING", "CANCELLED"],
+        SHIPPING: ["DELIVERED", "CANCELLED"],
+        DELIVERED: [],
+        CANCELLED: [],
+      };
+      const ACTION = {
+        CONFIRMED: "Xác nhận đơn",
+        SHIPPING: "Bắt đầu giao",
+        DELIVERED: "Đã giao thành công",
+        CANCELLED: "Hủy đơn",
+      };
+      const badge = (s) =>
+        `<span class="sbadge s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
+
+      let KEY = "",
+        PRODUCTS = [],
+        CATS = [],
+        ORDERS = [],
+        editId = null,
+        editCat = null,
+        stF = "ALL";
+      try {
+        KEY = sessionStorage.getItem("adminKey") || "";
+      } catch (e) {}
+
+      function toast(t) {
+        const e = $("#toastA");
+        e.textContent = t;
+        e.classList.add("on");
+        clearTimeout(toast.h);
+        toast.h = setTimeout(() => e.classList.remove("on"), 2400);
+      }
+      async function api(path, opt = {}) {
+        const res = await fetch(API + path, {
+          ...opt,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Key": KEY,
+            ...(opt.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          logout();
+          throw new Error("Phiên đăng nhập không hợp lệ");
+        }
+        if (!res.ok) {
+          let m = "Lỗi " + res.status;
+          try {
+            const j = await res.json();
+            if (j.message) m = j.message;
+          } catch (e) {}
+          throw new Error(m);
+        }
+        const t = await res.text();
+        return t ? JSON.parse(t) : null;
+      }
+
+      /* ---------- đăng nhập ---------- */
+      function showAdmin(on) {
+        $("#loginView").classList.toggle("hidden", on);
+        $("#adminView").classList.toggle("hidden", !on);
+      }
+      function logout() {
+        KEY = "";
+        try {
+          sessionStorage.removeItem("adminKey");
+        } catch (e) {}
+        showAdmin(false);
+      }
+      $("#logout").onclick = logout;
+      $("#loginForm").onsubmit = async (e) => {
+        e.preventDefault();
+        KEY = $("#key").value;
+        $("#loginErr").textContent = "";
+        try {
+          const res = await fetch(API + "/products/auth", {
+            headers: { "X-Admin-Key": KEY },
+          });
+          if (!res.ok)
+            throw new Error(
+              res.status === 401
+                ? "Sai mật khẩu"
+                : "Lỗi máy chủ (" + res.status + ")",
+            );
+          try {
+            sessionStorage.setItem("adminKey", KEY);
+          } catch (e) {}
+          $("#key").value = "";
+          showAdmin(true);
+          loadAll();
+        } catch (err) {
+          KEY = "";
+          $("#loginErr").textContent = err.message;
+        }
+      };
+
+      /* ---------- tab ---------- */
+      document.querySelector(".tabs").onclick = (e) => {
+        const b = e.target.closest(".tab");
+        if (!b) return;
+        document
+          .querySelectorAll(".tab")
+          .forEach((x) => x.setAttribute("aria-selected", x === b));
+        ["orders", "products", "cats"].forEach((t) =>
+          $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.t),
+        );
+      };
+
+      /* ---------- tải dữ liệu ---------- */
+      async function loadAll() {
+        try {
+          const [p, c, o] = await Promise.all([
+            fetch(API + "/products").then((r) => {
+              if (!r.ok) throw new Error("sản phẩm HTTP " + r.status);
+              return r.json();
+            }),
+            fetch(API + "/categories").then((r) => {
+              if (!r.ok) throw new Error("danh mục HTTP " + r.status);
+              return r.json();
+            }),
+            api("/orders"),
+          ]);
+          PRODUCTS = p.sort((a, b) => a.id - b.id);
+          CATS = c;
+          ORDERS = o;
+        } catch (e) {
+          toast("Không tải được dữ liệu: " + e.message);
+          return;
+        }
+        drawCats();
+        drawProducts();
+        drawOrders();
+      }
+
+      /* ---------- ĐƠN HÀNG ---------- */
+      function drawOrders() {
+        const cnt = { ALL: ORDERS.length };
+        Object.keys(STATUS).forEach((s) => (cnt[s] = 0));
+        ORDERS.forEach((o) => cnt[o.status]++);
+        $("#stChips").innerHTML = ["ALL", ...Object.keys(STATUS)]
+          .map(
+            (s) =>
+              `<button class="chip2" data-s="${s}" aria-pressed="${s === stF}">${s === "ALL" ? "Tất cả" : esc(STATUS[s])} (${cnt[s] ?? 0})</button>`,
+          )
+          .join("");
+        const bd = $("#pendBd");
+        bd.textContent = cnt.PENDING;
+        bd.classList.toggle("hidden", !cnt.PENDING);
+        const q = norm($("#oq").value.trim());
+        const rows = ORDERS.filter(
+          (o) =>
+            (stF === "ALL" || o.status === stF) &&
+            (!q ||
+              norm([o.code, o.customerName, o.phone].join(" ")).includes(q)),
+        );
+        $("#oEmpty").classList.toggle("hidden", rows.length > 0);
+        $("#oEmpty").textContent = ORDERS.length
+          ? "Không có đơn phù hợp."
+          : "Chưa có đơn hàng nào.";
+        $("#oRows").innerHTML = rows
+          .map(
+            (o) => `<tr>
+    <td><b>${esc(o.code)}</b></td><td class="hide-m">${esc(when(o.createdAt))}</td>
+    <td>${esc(o.customerName)}<div class="meta">${esc(o.phone)}</div></td>
+    <td class="num">${fmt(o.total)}</td><td>${badge(o.status)}</td>
+    <td class="act"><button class="btn ghost sm" data-o="${esc(o.id)}">${NEXT[o.status]?.length ? "Xử lý" : "Chi tiết"}</button></td></tr>`,
+          )
+          .join("");
+      }
+      $("#stChips").onclick = (e) => {
+        const b = e.target.closest("[data-s]");
+        if (b) {
+          stF = b.dataset.s;
+          drawOrders();
+        }
+      };
+      $("#oq").oninput = drawOrders;
+      $("#oReload").onclick = async () => {
+        try {
+          ORDERS = await api("/orders");
+          drawOrders();
+          toast("Đã tải lại");
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+      $("#oRows").onclick = (e) => {
+        const b = e.target.closest("[data-o]");
+        if (b) openOrder(ORDERS.find((o) => o.id == b.dataset.o));
+      };
+
+      function openOrder(o) {
+        if (!o) return;
+        const next = NEXT[o.status] || [];
+        $("#oBody").innerHTML =
+          `<h2 style="margin:0 0 4px">Đơn ${esc(o.code)} ${badge(o.status)}</h2>
+    <div class="meta">${esc(when(o.createdAt))}</div>
+    <dl class="kv"><dt>Khách hàng</dt><dd>${esc(o.customerName)}</dd><dt>Điện thoại</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>
+    <dt>Địa chỉ</dt><dd>${esc(o.address)}</dd><dt>Ghi chú</dt><dd>${esc(o.note) || "—"}</dd>
+    <dt>Thanh toán</dt><dd>${esc(o.paymentMethod)}${o.paymentMethod === "QR" ? (o.paymentStatus === "PAID" ? " · ✅ Đã thanh toán" + (o.paidAt ? " (" + esc(when(o.paidAt)) + ")" : "") : " · ⏳ Chưa nhận tiền") : ""}</dd>${o.voucher ? `<dt>Mã giảm giá</dt><dd>${esc(o.voucher)}</dd>` : ""}</dl>
+    <div style="overflow-x:auto"><table><thead><tr><th>Sản phẩm</th><th class="num">Đơn giá</th><th class="num">SL</th><th class="num">Thành tiền</th></tr></thead><tbody>
+    ${o.items.map((i) => `<tr><td>${esc(i.productName)}</td><td class="num">${fmt(i.unitPrice)}</td><td class="num">${esc(i.quantity)}</td><td class="num">${fmt(i.unitPrice * i.quantity)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <table class="tot" style="margin-top:8px"><tr><td>Tạm tính</td><td class="num">${fmt(o.subtotal)}</td></tr>
+    ${o.discount ? `<tr><td>Giảm giá</td><td class="num">−${fmt(o.discount)}</td></tr>` : ""}
+    <tr><td>Phí giao hàng</td><td class="num">${o.shipping ? fmt(o.shipping) : "Miễn phí"}</td></tr>
+    <tr><td>Tổng cộng</td><td class="num">${fmt(o.total)}</td></tr></table>
+    <div class="err" id="oErr" role="alert"></div>
+    <div class="acts"><button class="btn ghost" id="oClose">Đóng</button>
+    ${o.paymentMethod === "QR" && o.paymentStatus !== "PAID" ? `<button class="btn" data-pay="${esc(o.id)}">Xác nhận đã nhận tiền</button>` : ""}
+    ${next.map((s) => `<button class="btn ${s === "CANCELLED" ? "danger" : "sun"}" data-to="${s}" data-id="${esc(o.id)}">${esc(ACTION[s])}</button>`).join("")}</div>`;
+        $("#odlg").showModal();
+        $("#oClose").onclick = () => $("#odlg").close();
+      }
+      $("#oBody").onclick = async (e) => {
+        const pb = e.target.closest("[data-pay]");
+        if (pb) {
+          const o = ORDERS.find((x) => x.id == pb.dataset.pay);
+          if (
+            !confirm(`Xác nhận đã nhận đủ ${fmt(o.total)} cho đơn ${o.code}?`)
+          )
+            return;
+          pb.disabled = true;
+          try {
+            Object.assign(
+              o,
+              await api(`/orders/${o.id}/payment`, { method: "PATCH" }),
+            );
+            drawOrders();
+            openOrder(o);
+            toast("Đã xác nhận thanh toán");
+          } catch (err) {
+            pb.disabled = false;
+            $("#oErr").textContent = err.message;
+          }
+          return;
+        }
+        const b = e.target.closest("[data-to]");
+        if (!b) return;
+        const o = ORDERS.find((x) => x.id == b.dataset.id);
+        if (
+          b.dataset.to === "CANCELLED" &&
+          !confirm(`Hủy đơn ${o.code}? Không thể hoàn tác.`)
+        )
+          return;
+        b.disabled = true;
+        try {
+          const up = await api(`/orders/${o.id}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: b.dataset.to }),
+          });
+          Object.assign(o, up);
+          drawOrders();
+          openOrder(o);
+          toast("Đã chuyển sang: " + STATUS[up.status]);
+        } catch (err) {
+          b.disabled = false;
+          $("#oErr").textContent = err.message;
+        }
+      };
+
+      /* ---------- SẢN PHẨM ---------- */
+      function drawProducts() {
+        const cur = $("#catF").value;
+        $("#catF").innerHTML =
+          '<option value="">Tất cả danh mục</option>' +
+          CATS.map((c) => `<option>${esc(c.name)}</option>`).join("");
+        $("#catF").value = CATS.some((c) => c.name === cur) ? cur : "";
+        const q = norm($("#q").value.trim()),
+          c = $("#catF").value;
+        const rows = PRODUCTS.filter(
+          (p) =>
+            (!c || p.category === c) &&
+            (!q ||
+              norm([p.name, p.category, p.groupName].join(" ")).includes(q)),
+        );
+        $("#empty").classList.toggle("hidden", rows.length > 0);
+        $("#rows").innerHTML = rows
+          .map(
+            (p) => `<tr>
+    <td><img class="thumb" src="${esc(imgOf(p.name))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></td>
+    <td><b>${esc(p.name)}</b><div class="meta">#${esc(p.id)}</div></td>
+    <td class="hide-m">${esc(p.category)}</td><td class="hide-m">${esc(p.groupName)}</td><td class="num">${fmt(p.price)}</td>
+    <td class="act"><button class="btn ghost sm" data-e="${esc(p.id)}">Sửa</button> <button class="btn danger sm" data-d="${esc(p.id)}">Xóa</button></td></tr>`,
+          )
+          .join("");
+      }
+      $("#q").oninput = drawProducts;
+      $("#catF").onchange = drawProducts;
+
+      function openForm(p) {
+        if (!CATS.length)
+          return toast("Hãy tạo danh mục trước (tab Danh mục).");
+        editId = p ? p.id : null;
+        $("#dlgTitle").textContent = p
+          ? "Sửa sản phẩm #" + p.id
+          : "Thêm sản phẩm";
+        const names = CATS.map((c) => c.name);
+        if (p?.category && !names.includes(p.category))
+          names.unshift(p.category);
+        $("#f_cat").innerHTML =
+          '<option value="">— Chọn danh mục —</option>' +
+          names.map((n) => `<option>${esc(n)}</option>`).join("");
+        $("#f_name").value = p?.name ?? "";
+        $("#f_cat").value = p?.category ?? "";
+        $("#f_grp").value = p?.groupName ?? "";
+        $("#f_price").value = p?.price ?? "";
+        $("#f_desc").value = p?.description ?? "";
+        $("#formErr").textContent = "";
+        $("#dlg").showModal();
+        $("#f_name").focus();
+      }
+      $("#addBtn").onclick = () => openForm(null);
+      $("#cancel").onclick = () => $("#dlg").close();
+      $("#rows").onclick = async (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.e) openForm(PRODUCTS.find((p) => p.id == b.dataset.e));
+        if (b.dataset.d) {
+          const p = PRODUCTS.find((x) => x.id == b.dataset.d);
+          if (!confirm(`Xóa "${p.name}"? Không thể hoàn tác.`)) return;
+          try {
+            await api("/products/" + p.id, { method: "DELETE" });
+            toast("Đã xóa");
+            loadAll();
+          } catch (err) {
+            toast(err.message);
+          }
+        }
+      };
+      $("#pf").onsubmit = async (e) => {
+        e.preventDefault();
+        const body = {
+          name: $("#f_name").value.trim(),
+          category: $("#f_cat").value,
+          groupName: $("#f_grp").value.trim(),
+          price: Number($("#f_price").value),
+          description: $("#f_desc").value.trim(),
+        };
+        if (!body.name)
+          return ($("#formErr").textContent = "Vui lòng nhập tên sản phẩm.");
+        if (!body.category)
+          return ($("#formErr").textContent = "Vui lòng chọn danh mục.");
+        if ($("#f_price").value === "" || !(body.price >= 0))
+          return ($("#formErr").textContent = "Giá không hợp lệ.");
+        $("#saveBtn").disabled = true;
+        try {
+          await api(editId == null ? "/products" : "/products/" + editId, {
+            method: editId == null ? "POST" : "PUT",
+            body: JSON.stringify(body),
+          });
+          $("#dlg").close();
+          toast(editId == null ? "Đã thêm sản phẩm" : "Đã lưu thay đổi");
+          loadAll();
+        } catch (err) {
+          $("#formErr").textContent = err.message;
+        } finally {
+          $("#saveBtn").disabled = false;
+        }
+      };
+
+      /* ---------- DANH MỤC ---------- */
+      function drawCats() {
+        const n = {};
+        PRODUCTS.forEach((p) => (n[p.category] = (n[p.category] || 0) + 1));
+        $("#cEmpty").classList.toggle("hidden", CATS.length > 0);
+        $("#cRows").innerHTML = CATS.map(
+          (
+            c,
+          ) => `<tr><td><b>${esc(c.name)}</b></td><td class="num">${n[c.name] || 0}</td>
+    <td class="act"><button class="btn ghost sm" data-r="${esc(c.id)}">Đổi tên</button> <button class="btn danger sm" data-x="${esc(c.id)}">Xóa</button></td></tr>`,
+        ).join("");
+      }
+      $("#catForm").onsubmit = async (e) => {
+        e.preventDefault();
+        $("#catErr").textContent = "";
+        const name = $("#catName").value.trim();
+        if (!name) return;
+        try {
+          await api("/categories", {
+            method: "POST",
+            body: JSON.stringify({ name }),
+          });
+          $("#catName").value = "";
+          toast("Đã thêm danh mục");
+          loadAll();
+        } catch (err) {
+          $("#catErr").textContent = err.message;
+        }
+      };
+      $("#cRows").onclick = async (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.r) {
+          editCat = CATS.find((c) => c.id == b.dataset.r);
+          $("#cName").value = editCat.name;
+          $("#cfErr").textContent = "";
+          $("#cdlg").showModal();
+          $("#cName").select();
+        }
+        if (b.dataset.x) {
+          const c = CATS.find((x) => x.id == b.dataset.x);
+          if (!confirm(`Xóa danh mục "${c.name}"?`)) return;
+          try {
+            await api("/categories/" + c.id, { method: "DELETE" });
+            toast("Đã xóa danh mục");
+            loadAll();
+          } catch (err) {
+            toast(err.message);
+          }
+        }
+      };
+      $("#cCancel").onclick = () => $("#cdlg").close();
+      $("#cf").onsubmit = async (e) => {
+        e.preventDefault();
+        const name = $("#cName").value.trim();
+        if (!name) return ($("#cfErr").textContent = "Nhập tên danh mục.");
+        try {
+          await api("/categories/" + editCat.id, {
+            method: "PUT",
+            body: JSON.stringify({ name }),
+          });
+          $("#cdlg").close();
+          toast("Đã đổi tên");
+          loadAll();
+        } catch (err) {
+          $("#cfErr").textContent = err.message;
+        }
+      };
+
+      if (KEY) {
+        fetch(API + "/products/auth", { headers: { "X-Admin-Key": KEY } })
+          .then((r) => {
+            if (r.ok) {
+              showAdmin(true);
+              loadAll();
+            } else logout();
+          })
+          .catch(logout);
+      }
+    </script>
+  </body>
+</html>
