@@ -23,6 +23,7 @@ import {
   Clock,
   Play,
   Pause,
+  ExternalLink,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useGioHangStore } from '@/stores/gioHang'
@@ -159,6 +160,30 @@ function toggleTuDong() {
 const sanPhamNoiBat = ref([])
 const dangTaiSanPham = ref(true)
 const sanPhamActiveIndex = ref(0)
+const danhMucTab = ref('tat-ca')
+
+const cacDanhMucTab = [
+  { ma: 'tat-ca', ten: 'Tất cả đặc sản', icon: Sparkles },
+  { ma: 'tra-da-lat', ten: 'Trà Đà Lạt', icon: Leaf },
+  { ma: 'ca-phe-cau-dat', ten: 'Cà phê Cầu Đất', icon: Coffee },
+  { ma: 'bot-matcha', ten: 'Bột Matcha & Thảo mộc', icon: Sparkles },
+  { ma: 'trai-cay-say-mut', ten: 'Trái cây sấy & Mứt', icon: PackageCheck },
+  { ma: 'hat-dinh-duong', ten: 'Hạt dinh dưỡng', icon: Nut },
+]
+
+const danhSachHienThi = computed(() => {
+  if (danhMucTab.value === 'tat-ca') return sanPhamNoiBat.value
+  return sanPhamNoiBat.value.filter((sp) => {
+    const slug = sp.danhMucSlug || ''
+    const ten = sp.danhMucTen?.toLowerCase() || ''
+    if (danhMucTab.value === 'tra-da-lat') return slug.includes('tra') || ten.includes('trà')
+    if (danhMucTab.value === 'ca-phe-cau-dat') return slug.includes('ca-phe') || ten.includes('cà phê')
+    if (danhMucTab.value === 'bot-matcha') return slug.includes('matcha') || ten.includes('matcha')
+    if (danhMucTab.value === 'trai-cay-say-mut') return slug.includes('say') || slug.includes('mut') || ten.includes('sấy') || ten.includes('mứt')
+    if (danhMucTab.value === 'hat-dinh-duong') return slug.includes('hat') || ten.includes('hạt')
+    return true
+  })
+})
 
 // Thông báo thêm giỏ hàng
 const thongBaoThem = ref(null)
@@ -342,6 +367,58 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <!-- DẢI CAM KẾT CHẤT LƯỢNG VÀNG — PHONG CÁCH DALAVI -->
+    <section class="dai-cam-ket-vang py-3 bg-white border-bottom shadow-sm position-relative z-2">
+      <div class="container">
+        <div class="row g-3 text-center text-md-start">
+          <div class="col-6 col-md-3">
+            <div class="d-flex align-items-center gap-2 justify-content-center justify-content-md-start">
+              <div class="icon-cam-ket bg-success-subtle text-success p-2 rounded-circle">
+                <Leaf :size="20" />
+              </div>
+              <div>
+                <strong class="d-block small text-dark">100% Chính Gốc Đà Lạt</strong>
+                <span class="extra-small text-muted">Cầu Đất, Đơn Dương, Lâm Hà</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="d-flex align-items-center gap-2 justify-content-center justify-content-md-start">
+              <div class="icon-cam-ket bg-warning-subtle text-warning-emphasis p-2 rounded-circle">
+                <ShieldCheck :size="20" />
+              </div>
+              <div>
+                <strong class="d-block small text-dark">Chuẩn VSATTP & OCOP</strong>
+                <span class="extra-small text-muted">Sấy nhiệt sạch, không phụ gia</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="d-flex align-items-center gap-2 justify-content-center justify-content-md-start">
+              <div class="icon-cam-ket bg-primary-subtle text-primary p-2 rounded-circle">
+                <Truck :size="20" />
+              </div>
+              <div>
+                <strong class="d-block small text-dark">Giao Hàng COD Toàn Quốc</strong>
+                <span class="extra-small text-muted">Đồng kiểm khi nhận, không cọc</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="d-flex align-items-center gap-2 justify-content-center justify-content-md-start">
+              <div class="icon-cam-ket bg-danger-subtle text-danger p-2 rounded-circle">
+                <MapPin :size="20" />
+              </div>
+              <div>
+                <strong class="d-block small text-dark">Showroom Hải Phòng</strong>
+                <span class="extra-small text-muted">118 Cát Bi, Q. Hải An</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- MÀN 2: BỘ TRÌNH CHIẾU ĐIỆN ẢNH — 5 VỊ HƯƠNG ĐẶC SẢN ĐÀ LẠT -->
     <section id="man-2-chuong" class="san-khau-chuong py-5 position-relative">
       <div class="container py-lg-4">
@@ -504,8 +581,9 @@ onUnmounted(() => {
               <span>Sản Phẩm Đóng Gói Sẵn Sàng</span>
             </div>
             <h2 class="display-6 fw-bold tieu-de-phan-doan mb-0">
-              Sàn Diễn 8 Đặc Sản Tiêu Biểu
+              Sàn Diễn Đặc Sản Tiêu Biểu & Phong Phú
             </h2>
+            <p class="text-muted small mb-0 mt-1">Tuyển chọn các dòng Trà, Cà phê Cầu Đất, Trái cây sấy & Hạt dinh dưỡng chất lượng cao</p>
           </div>
 
           <div class="d-flex align-items-center gap-2">
@@ -516,16 +594,31 @@ onUnmounted(() => {
           </div>
         </div>
 
+        <!-- Thanh Tab Bộ Lọc Danh Mục Phong Cách DaLaVi -->
+        <div class="d-flex align-items-center gap-2 overflow-auto pb-2 mb-4 thanh-tab-danh-muc">
+          <button
+            v-for="dm in cacDanhMucTab"
+            :key="dm.ma"
+            type="button"
+            class="btn btn-sm rounded-pill px-3 py-2 text-nowrap d-inline-flex align-items-center gap-2 border"
+            :class="danhMucTab === dm.ma ? 'btn-success text-white fw-bold shadow-sm' : 'btn-outline-secondary'"
+            @click="danhMucTab = dm.ma"
+          >
+            <component :is="dm.icon" :size="15" />
+            <span>{{ dm.ten }}</span>
+          </button>
+        </div>
+
         <!-- Trạng thái tải -->
         <div v-if="dangTaiSanPham" class="text-center py-5">
           <div class="spinner-border text-success" role="status"></div>
           <p class="text-muted mt-2 small">Đang chuẩn bị sản phẩm từ cao nguyên...</p>
         </div>
 
-        <!-- Băng chuyền hiển thị sản phẩm -->
+        <!-- Danh sách sản phẩm theo danh mục lọc -->
         <div v-else class="row g-4">
           <div
-            v-for="sp in sanPhamNoiBat"
+            v-for="sp in danhSachHienThi"
             :key="sp.id"
             class="col-12 col-sm-6 col-lg-3"
           >
@@ -659,6 +752,63 @@ onUnmounted(() => {
               <p class="small text-muted mb-0">
                 Chỉ người mua nhận hàng thành công mới được gửi nhận xét trong vòng 24 giờ, minh bạch và chân thật.
               </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN 4.5: KHỐI SHOWROOM TRỰC TIẾP HẢI PHÒNG & XƯỞNG ĐÀ LẠT -->
+    <section class="san-khau-showroom py-5 bg-white border-top border-bottom">
+      <div class="container py-lg-3">
+        <div class="row align-items-center g-4">
+          <div class="col-12 col-lg-5">
+            <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-2">
+              ĐIỂM TRẢI NGHIỆM TRỰC TIẾP
+            </span>
+            <h2 class="display-6 fw-bold mb-3 text-dark">Showroom NutriDaLat Hải Phòng</h2>
+            <p class="text-muted mb-4 small">
+              Quý khách tại Hải Phòng và khu vực phía Bắc có thể ghé trực tiếp showroom để thưởng thức trà Ô long, nhâm nhi cà phê Cầu Đất rang mộc nguyên chất và nếm thử các món mứt, hồng treo gió thơm dẻo trước khi quyết định chọn mua.
+            </p>
+
+            <div class="card border-0 shadow-sm p-3 rounded-3 bg-light mb-3">
+              <div class="d-flex align-items-start gap-2">
+                <MapPin :size="20" class="text-danger flex-shrink-0 mt-1" />
+                <div>
+                  <strong class="d-block text-dark small">Địa chỉ Showroom Miền Bắc:</strong>
+                  <span class="text-secondary small">Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, Thành phố Hải Phòng</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <RouterLink to="/lien-he" class="btn nut-chinh px-3 py-2 small fw-bold">
+                Xem bản đồ chi tiết & Liên hệ
+              </RouterLink>
+              <a
+                href="https://maps.google.com/?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn nut-phu px-3 py-2 small d-inline-flex align-items-center gap-1"
+              >
+                <span>Chỉ đường Google Maps</span>
+                <ExternalLink :size="14" />
+              </a>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-7">
+            <div class="khung-map-preview rounded-4 overflow-hidden shadow-sm border">
+              <iframe
+                title="Bản đồ Showroom NutriDaLat Hải Phòng"
+                src="https://www.google.com/maps?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng&hl=vi&z=16&output=embed"
+                width="100%"
+                height="300"
+                style="border:0;"
+                allowfullscreen=""
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
             </div>
           </div>
         </div>

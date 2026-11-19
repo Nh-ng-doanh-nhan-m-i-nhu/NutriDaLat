@@ -225,6 +225,148 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp8.getId(), "Hộp tròn 500g tặng kèm khóa khui", "MACCA-500G", "Hộp nhựa 500g + dụng cụ", BigDecimal.valueOf(175000), 110);
         taoBienThe(sp8.getId(), "Hộp tròn 1kg biếu tặng cao cấp", "MACCA-1KG", "Hộp quà 1kg + 2 dụng cụ", BigDecimal.valueOf(330000), 60);
 
+        // =========================================================================
+        // CÁC SẢN PHẨM & BIẾN THỂ BỔ SUNG TOÀN DIỆN TỪ DALATFARM (TRỪ HỘP QUÀ)
+        // =========================================================================
+
+        // SP 9: Hồng Trà Hoa Hồng DalatFarm (Trà Đà Lạt)
+        SanPhamEntity sp9 = taoSanPham(dmTra.getId(), "Hồng Trà Hoa Hồng DalatFarm", "hong-tra-hoa-hong-dalatfarm",
+                "Hương thơm nồng nàn từ cánh hoa hồng Pháp Đà Lạt ủ cùng búp trà đen Cầu Đất lên men truyền thống.",
+                "Sự kết hợp tinh tế giữa búp trà đen thu hái tại đồi chè Cầu Đất và những cánh hoa hồng tươi hữu cơ Đà Lạt. Vị chát thanh thoát quyện cùng hương hoa hồng nồng nàn dịu ngọt giúp thư giãn tinh thần và dưỡng da từ bên trong.",
+                "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp9.getId(), "Hộp 100g biếu tặng", "TRA-HH-100G", "Hộp cao cấp 100g", BigDecimal.valueOf(100000), 80);
+        taoBienThe(sp9.getId(), "Hộp 200g tiết kiệm", "TRA-HH-200G", "Hộp cao cấp 200g", BigDecimal.valueOf(185000), 60);
+
+        // SP 10: Trà Lài (Hoa Nhài) Cầu Đất (Trà Đà Lạt)
+        SanPhamEntity sp10 = taoSanPham(dmTra.getId(), "Trà Lài Cầu Đất Hương Tự Nhiên", "tra-lai-cau-dat-huong-tu-nhien",
+                "Búp trà xanh Cầu Đất ướp hoa lài tươi 5 lần hương, vị chát dịu ngọt hậu sâu.",
+                "Từng búp trà non được ướp thủ công với hoa lài tươi hái lúc chập tối khi hoa vừa hàm tiếu bung tỏa hương thơm mạnh nhất. Nước trà trong xanh ánh vàng, hương thơm lan tỏa quyến rũ.",
+                "https://images.unsplash.com/photo-1563822249548-9a72b6353cd1?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp10.getId(), "Túi kraft 100g", "TRA-LAI-100G", "Túi giấy kraft 100g", BigDecimal.valueOf(65000), 90);
+        taoBienThe(sp10.getId(), "Hộp thiếc 250g cao cấp", "TRA-LAI-250G", "Hộp thiếc 250g", BigDecimal.valueOf(150000), 70);
+
+        // SP 11: Bông Atiso Sấy Khô Nguyên Búp (Trà Đà Lạt)
+        SanPhamEntity sp11 = taoSanPham(dmTra.getId(), "Bông Atiso Đà Lạt Sấy Khô Nguyên Búp", "bong-atiso-da-lat-say-kho",
+                "Bông atiso tươi Đà Lạt thái lát sấy nhiệt thấp, thanh nhiệt, giải độc gan, nấu nước uống hàng ngày.",
+                "100% bông atiso tươi trồng tại vùng đất mây mù Trại Mát - Đà Lạt. Sấy công nghệ tuần hoàn khí nóng giữ nguyên màu sắc, hoạt chất cynarin và vị ngọt tự nhiên của cuống bông.",
+                "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp11.getId(), "Túi zip 250g", "ATISO-BONG-250G", "Túi zip mộc 250g", BigDecimal.valueOf(160000), 85);
+        taoBienThe(sp11.getId(), "Túi zip 500g gia đình", "ATISO-BONG-500G", "Túi zip mộc 500g", BigDecimal.valueOf(295000), 50);
+
+        // SP 12: Cà Phê Robusta Lâm Đồng Mộc Đậm Vị (Cà phê Cầu Đất)
+        SanPhamEntity sp12 = taoSanPham(dmCaPhe.getId(), "Cà Phê Robusta Lâm Đồng Mộc Đậm Vị", "ca-phe-robusta-lam-dong-moc",
+                "100% hạt Robusta hái chín cây trên đất bazan, rang mộc đậm đà, hậu vị socola đen nồng nàn.",
+                "Hạt Robusta Lâm Đồng tuyển chọn quả chín đồng đều, chế biến ướt và rang mộc không tẩm bơ hay bắp rang. Cung cấp hàm lượng caffeine dồi dào, vị đắng dày dặn và lớp crema bồng bềnh.",
+                "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp12.getId(), "Hộp bột pha phin 125g", "CF-ROB-125B", "Hộp 125g (Bột xay sẵn)", BigDecimal.valueOf(100000), 100);
+        taoBienThe(sp12.getId(), "Gói hạt nguyên chất 500g", "CF-ROB-500H", "Gói zip có van 500g (Hạt)", BigDecimal.valueOf(210000), 80);
+
+        // SP 13: Cà Phê Phin Cầu Đất Traditional Blend (Cà phê Cầu Đất)
+        SanPhamEntity sp13 = taoSanPham(dmCaPhe.getId(), "Cà Phê Phin Cầu Đất Traditional Blend", "ca-phe-phin-cau-dat-blend",
+                "Công thức phối trộn tỷ lệ vàng 70% Arabica Cầu Đất & 30% Robusta Lâm Đồng, chuẩn vị gu phin Việt.",
+                "Sự hòa quyện hoàn hảo giữa hương hoa quả nồng nàn của Arabica trên độ cao 1.650m và vị đậm đà sánh mịn của Robusta. Thích hợp cho cả cà phê đen đá và cà phê sữa đá truyền thống.",
+                "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp13.getId(), "Hộp bột 125g", "CF-PHIN-125B", "Hộp 125g (Bột xay sẵn)", BigDecimal.valueOf(110000), 90);
+        taoBienThe(sp13.getId(), "Gói zip 500g", "CF-PHIN-500B", "Gói zip có van 500g", BigDecimal.valueOf(250000), 75);
+
+        // SP 14: Cà Phê Culi Cầu Đất Đậm Đà (Cà phê Cầu Đất)
+        SanPhamEntity sp14 = taoSanPham(dmCaPhe.getId(), "Cà Phê Culi Arabica Cầu Đất Hảo Hạng", "ca-phe-culi-arabica-cau-dat",
+                "Những hạt cà phê culi tròn đầy đặn (Peaberry) tích tụ tinh hoa cao nguyên, vị đắng thanh thoát và hương thơm bốc tỏa.",
+                "Chỉ chiếm khoảng 3-5% tổng sản lượng thu hoạch, những hạt culi một nhân tích tụ tối đa dinh dưỡng và khoáng chất, đem lại trải nghiệm thưởng thức cà phê đỉnh cao.",
+                "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp14.getId(), "Gói hạt rang 250g", "CF-CULI-250H", "Gói zip có van 250g (Hạt)", BigDecimal.valueOf(160000), 65);
+        taoBienThe(sp14.getId(), "Gói bột 500g", "CF-CULI-500B", "Gói zip có van 500g (Bột)", BigDecimal.valueOf(300000), 55);
+
+        // SP 15: Trà Sữa Matcha Latte Hòa Tan DalatFarm (Matcha & liên quan)
+        SanPhamEntity sp15 = taoSanPham(dmMatcha.getId(), "Trà Sữa Matcha Latte Hòa Tan DalatFarm", "tra-sua-matcha-latte-hoa-tan",
+                "Matcha non Cầu Đất hòa quyện cùng sữa béo thơm dịu mát, chỉ mất 30 giây để có ly latte chuẩn quán.",
+                "Sử dụng bột matcha vụ xuân nguyên chất kết hợp với bột kem sữa thực vật cao cấp, không chất tạo màu hóa học, vị ngọt êm dịu, dùng nóng hoặc lạnh đều thơm ngon.",
+                "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp15.getId(), "Hộp 10 gói x 20g tiện lợi", "MATCHA-LATTE-10", "Hộp 200g (10 gói x 20g)", BigDecimal.valueOf(85000), 120);
+        taoBienThe(sp15.getId(), "Hộp 20 gói x 20g tiết kiệm", "MATCHA-LATTE-20", "Hộp 400g (20 gói x 20g)", BigDecimal.valueOf(155000), 80);
+
+        // SP 16: Bột Cacao Mộc Nguyên Chất Đà Lạt (Matcha & liên quan)
+        SanPhamEntity sp16 = taoSanPham(dmMatcha.getId(), "Bột Cacao Mộc Nguyên Chất Cao Nguyên", "bot-cacao-moc-nguyen-chat",
+                "100% bột cacao mộc không đường, thơm béo đắng êm dịu, giàu chất chống oxy hóa cho tim mạch.",
+                "Hạt cacao được lên men tự nhiên trong thùng gỗ và ép bơ lạnh giữ lại trọn vẹn hương vị mộc mạc cao nguyên và các khoáng chất magie, kẽm, sắt có lợi cho giấc ngủ.",
+                "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp16.getId(), "Túi zip 250g", "CACAO-250G", "Túi zip tráng bạc 250g", BigDecimal.valueOf(115000), 95);
+        taoBienThe(sp16.getId(), "Hũ pet 500g", "CACAO-500G", "Hũ pet nắp nhôm 500g", BigDecimal.valueOf(210000), 60);
+
+        // SP 17: Hồng Chẻ Sấy Dẻo Tự Nhiên DalatFarm (Trái cây sấy & mứt)
+        SanPhamEntity sp17 = taoSanPham(dmSayMut.getId(), "Hồng Chẻ Sấy Dẻo Tự Nhiên DalatFarm", "hong-che-say-deo-tu-nhien",
+                "Quả hồng chín cây chẻ múi cau sấy dẻo nhiệt thấp, ngọt thanh tự nhiên, dẻo quánh thơm lừng.",
+                "Được làm từ những quả hồng trứng chín đỏ mọng nước tại Đơn Dương, chẻ múi cau và sấy dẻo chậm trong 48 giờ. Giữ nguyên vị ngọt thanh mật hồng, không gắt, dẻo mềm đầu lưỡi.",
+                "https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp17.getId(), "Hộp 250g tiện lợi", "HONG-CHE-250G", "Hộp đóng gói 250g", BigDecimal.valueOf(95000), 100);
+        taoBienThe(sp17.getId(), "Hộp 500g tiết kiệm", "HONG-CHE-500G", "Hộp đóng gói 500g", BigDecimal.valueOf(175000), 75);
+
+        // SP 18: Xoài Sấy Dẻo Không Đường Hóa Học (Trái cây sấy & mứt)
+        SanPhamEntity sp18 = taoSanPham(dmSayMut.getId(), "Xoài Sấy Dẻo Không Đường Hóa Học", "xoai-say-deo-khong-duong",
+                "Từng lát xoài vàng ươm, dẻo mềm chua ngọt hài hòa, giữ trọn vị xoài chín cây tự nhiên.",
+                "Xoài tươi chín vàng được tuyển chọn từng quả, thái lát đều tay và áp dụng công nghệ sấy dẻo nhiệt thấp giúp lát xoài dẻo dai, không bị khô xơ và giữ nguyên hàm lượng vitamin A, C.",
+                "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp18.getId(), "Túi zip 100g", "XOAI-100G", "Túi zip 100g", BigDecimal.valueOf(45000), 150);
+        taoBienThe(sp18.getId(), "Túi zip 250g", "XOAI-250G", "Túi zip 250g", BigDecimal.valueOf(95000), 110);
+        taoBienThe(sp18.getId(), "Hộp thiếc 500g sang trọng", "XOAI-500G", "Hộp thiếc 500g", BigDecimal.valueOf(185000), 65);
+
+        // SP 19: Mít Sấy Giòn Nguyên Miếng Cầu Đất (Trái cây sấy & mứt)
+        SanPhamEntity sp19 = taoSanPham(dmSayMut.getId(), "Mít Sấy Giòn Nguyên Miếng DalatFarm", "mit-say-gion-nguyen-mieng",
+                "Mít nghệ sấy chân không giòn rụm, vàng tươi, thơm ngát đặc trưng không ngấm dầu mỡ.",
+                "Công nghệ sấy chân không hiện đại giúp từng múi mít vàng óng giữ được độ giòn xốp tự nhiên, vị ngọt đậm đà mà không gây ngấy dầu mỡ.",
+                "https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp19.getId(), "Túi zip 150g", "MIT-150G", "Túi zip 150g", BigDecimal.valueOf(48000), 140);
+        taoBienThe(sp19.getId(), "Túi zip 300g", "MIT-300G", "Túi zip 300g", BigDecimal.valueOf(89000), 95);
+        taoBienThe(sp19.getId(), "Túi lớn 500g", "MIT-500G", "Túi lớn 500g", BigDecimal.valueOf(140000), 80);
+
+        // SP 20: Khoai Lang Mật Tà Nung Sấy Dẻo (Trái cây sấy & mứt)
+        SanPhamEntity sp20 = taoSanPham(dmSayMut.getId(), "Khoai Lang Mật Tà Nung Sấy Dẻo", "khoai-lang-mat-ta-nung-say-deo",
+                "Khoai lang mật Tà Nung ruột cam ứa mật tự nhiên, dẻo mềm bùi ngọt khó cưỡng.",
+                "Khoai lang mật được ủ đủ ngày cho mật tươm đều, sau đó hấp chín và sấy nhiệt dẻo quánh. Từng lát khoai thơm lừng, ngọt tự nhiên giàu chất xơ tốt cho hệ tiêu hóa.",
+                "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp20.getId(), "Túi hút chân không 250g", "KHOAI-250G", "Túi hút chân không 250g", BigDecimal.valueOf(65000), 110);
+        taoBienThe(sp20.getId(), "Túi 500g tiết kiệm", "KHOAI-500G", "Túi hút chân không 500g", BigDecimal.valueOf(120000), 70);
+
+        // SP 21: Mứt Vỏ Bưởi Chanh Dây DalatFarm (Trái cây sấy & mứt)
+        SanPhamEntity sp21 = taoSanPham(dmSayMut.getId(), "Mứt Vỏ Bưởi Chanh Dây DalatFarm", "mut-vo-buoi-chanh-day",
+                "Vỏ bưởi sấy dẻo ngâm dịch chanh dây Đà Lạt chua thanh the nhẹ, hỗ trợ giảm ho và giữ dáng.",
+                "Khử vị đắng bằng phương pháp tự nhiên, kết hợp vị chua thơm thanh mát của chanh dây Đơn Dương. Món ăn vặt thơm the dễ chịu, giàu tinh dầu bưởi tốt cho cổ họng.",
+                "https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp21.getId(), "Hũ pet 150g", "VO-BUOI-150G", "Hũ pet 150g", BigDecimal.valueOf(55000), 120);
+        taoBienThe(sp21.getId(), "Hũ pet 300g", "VO-BUOI-300G", "Hũ pet 300g", BigDecimal.valueOf(98000), 85);
+
+        // SP 22: Chuối Laba Sấy Dẻo Tiến Vua (Trái cây sấy & mứt)
+        SanPhamEntity sp22 = taoSanPham(dmSayMut.getId(), "Chuối Laba Sấy Dẻo Tiến Vua", "chuoi-laba-say-deo-tien-vua",
+                "Chuối Laba đặc sản tiến vua Đà Lạt sấy dẻo nguyên trái, thơm ngọt đậm đà dẻo quánh.",
+                "Chuối Laba được trồng trên các triền đồi đất đỏ bazan, trái cong ngắn nhưng thịt dẻo quánh và thơm ngọt vượt trội. Sấy nguyên trái dẻo mềm hấp dẫn.",
+                "https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp22.getId(), "Túi zip 250g", "CHUOI-250G", "Túi zip 250g", BigDecimal.valueOf(50000), 130);
+        taoBienThe(sp22.getId(), "Hộp 500g", "CHUOI-500G", "Hộp 500g", BigDecimal.valueOf(95000), 90);
+
+        // SP 23: Hạt Bí DalatFarm Rang Củi Tự Nhiên (Hạt dinh dưỡng)
+        SanPhamEntity sp23 = taoSanPham(dmHat.getId(), "Hạt Bí DalatFarm Rang Củi Tự Nhiên", "hat-bi-dalatfarm-rang-cui",
+                "Hạt bí nếp hạt mẩy đều, rang củi thủ công không tẩm phẩm màu, vị bùi thơm ngậy.",
+                "Hạt bí được thu gom từ các vườn bí đỏ cao nguyên, phơi ráo và rang củi giữ độ bùi thơm giòn tan tự nhiên. Giàu kẽm, magie và chất chống oxy hóa cho sức khỏe gia đình.",
+                "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp23.getId(), "Hộp 200g biếu tặng", "HAT-BI-200G", "Hộp 200g", BigDecimal.valueOf(100000), 90);
+        taoBienThe(sp23.getId(), "Hũ 500g gia đình", "HAT-BI-500G", "Hũ 500g", BigDecimal.valueOf(220000), 65);
+
+        // SP 24: Hạt Điều Rang Muối Vỏ Lụa Loại A (Hạt dinh dưỡng)
+        SanPhamEntity sp24 = taoSanPham(dmHat.getId(), "Hạt Điều Rang Muối Vỏ Lụa Loại A", "hat-dieu-rang-muoi-vo-lua",
+                "Hạt điều cùi trắng ngà loại A giữ nguyên vỏ lụa, rang muối hạt củi thơm giòn béo ngậy.",
+                "Hạt điều nguyên hạt không vỡ vụn, lớp vỏ lụa giữ hạt không bị mặn gắt mà giòn rụm bùi béo tự nhiên. Món ăn dinh dưỡng và quà tặng sang trọng mang đậm dấu ấn Việt.",
+                "https://images.unsplash.com/photo-1527515862127-a4fc05baf7a5?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp24.getId(), "Hũ pet 250g", "DIEU-250G", "Hũ pet 250g", BigDecimal.valueOf(95000), 110);
+        taoBienThe(sp24.getId(), "Hũ pet 500g", "DIEU-500G", "Hũ pet 500g", BigDecimal.valueOf(180000), 85);
+
+        // SP 25: Hạt Dẻ Cười Sấy Nứt Vỏ Tự Nhiên (Hạt dinh dưỡng)
+        SanPhamEntity sp25 = taoSanPham(dmHat.getId(), "Hạt Dẻ Cười Sấy Nứt Vỏ Tự Nhiên", "hat-de-cuoi-say-nut-vo",
+                "Hạt dẻ cười vỏ ngà tự nhiên không tẩy trắng, nhân hạt xanh ngọc bùi béo giòn rụm.",
+                "Hạt dẻ cười nứt vỏ tự nhiên trên cây, sấy chín với chút muối khoáng nhẹ giữ nguyên độ bùi béo và sắc xanh diệp lục giàu vitamin B6, kali và protein thực vật.",
+                "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=600&q=80");
+        taoBienThe(sp25.getId(), "Hũ pet 250g", "DE-CUOI-250G", "Hũ pet 250g", BigDecimal.valueOf(135000), 80);
+        taoBienThe(sp25.getId(), "Hũ pet 500g", "DE-CUOI-500G", "Hũ pet 500g", BigDecimal.valueOf(260000), 50);
+
         // 6. Tạo đơn hàng mẫu sẵn có trên giao diện quản trị
         taoDonHangMau(pxDalatP1, ttLamDong, sp1, bpKm.getId(), "NDL-261119-88123", "CHO_XAC_NHAN", "Nguyễn Văn Tuấn", "0981234567",
                 "15 Trần Phú, Phường 1", "Giao trong giờ hành chính", BigDecimal.valueOf(170000), BigDecimal.valueOf(15000), BigDecimal.valueOf(185000));

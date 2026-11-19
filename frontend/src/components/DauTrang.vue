@@ -22,9 +22,10 @@ const xacThucStore = useXacThucStore()
 const router = useRouter()
 const moMenuDiDong = ref(false)
 
-// Chế độ Giao diện Sáng / Tối (Theme Mode)
+// Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
 const tienDoCuon = ref(0)
+let boLangNgheTheme = null
 
 function capNhatTienDoCuon() {
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -45,30 +46,40 @@ function apDungTheme(laToi) {
       document.documentElement.setAttribute('data-theme', 'light')
       document.body.classList.remove('che-do-toi')
     }
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('nutridalat_theme', laToi ? 'dark' : 'light')
-    }
   }
 }
 
-function chuyenTheme() {
-  apDungTheme(!cheDoToi.value)
+function khoiTaoAutoTheme() {
+  if (typeof window === 'undefined') return
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+  // Cập nhật ngay theo cấu hình thiết bị
+  apDungTheme(mediaQuery.matches)
+
+  // Lắng nghe thay đổi khi người dùng đổi cài đặt trên thiết bị
+  boLangNgheTheme = (e) => apDungTheme(e.matches)
+  if (mediaQuery.addEventListener) {
+    mediaQuery.addEventListener('change', boLangNgheTheme)
+  } else if (mediaQuery.addListener) {
+    mediaQuery.addListener(boLangNgheTheme)
+  }
 }
 
 onMounted(() => {
-  if (typeof localStorage !== 'undefined') {
-    const themeLuu = localStorage.getItem('nutridalat_theme')
-    if (themeLuu === 'dark') {
-      apDungTheme(true)
-    } else {
-      apDungTheme(false)
-    }
-  }
+  khoiTaoAutoTheme()
   window.addEventListener('scroll', capNhatTienDoCuon, { passive: true })
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', capNhatTienDoCuon)
+  if (typeof window !== 'undefined' && boLangNgheTheme) {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    if (mediaQuery.removeEventListener) {
+      mediaQuery.removeEventListener('change', boLangNgheTheme)
+    } else if (mediaQuery.removeListener) {
+      mediaQuery.removeListener(boLangNgheTheme)
+    }
+  }
 })
 
 const danhSachDieuHuong = [
@@ -132,18 +143,6 @@ function dangXuat() {
         </nav>
 
         <div class="d-flex align-items-center gap-2">
-          <!-- Nút chuyển đổi Giao diện Sáng / Tối -->
-          <button
-            type="button"
-            class="btn nut-phu nut-chuyen-theme p-2 d-inline-flex align-items-center justify-content-center"
-            :title="cheDoToi ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối (Đêm Đà Lạt)'"
-            aria-label="Chuyển chế độ Sáng / Tối"
-            @click="chuyenTheme"
-          >
-            <Sun v-if="cheDoToi" :size="18" class="text-warning" />
-            <Moon v-else :size="18" class="text-secondary" />
-          </button>
-
           <!-- Giỏ hàng -->
           <RouterLink
             to="/gio-hang"
