@@ -60,16 +60,25 @@ const routes = [
     meta: { tieuDe: 'Liên hệ & CSKH — NutriDaLat' },
   },
   {
-    path: '/quan-tri/dang-nhap',
-    name: 'quan-tri-dang-nhap',
+    path: '/login',
+    alias: ['/quan-tri/dang-nhap'],
+    name: 'dang-nhap',
     component: DangNhapAdmin,
-    meta: { tieuDe: 'Đăng nhập quản trị — NutriDaLat' },
+    meta: { tieuDe: 'Đăng nhập hệ thống — NutriDaLat' },
   },
   {
-    path: '/quan-tri/don-hang',
-    name: 'quan-tri-don-hang',
+    path: '/admin',
+    alias: ['/admin/don-hang', '/quan-tri/don-hang'],
+    name: 'quan-tri-admin',
     component: QuanTriDonHang,
-    meta: { tieuDe: 'Quản lý đơn hàng — NutriDaLat' },
+    meta: { tieuDe: 'Cổng Quản Trị Hệ Thống — NutriDaLat', vaiTro: 'ADMIN' },
+  },
+  {
+    path: '/nv',
+    alias: ['/nv/don-hang'],
+    name: 'quan-tri-nhan-vien',
+    component: QuanTriDonHang,
+    meta: { tieuDe: 'Cổng Nghiệp Vụ Nhân Viên — NutriDaLat' },
   },
 ]
 

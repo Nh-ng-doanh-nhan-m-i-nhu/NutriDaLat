@@ -9,6 +9,12 @@ export const useXacThucStore = defineStore('xacThuc', () => {
 
   const daDangNhap = computed(() => !!token.value && !!nguoiDung.value)
 
+  const laAdmin = computed(() => {
+    if (!nguoiDung.value) return false
+    const vaiTros = nguoiDung.value.vaiTros || []
+    return vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')
+  })
+
   function coQuyen(maQuyen) {
     if (!nguoiDung.value) return false
     const vaiTros = nguoiDung.value.vaiTros || []
@@ -72,6 +78,7 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     nguoiDung,
     dangTai,
     daDangNhap,
+    laAdmin,
     coQuyen,
     dangNhap,
     layThongTinHienTai,

@@ -150,3 +150,131 @@ a:hover {
 .hieu-ung-xuat-hien {
   animation: xuấtHiệnFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ============================================================
+   GIAO DIỆN TỐI (DARK MODE) — ĐÊM CAO NGUYÊN ĐÀ LẠT SƯƠNG MÙ
+   ============================================================ */
+[data-theme='dark'],
+.che-do-toi {
+  --mau-kem-sang: #0c1611;          /* Nền chính xanh rừng thông đêm */
+  --mau-trang: #14241b;             /* Nền card sương đêm */
+  --mau-chu-chinh: #f1f6f2;         /* Chữ sáng dịu mắt */
+  --mau-chu-phu: #9cb1a4;          /* Chữ phụ màu sương lạnh */
+  --mau-vien: rgba(255, 255, 255, 0.12);
+  --mau-xanh-thong: #347a54;
+  --mau-xanh-dam: #1b3d2b;
+  --mau-nau-tra: #d49857;
+  --mau-suong-mu: rgba(20, 36, 27, 0.92);
+  --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] body {
+  background-color: var(--mau-kem-sang);
+  color: var(--mau-chu-chinh);
+}
+
+[data-theme='dark'] .dau-trang {
+  background: rgba(20, 36, 27, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme='dark'] .the-noi-dung,
+[data-theme='dark'] .card,
+[data-theme='dark'] .bg-white {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .card-san-pham,
+[data-theme='dark'] .the-san-pham-slide,
+[data-theme='dark'] .the-tab-chuong {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .the-tab-chuong.active-tab {
+  background-color: #1b3427 !important;
+  border-color: rgba(229, 169, 60, 0.4) !important;
+}
+
+[data-theme='dark'] .text-dark,
+[data-theme='dark'] .tieu-de-phan-doan,
+[data-theme='dark'] .ten-thuong-hieu,
+[data-theme='dark'] .lien-ket-menu {
+  color: var(--mau-chu-chinh) !important;
+}
+
+[data-theme='dark'] .text-muted,
+[data-theme='dark'] .chu-phu,
+[data-theme='dark'] .slogan-nho {
+  color: var(--mau-chu-phu) !important;
+}
+
+[data-theme='dark'] .bg-light {
+  background-color: #172a20 !important;
+}
+
+[data-theme='dark'] .nut-phu {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--mau-chu-chinh);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='dark'] .nut-phu:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .kinh-suong-mu {
+  background: rgba(20, 36, 27, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
+  background-color: #172a20 !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .form-control:focus,
+[data-theme='dark'] .form-select:focus {
+  border-color: var(--mau-vang-da-quy) !important;
+  box-shadow: 0 0 0 0.25rem rgba(229, 169, 60, 0.25) !important;
+}
+
+[data-theme='dark'] .table {
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .table > :not(caption) > * > * {
+  background-color: transparent !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+/* Nút chuyển đổi Theme (Sun / Moon) */
+.nut-chuyen-theme {
+  width: 40px;
+  height: 40px;
+  border-radius: 50% !important;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.nut-chuyen-theme:hover {
+  transform: rotate(20deg) scale(1.08);
+}
+
+/* Thanh Tiến Trình Cuộn Trang (Scroll Progress Bar) */
+.thanh-tien-do-trang {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mau-vang-da-quy) 0%, var(--mau-xanh-thong) 50%, var(--mau-hong-chin) 100%);
+  z-index: 2000;
+  transition: width 0.1s linear;
+}

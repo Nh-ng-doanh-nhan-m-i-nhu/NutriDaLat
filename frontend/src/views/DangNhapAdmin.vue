@@ -21,8 +21,13 @@ async function xuLyDangNhap() {
 
   dangXuLy.value = true
   try {
-    await xacThucStore.dangNhap(tenDangNhap.value.trim(), matKhau.value)
-    router.push('/quan-tri/don-hang')
+    const res = await xacThucStore.dangNhap(tenDangNhap.value.trim(), matKhau.value)
+    const vaiTros = res?.vaiTros || []
+    if (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) {
+      router.push('/admin')
+    } else {
+      router.push('/nv')
+    }
   } catch (err) {
     thongBaoLoi.value = err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.'
   } finally {

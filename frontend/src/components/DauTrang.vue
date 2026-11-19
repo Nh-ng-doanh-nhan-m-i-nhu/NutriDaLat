@@ -1,7 +1,19 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { Leaf, Menu, ShieldCheck, ShoppingBag, X, Search, LogOut, User } from 'lucide-vue-next'
+import {
+  Leaf,
+  Menu,
+  ShieldCheck,
+  ShoppingBag,
+  X,
+  Search,
+  LogOut,
+  User,
+  Sun,
+  Moon,
+  Sparkles,
+} from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
 import { useXacThucStore } from '@/stores/xacThuc'
 
@@ -9,6 +21,55 @@ const gioHangStore = useGioHangStore()
 const xacThucStore = useXacThucStore()
 const router = useRouter()
 const moMenuDiDong = ref(false)
+
+// Chế độ Giao diện Sáng / Tối (Theme Mode)
+const cheDoToi = ref(false)
+const tienDoCuon = ref(0)
+
+function capNhatTienDoCuon() {
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const tongChieuCao = document.documentElement.scrollHeight - window.innerHeight
+    if (tongChieuCao > 0) {
+      tienDoCuon.value = Math.min(100, Math.max(0, (window.scrollY / tongChieuCao) * 100))
+    }
+  }
+}
+
+function apDungTheme(laToi) {
+  cheDoToi.value = laToi
+  if (typeof document !== 'undefined') {
+    if (laToi) {
+      document.documentElement.setAttribute('data-theme', 'dark')
+      document.body.classList.add('che-do-toi')
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light')
+      document.body.classList.remove('che-do-toi')
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nutridalat_theme', laToi ? 'dark' : 'light')
+    }
+  }
+}
+
+function chuyenTheme() {
+  apDungTheme(!cheDoToi.value)
+}
+
+onMounted(() => {
+  if (typeof localStorage !== 'undefined') {
+    const themeLuu = localStorage.getItem('nutridalat_theme')
+    if (themeLuu === 'dark') {
+      apDungTheme(true)
+    } else {
+      apDungTheme(false)
+    }
+  }
+  window.addEventListener('scroll', capNhatTienDoCuon, { passive: true })
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', capNhatTienDoCuon)
+})
 
 const danhSachDieuHuong = [
   { ten: 'Trang chủ', duongDan: '/' },
@@ -25,6 +86,9 @@ function dangXuat() {
 </script>
 
 <template>
+  <!-- Thanh tiến trình cuộn trang trên cùng -->
+  <div class="thanh-tien-do-trang" :style="{ width: tienDoCuon + '%' }"></div>
+
   <!-- Thanh thông điệp đỉnh trang mang phong vị Đà Lạt -->
   <aside class="thanh-thong-diep-dinh py-1 text-white small position-relative z-3">
     <div class="container d-flex align-items-center justify-content-between">
@@ -68,6 +132,19 @@ function dangXuat() {
         </nav>
 
         <div class="d-flex align-items-center gap-2">
+          <!-- Nút chuyển đổi Giao diện Sáng / Tối -->
+          <button
+            type="button"
+            class="btn nut-phu nut-chuyen-theme p-2 d-inline-flex align-items-center justify-content-center"
+            :title="cheDoToi ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối (Đêm Đà Lạt)'"
+            aria-label="Chuyển chế độ Sáng / Tối"
+            @click="chuyenTheme"
+          >
+            <Sun v-if="cheDoToi" :size="18" class="text-warning" />
+            <Moon v-else :size="18" class="text-secondary" />
+          </button>
+
+          <!-- Giỏ hàng -->
           <RouterLink
             to="/gio-hang"
             class="btn nut-phu d-inline-flex align-items-center gap-2 py-2 px-3 position-relative"
@@ -78,25 +155,29 @@ function dangXuat() {
             <span class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
           </RouterLink>
 
-          <!-- Nếu chưa đăng nhập: Nút Quản trị -->
-          <RouterLink
-            v-if="!xacThucStore.daDangNhap"
-            to="/quan-tri/dang-nhap"
-            class="btn nut-chinh d-none d-md-inline-flex align-items-center gap-2 py-2 px-3"
-          >
-            <ShieldCheck :size="18" />
-            <span>Quản trị</span>
-          </RouterLink>
-
-          <!-- Nếu đã đăng nhập: Menu quản trị viên -->
-          <div v-else class="d-none d-md-flex align-items-center gap-2">
+          <!-- VỚI KHÁCH HÀNG: TUYỆT ĐỐI KHÔNG HIỂN THỊ MỤC QUẢN TRỊ KHI CHƯA ĐĂNG NHẬP -->
+          <!-- CHỈ KHI ĐÃ ĐĂNG NHẬP: Mới hiển thị cổng điều hướng theo đúng vai trò -->
+          <div v-if="xacThucStore.daDangNhap" class="d-none d-md-flex align-items-center gap-2">
+            <!-- Nếu là Admin: chuyển sang /admin -->
             <RouterLink
-              to="/quan-tri/don-hang"
+              v-if="xacThucStore.laAdmin"
+              to="/admin"
+              class="btn nut-chinh d-inline-flex align-items-center gap-2 py-2 px-3"
+            >
+              <ShieldCheck :size="18" />
+              <span>Admin: {{ xacThucStore.nguoiDung?.hoTen || 'Quản trị' }}</span>
+            </RouterLink>
+
+            <!-- Nếu là Nhân viên: chuyển sang /nv -->
+            <RouterLink
+              v-else
+              to="/nv"
               class="btn nut-chinh d-inline-flex align-items-center gap-2 py-2 px-3"
             >
               <User :size="18" />
-              <span>{{ xacThucStore.nguoiDung?.hoTen || 'Quản trị' }}</span>
+              <span>NV: {{ xacThucStore.nguoiDung?.hoTen || 'Nhân viên' }}</span>
             </RouterLink>
+
             <button
               type="button"
               class="btn btn-outline-danger py-2 px-2"
@@ -120,6 +201,7 @@ function dangXuat() {
         </div>
       </div>
 
+      <!-- Menu di động -->
       <nav
         v-if="moMenuDiDong"
         class="d-lg-none mt-3 pt-3 border-top d-flex flex-column gap-2"
@@ -134,23 +216,16 @@ function dangXuat() {
         >
           {{ muc.ten }}
         </RouterLink>
-        <hr class="my-1" />
-        <template v-if="!xacThucStore.daDangNhap">
+
+        <!-- Nếu đã đăng nhập: Hiển thị cổng tương ứng trong menu mobile -->
+        <template v-if="xacThucStore.daDangNhap">
+          <hr class="my-1" />
           <RouterLink
-            to="/quan-tri/dang-nhap"
-            class="py-2 lien-ket-menu text-decoration-none"
+            :to="xacThucStore.laAdmin ? '/admin' : '/nv'"
+            class="py-2 lien-ket-menu text-decoration-none fw-bold text-success"
             @click="moMenuDiDong = false"
           >
-            Đăng nhập quản trị
-          </RouterLink>
-        </template>
-        <template v-else>
-          <RouterLink
-            to="/quan-tri/don-hang"
-            class="py-2 lien-ket-menu text-decoration-none"
-            @click="moMenuDiDong = false"
-          >
-            Bàn làm việc Quản trị
+            {{ xacThucStore.laAdmin ? 'Cổng Quản trị Admin' : 'Cổng Nghiệp vụ Nhân viên' }}
           </RouterLink>
           <a
             href="#"

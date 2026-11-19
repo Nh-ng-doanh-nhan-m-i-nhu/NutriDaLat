@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import {
   Package,
   Search,
@@ -14,12 +14,19 @@ import {
   RefreshCw,
   Phone,
   Clock,
+  ShieldCheck,
+  User,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
 const router = useRouter()
+const route = useRoute()
 const xacThucStore = useXacThucStore()
+
+const laKenhAdmin = computed(() => {
+  return route.path.startsWith('/admin') || xacThucStore.laAdmin
+})
 
 const danhSachDonHang = ref([])
 const tongSoDon = ref(0)
@@ -236,7 +243,7 @@ onMounted(async () => {
   if (!xacThucStore.daDangNhap) {
     const user = await xacThucStore.layThongTinHienTai()
     if (!user) {
-      router.replace('/quan-tri/dang-nhap')
+      router.replace('/login')
       return
     }
   }
@@ -250,9 +257,16 @@ onMounted(async () => {
       <!-- Header bàn làm việc -->
       <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-          <h1 class="h3 fw-bold text-success mb-1">Quản lý đơn hàng COD</h1>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h1 class="h3 fw-bold text-success mb-0">
+              {{ laKenhAdmin ? 'Cổng Quản Trị Hệ Thống (Admin)' : 'Cổng Nghiệp Vụ Nhân Viên' }}
+            </h1>
+            <span class="badge px-3 py-1" :class="laKenhAdmin ? 'bg-danger text-white' : 'bg-success text-white'">
+              {{ laKenhAdmin ? 'QUẢN TRỊ VIÊN' : 'NHÂN VIÊN NGHIỆP VỤ' }}
+            </span>
+          </div>
           <p class="text-muted small mb-0">
-            Xin chào <strong>{{ xacThucStore.nguoiDung?.hoTen }}</strong> ({{ xacThucStore.nguoiDung?.vaiTros?.join(', ') }})
+            Xin chào <strong>{{ xacThucStore.nguoiDung?.hoTen }}</strong> • Vai trò: {{ xacThucStore.nguoiDung?.vaiTros?.join(', ') }}
           </p>
         </div>
 
