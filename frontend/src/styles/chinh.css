@@ -1,0 +1,84 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-chinh);
+  background-color: var(--mau-kem-sang);
+  color: var(--mau-chu-chinh);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+a {
+  color: var(--mau-xanh-thong);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--mau-xanh-dam);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mau-nau-tra);
+  outline-offset: 2px;
+}
+
+.nut-chinh {
+  background-color: var(--mau-xanh-thong);
+  border-color: var(--mau-xanh-thong);
+  color: var(--mau-trang);
+  font-weight: 600;
+  border-radius: var(--bo-goc-nho);
+  padding: 0.65rem 1.25rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.nut-chinh:hover,
+.nut-chinh:focus-visible {
+  background-color: var(--mau-xanh-dam);
+  border-color: var(--mau-xanh-dam);
+  color: var(--mau-trang);
+}
+
+.nut-phu {
+  background-color: transparent;
+  border: 1.5px solid var(--mau-xanh-thong);
+  color: var(--mau-xanh-thong);
+  font-weight: 600;
+  border-radius: var(--bo-goc-nho);
+  padding: 0.6rem 1.2rem;
+}
+
+.nut-phu:hover,
+.nut-phu:focus-visible {
+  background-color: var(--mau-xanh-thong);
+  color: var(--mau-trang);
+}
+
+.the-noi-dung {
+  background-color: var(--mau-trang);
+  border: 1px solid var(--mau-vien);
+  border-radius: var(--bo-goc-vua);
+  box-shadow: var(--do-bong-the);
+}
+
+.nhan-nhom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mau-nau-tra);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.chu-phu {
+  color: var(--mau-chu-phu);
+}

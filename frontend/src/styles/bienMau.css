@@ -1,0 +1,25 @@
+:root {
+  /* Bang mau thuong hieu NutriDaLat */
+  --mau-xanh-thong: #244f38;
+  --mau-xanh-dam: #193b29;
+  --mau-kem-sang: #f8f5ec;
+  --mau-nau-tra: #a97a48;
+  --mau-chu-chinh: #252a27;
+  --mau-chu-phu: #66736b;
+  --mau-vien: #e5e8df;
+  --mau-trang: #ffffff;
+
+  /* Mau trang thai dat do tuong phan WCAG AA */
+  --mau-thanh-cong: #1f6b43;
+  --mau-canh-bao: #8a5a19;
+  --mau-loi: #a62626;
+
+  /* Typography */
+  --font-chinh: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Bo goc & Do bong nhe */
+  --bo-goc-nho: 8px;
+  --bo-goc-vua: 14px;
+  --bo-goc-lon: 20px;
+  --do-bong-the: 0 6px 20px rgba(25, 59, 41, 0.06);
+}

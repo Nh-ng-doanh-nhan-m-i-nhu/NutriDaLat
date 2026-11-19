@@ -429,12 +429,12 @@ erDiagram
 | STT | Thực thể cha | Thực thể con | Cardinality | Khóa ngoại (FK) | Ý nghĩa nghiệp vụ |
 |:---:|---|---|:---:|---|---|
 | 32 | `tai_khoan_noi_bo` | `lich_su_don_hang` | $0..1 - N$ | `lich_su_don_hang.actor_tai_khoan_id` | Nhân viên thực hiện chuyển trạng thái đơn hàng. |
-| 33 | `tai_khoan_noi_bo` | `lan_giao_hang` | $0..1 - N$ | `lan_giao_hang.actor_dieu_phoi_id` | Nhân viên điều phối bàn giao vận chuyển. |
+| 33 | `tai_khoan_noi_bo` | `lan_giao_hang` | $0..1 - N$ | `lan_giao_hang.actor_tai_khoan_id` | Nhân viên điều phối bàn giao vận chuyển. |
 | 34 | `tai_khoan_noi_bo` | `phieu_hoan_hang` | $0..1 - N$ | `phieu_hoan_hang.actor_tiep_nhan_id` | Nhân viên kho tiếp nhận và kiểm định hàng hoàn. |
 | 35 | `tai_khoan_noi_bo` | `nhat_ky_hoat_dong` | $0..1 - N$ | `nhat_ky_hoat_dong.actor_tai_khoan_id` | Nhân viên/Admin thực hiện thao tác được ghi log audit. |
-| 36 | `tai_khoan_noi_bo` | `nhan_xet_san_pham` | $0..1 - N$ | `nhan_xet_san_pham.actor_duyet_id` | Quản trị viên thực hiện kiểm duyệt nhận xét. |
-| 37 | `tai_khoan_noi_bo` | `lien_he` | $0..1 - N$ | `lien_he.actor_xu_ly_id` | Nhân viên CSKH tiếp nhận và xử lý liên hệ của khách. |
+| 36 | `tai_khoan_noi_bo` | `nhan_xet_san_pham` | $0..1 - N$ | `nhan_xet_san_pham.reviewer_tai_khoan_id` | Quản trị viên thực hiện kiểm duyệt nhận xét. |
+| 37 | `tai_khoan_noi_bo` | `lien_he` | $0..1 - N$ | `lien_he.assigned_to` | Nhân viên CSKH tiếp nhận và xử lý liên hệ của khách. |
 | 38 | `tai_khoan_noi_bo` | `bai_viet` | $0..1 - N$ | `bai_viet.tac_gia_id` | Nhân sự biên tập bài viết cẩm nang. |
-| 39 | `tai_khoan_noi_bo` | `banner` | $0..1 - N$ | `banner.actor_cap_nhat_id` | Nhân sự cấu hình banner quảng bá. |
-| 40 | `tai_khoan_noi_bo` | `cau_hinh_trang_chu` | $0..1 - N$ | `cau_hinh_trang_chu.actor_cap_nhat_id` | Quản trị viên cập nhật khối nội dung trang chủ. |
+| 39 | `tai_khoan_noi_bo` | `banner` | $0..1 - N$ | `banner.updated_by` | Nhân sự cấu hình banner quảng bá. |
+| 40 | `tai_khoan_noi_bo` | `cau_hinh_trang_chu` | $0..1 - N$ | `cau_hinh_trang_chu.updated_by` | Quản trị viên cập nhật khối nội dung trang chủ. |
 | 41 | `tai_khoan_noi_bo` | `bang_phi_van_chuyen` | $0..1 - N$ | `bang_phi_van_chuyen.actor_cap_nhat_id` | Quản trị viên cấu hình biểu phí và công thức km. |

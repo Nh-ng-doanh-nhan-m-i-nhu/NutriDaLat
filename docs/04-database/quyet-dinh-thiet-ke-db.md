@@ -1,39 +1,51 @@
 # NUTRIDALAT | CÁC QUYẾT ĐỊNH THIẾT KẾ DATABASE (D-01 ĐẾN DB-D15)
 
-**Trạng thái tài liệu:** DRAFT – ĐÃ HIỆU CHỈNH THEO REVIEW CHAT 00 (CHỜ NGHIỆM THU)  
-**Phiên bản thiết kế:** DB-01-V1.3 (Tích hợp mô hình vận chuyển Hybrid Geoapify, cước phân bậc theo bước km D-13/M-04, DB-D13, DB-D14, DB-D15)  
-**Ngày cập nhật:** 14/11/2026  
-**Căn cứ tài liệu:** SRS V2.1 REV2 ([srs-nutridalat.md](../02-yeu-cau/srs-nutridalat.md)), Quy trình bán hàng & tồn kho V2.1 REV2 ([quy-trinh-don-hang-va-ton-kho.md](../02-yeu-cau/quy-trinh-don-hang-va-ton-kho.md)), Quyết định D-13/M-04 (13/11/2026), Ý kiến chỉ đạo Chat 00 (13/11/2026 và 14/11/2026)  
+**Trạng thái tài liệu:** ĐÃ PHÊ DUYỆT CHÍNH THỨC BỞI CHỦ DỰ ÁN (BẢN BASELINE PHÁT TRIỂN LẠI HOÀN TOÀN)  
+**Phiên bản thiết kế:** DB-01-V1.3 (Tích hợp mô hình vận chuyển Hybrid Geoapify, cước phân bậc theo bước km D-13/M-04, DB-D13, DB-D14, DB-D15, D-01 đến D-12)  
+**Ngày cập nhật:** 19/11/2026  
+**Căn cứ tài liệu:** SRS V2.1 REV2 ([srs-nutridalat.md](../02-yeu-cau/srs-nutridalat.md)), Quy trình bán hàng & tồn kho V2.1 REV2 ([quy-trinh-don-hang-va-ton-kho.md](../02-yeu-cau/quy-trinh-don-hang-va-ton-kho.md)), Quyết định D-13/M-04 (13/11/2026), Báo cáo khởi tạo và lộ trình ([bao-cao-khoi-tao-va-lo-trinh-nutridalat.md](../../.gemini/antigravity/brain/5cd6233d-3415-4223-bbfb-179a0b8c7b55/bao-cao-khoi-tao-va-lo-trinh-nutridalat.md)) đã được chủ dự án phê duyệt ngày 19/11/2026.  
 **Phạm vi áp dụng:** Bộ tài liệu thiết kế cơ sở dữ liệu V1.3 (Duy trì chuẩn xác đúng 28 bảng nghiệp vụ)
 
 ---
 
 > [!IMPORTANT]
-> **Quy chế phê duyệt và quản lý quyết định thiết kế CSDL:**
-> - Quyết định **D-06 đã chính thức được chốt nguyên tắc** bởi Điều phối tổng: *Mỗi đơn hàng có tối đa một phiếu hoàn tổng hợp*. Về mặt kỹ thuật, phiếu hoàn giải quyết việc xử lý hàng hoàn của toàn bộ đơn, không ép buộc mọi phiếu hoàn phải gắn với một lần giao thất bại cụ thể (`lan_giao_hang_id` là `bigint NULL UNIQUE`).
-> - Quyết định **DB-D13 đã chính thức được phê duyệt kiến trúc (Phương án A)** bởi Điều phối tổng: *Sử dụng cột `loai_quy_tac` trong `bang_phi_van_chuyen` với hai giá trị `KM_STEP` và `FALLBACK_ZONE`; 5 tham số cước bước km; giữ nguyên quy mô 28 bảng*.
-> - Quyết định **DB-D14 đã chính thức được phê duyệt kiến trúc có điều kiện (Phương án A & hiệu chỉnh 14/11/2026)** bởi Điều phối tổng: *Sử dụng Quote Token có chữ ký số HMAC-SHA256 (Stateless Signed Token), tự kiểm chứng tại Backend, thời hạn hiệu lực 15 phút; ràng buộc tổng COD, hash giỏ hàng và hash địa chỉ chuẩn hóa; bảo vệ PII; Backend thẩm định lại toàn bộ và trả lỗi `HTTP 409 Conflict` nếu cấu hình giá mới làm tăng tổng COD; không thêm `quote_token_hash` vào `don_hang`, không tạo bảng quản lý báo giá*.
-> - Quyết định **DB-D15 đã chính thức được phê duyệt kiến trúc có điều kiện (Phương án A & hiệu chỉnh 14/11/2026)** bởi Điều phối tổng: *Bảo toàn tính toàn vẹn và lịch sử bằng Khóa ngoại ghép `(bang_phi_van_chuyen_id, loai_quy_tac_phi)` liên kết `bang_phi_van_chuyen(id, loai_quy_tac)`; áp dụng nguyên tắc quản lý phiên bản cấu hình phí và bất biến tham số giá đã sử dụng; phân biệt ranh giới giữa snapshot bảo vệ đơn cũ và quy trình sửa đơn hợp lệ trước bàn giao theo FR-047*.
-> - Toàn bộ các quyết định còn lại (**D-01 đến D-05 và D-07 đến D-12**) đều ở trạng thái **CHƯA CHỐT (ĐỀ XUẤT KỸ THUẬT)**, chờ Chat 00 và nhóm dự án thảo luận và phê duyệt chính thức. AI Agent tuyệt đối không tự ý đánh dấu đã duyệt hoặc áp đặt quyết định.
+> **Quy chế phê duyệt và quản lý quyết định thiết kế CSDL (ĐÃ HOÀN TẤT PHÊ DUYỆT TOÀN BỘ 15 QUYẾT ĐỊNH):**
+> - Toàn bộ **15 quyết định thiết kế (D-01 đến DB-D15) đã được chủ dự án chính thức phê duyệt** làm căn cứ sinh schema Flyway và phát triển Backend:
+>   * **D-01 (ĐÃ DUYỆT):** Quản lý phiên bằng Spring Security / Stateless Token, giữ CSDL đúng 28 bảng.
+>   * **D-02 (ĐÃ DUYỆT):** Token 32 bytes ngẫu nhiên, SHA-256 `token_hash` trong CSDL, mask SĐT `098***1234`.
+>   * **D-03 (ĐÃ DUYỆT PHƯƠNG ÁN 2):** Xác minh người mua bằng cách nhập đủ 10 số SĐT đặt hàng; Composite FK `(quyen_truy_cap_don_hang_id, chi_tiet_don_hang_id)` chống dùng grant chéo dòng; cửa sổ 24 giờ sau giao; tiêu thụ 1 lần.
+>   * **D-04 (ĐÃ DUYỆT):** CHECK constraint theo phạm vi (`PHUONG_XA > TINH > VUNG`), Exclusion Constraints (`btree_gist`) chống chồng lấn thời gian.
+>   * **D-05 (ĐÃ DUYỆT):** Quản lý danh mục hành chính nội bộ trong PostgreSQL; cờ `dang_hieu_luc`; snapshot tên địa bàn và địa chỉ chi tiết.
+>   * **D-06 (ĐÃ DUYỆT NGUYÊN TẮC):** Mỗi đơn tối đa một phiếu hoàn tổng hợp (`phieu_hoan_hang.don_hang_id UNIQUE`); `lan_giao_hang_id` nullable unique; chỉ `so_luong_dat_chuan` mới tăng tồn kho qua `NHAP_HANG_HOAN_DAT_CHUAN`.
+>   * **BLOCK-01 (ĐÃ DUYỆT PHƯƠNG ÁN A):** Cột `chi_tiet_hang_hoan.don_hang_id bigint NOT NULL` + Composite FK cưỡng chế dòng hàng hoàn thuộc đúng đơn của phiếu hoàn.
+>   * **D-07 (ĐÃ DUYỆT):** UUID v4 `khoa_idempotency` + SHA-256 `hash_yeu_cau`.
+>   * **D-08 (ĐÃ DUYỆT):** 26 bảng dùng PK đơn `bigint generated always as identity`; 2 bảng trung gian N-N dùng Composite PK.
+>   * **D-09 (ĐÃ DUYỆT):** Allowlist audit metadata, mask SĐT trên Bill, băm IP.
+>   * **D-10 (ĐÃ DUYỆT):** Object Storage lưu ảnh review (tối đa 3 ảnh, ≤ 5MB/ảnh), CSDL chỉ lưu metadata và `kich_thuoc_bytes`.
+>   * **D-11 (ĐÃ DUYỆT):** Chưa tạo bảng lịch sử giá riêng; snapshot đơn giá tại `chi_tiet_don_hang`; audit log ghi nhận thay đổi giá.
+>   * **D-12 (ĐÃ DUYỆT):** Mốc 72 giờ tính từ `thoi_diem_ket_thuc` của lần giao thất bại gần nhất trong `lan_giao_hang`.
+>   * **DB-D13 (ĐÃ DUYỆT KIẾN TRÚC):** Cột `loai_quy_tac` (`KM_STEP`, `FALLBACK_ZONE`) trong `bang_phi_van_chuyen`; 5 tham số km; giữ đúng 28 bảng.
+>   * **DB-D14 (ĐÃ DUYỆT CÓ ĐIỀU KIỆN):** Stateless Signed Quote Token (HMAC-SHA256, TTL 15 phút); Backend tính lại và trả `HTTP 409 Conflict` nếu tổng COD tăng.
+>   * **DB-D15 (ĐÃ DUYỆT CÓ ĐIỀU KIỆN):** Composite FK `(bang_phi_van_chuyen_id, loai_quy_tac_phi)`; nguyên tắc bất biến phiên bản bảng phí.
 
 ---
 
 ## BẢNG TỔNG HỢP TRẠNG THÁI 15 QUYẾT ĐỊNH THIẾT KẾ
 
-| Mã | Tên quyết định thiết kế | Vấn đề kỹ thuật cốt lõi | Trạng thái hiện tại | Phương án lựa chọn / khuyến nghị |
+| Mã | Tên quyết định thiết kế | Vấn đề kỹ thuật cốt lõi | Trạng thái hiện tại | Phương án lựa chọn / phê duyệt |
 |:---:|---|---|:---:|---|
-| **D-01** | Mô hình quản lý phiên đăng nhập nội bộ | Quản lý phiên/refresh token trong CSDL PostgreSQL hay qua Session Store độc lập | **CHƯA CHỐT (Đề xuất)** | Không tạo bảng `phien_dang_nhap` trong DB nghiệp vụ; để Spring Security / Session Store quản lý; giữ CSDL chuẩn xác ở mức 28 bảng. |
-| **D-02** | Quyền truy cập Bill/QR không tài khoản | Cách thức lưu trữ và xác thực token truy cập đơn hàng an toàn | **CHƯA CHỐT (Đề xuất)** | Client nhận token ngẫu nhiên entropy cao; Database chỉ lưu SHA-256 `token_hash`; không dùng mã đơn làm bí mật xác thực. Trang Bill che SĐT dạng `098***1234`. |
-| **D-03** | Cơ chế cấp quyền nhận xét không tài khoản | Xác minh người mua thực tế khi không có tài khoản và không dùng OTP SMS | **CHƯA CHỐT (Đề xuất)** | Xác minh độc lập (Mã giao hàng vật lý DVC trên kiện hàng hoặc nhập đủ 10 số SĐT); cấp Grant `GUI_NHAN_XET` riêng gắn dòng đơn; chặn dùng grant chéo dòng đơn; cửa sổ 24h sau giao; tiêu thụ 1 lần. |
-| **D-04** | Phân vùng vận chuyển & Chống chồng lấn biểu phí | Cơ chế chọn quy tắc phí và ngăn chặn chồng lấn khoảng thời gian hiệu lực | **CHƯA CHỐT (Đề xuất)** | Ràng buộc CHECK theo phạm vi; thứ tự ưu tiên `PHUONG_XA` > `TINH` > `VUNG`; chống chồng lấn thời gian bằng PostgreSQL Exclusion Constraint (`tstzrange` + `btree_gist`) và Transaction lock. |
-| **D-05** | Nguồn và lịch sử địa giới hành chính | Quản lý dữ liệu đơn vị hành chính và bảo toàn tham chiếu đơn hàng cũ | **CHƯA CHỐT (Đề xuất)** | Quản lý danh mục hành chính nội bộ trong PostgreSQL; cờ `dang_hieu_luc`; snapshot tên địa bàn; cột `dia_chi_chi_tiet` là snapshot người nhận nhập lúc đặt. |
-| **D-06** | Nhận hoàn hàng một đợt hay nhiều đợt | Cấu trúc quan hệ hồ sơ hoàn hàng với đơn hàng | **ĐÃ CHỐT NGUYÊN TẮC** | **Mỗi đơn tối đa 1 phiếu hoàn tổng hợp (`phieu_hoan_hang`)**; `lan_giao_hang_id` nullable unique; chỉ `so_luong_dat_chuan` mới sinh biến động `NHAP_HANG_HOAN_DAT_CHUAN` tăng tồn kho. |
-| **D-07** | Cơ chế Idempotency khi tạo đơn hàng | Ngăn chặn tạo đơn hàng trùng lặp do gửi lặp request | **CHƯA CHỐT (Đề xuất)** | Client sinh UUID v4 làm `khoa_idempotency`; Backend kết hợp tính SHA-256 `hash_yeu_cau` của request body; chống trùng lặp tuyệt đối. |
-| **D-08** | Chiến lược Khóa chính (PK) thống nhất | Lựa chọn kiểu dữ liệu khóa chính và cấu trúc PK toàn hệ thống | **CHƯA CHỐT (Đề xuất)** | 26 bảng dùng PK đơn `bigint generated always as identity`; 2 bảng trung gian nhiều - nhiều dùng PK ghép (Composite PK); mã nghiệp vụ và token độc lập. |
-| **D-09** | Quản lý dữ liệu PII và Audit Logging | Bảo vệ dữ liệu cá nhân khách hàng và giới hạn dữ liệu log | **CHƯA CHỐT (Đề xuất)** | Allowlist metadata audit; che bớt số điện thoại khi hiển thị Bill; không ghi token thô hoặc mật khẩu vào log; băm địa chỉ IP. |
-| **D-10** | Cơ chế lưu trữ và kiểm soát ảnh nhận xét | Phương án lưu trữ hình ảnh tải lên từ khách hàng | **CHƯA CHỐT (Đề xuất)** | Database chỉ lưu `object_key` và metadata; trường dung lượng là `kich_thuoc_bytes`; lưu trên Cloud Object Storage; tối đa 3 ảnh/review (`thu_tu BETWEEN 1 AND 3`). |
-| **D-11** | Lịch sử giá bán biến thể sản phẩm | Quyết định có tạo bảng theo dõi lịch sử giá hay không | **CHƯA CHỐT (Đề xuất)** | Chưa tạo bảng lịch sử giá riêng; snapshot đơn giá tại `chi_tiet_don_hang` đã bảo toàn lịch sử; audit log ghi nhận thay đổi giá. |
-| **D-12** | Cách xác định mốc 72 giờ khi giao thất bại | Căn cứ mốc thời gian để tự động chuyển đơn sang `CHO_HOAN_HANG` | **CHƯA CHỐT (Đề xuất)** | Mốc 72 giờ tính từ `thoi_diem_ket_thuc` của bản ghi giao thất bại gần nhất trong bảng `lan_giao_hang`. |
+| **D-01** | Mô hình quản lý phiên đăng nhập nội bộ | Quản lý phiên/refresh token trong CSDL PostgreSQL hay qua Session Store độc lập | **ĐÃ PHÊ DUYỆT** | Không tạo bảng `phien_dang_nhap` trong DB nghiệp vụ; để Spring Security / Session Store quản lý; giữ CSDL chuẩn xác ở mức 28 bảng. |
+| **D-02** | Quyền truy cập Bill/QR không tài khoản | Cách thức lưu trữ và xác thực token truy cập đơn hàng an toàn | **ĐÃ PHÊ DUYỆT** | Client nhận token ngẫu nhiên entropy cao; Database chỉ lưu SHA-256 `token_hash`; không dùng mã đơn làm bí mật xác thực. Trang Bill che SĐT dạng `098***1234`. |
+| **D-03** | Cơ chế cấp quyền nhận xét không tài khoản | Xác minh người mua thực tế khi không có tài khoản và không dùng OTP SMS | **ĐÃ PHÊ DUYỆT (Phương án 2)** | Xác minh độc lập bằng cách nhập đủ 10 số SĐT đặt hàng; cấp Grant `GUI_NHAN_XET` riêng gắn dòng đơn; Composite FK chặn dùng grant chéo dòng đơn; cửa sổ 24h sau giao; tiêu thụ 1 lần. |
+| **D-04** | Phân vùng vận chuyển & Chống chồng lấn biểu phí | Cơ chế chọn quy tắc phí và ngăn chặn chồng lấn khoảng thời gian hiệu lực | **ĐÃ PHÊ DUYỆT** | Ràng buộc CHECK theo phạm vi; thứ tự ưu tiên `PHUONG_XA` > `TINH` > `VUNG`; chống chồng lấn thời gian bằng PostgreSQL Exclusion Constraint (`tstzrange` + `btree_gist`) và Transaction lock. |
+| **D-05** | Nguồn và lịch sử địa giới hành chính | Quản lý dữ liệu đơn vị hành chính và bảo toàn tham chiếu đơn hàng cũ | **ĐÃ PHÊ DUYỆT** | Quản lý danh mục hành chính nội bộ trong PostgreSQL; cờ `dang_hieu_luc`; snapshot tên địa bàn; cột `dia_chi_chi_tiet` là snapshot người nhận nhập lúc đặt. |
+| **D-06** | Nhận hoàn hàng một đợt hay nhiều đợt | Cấu trúc quan hệ hồ sơ hoàn hàng với đơn hàng | **ĐÃ PHÊ DUYỆT NGUYÊN TẮC** | **Mỗi đơn tối đa 1 phiếu hoàn tổng hợp (`phieu_hoan_hang`)**; `lan_giao_hang_id` nullable unique; chỉ `so_luong_dat_chuan` mới sinh biến động `NHAP_HANG_HOAN_DAT_CHUAN` tăng tồn kho. Áp dụng **Phương án A (BLOCK-01)**: `chi_tiet_hang_hoan.don_hang_id NOT NULL` + Composite FK. |
+| **D-07** | Cơ chế Idempotency khi tạo đơn hàng | Ngăn chặn tạo đơn hàng trùng lặp do gửi lặp request | **ĐÃ PHÊ DUYỆT** | Client sinh UUID v4 làm `khoa_idempotency`; Backend kết hợp tính SHA-256 `hash_yeu_cau` của request body; chống trùng lặp tuyệt đối. |
+| **D-08** | Chiến lược Khóa chính (PK) thống nhất | Lựa chọn kiểu dữ liệu khóa chính và cấu trúc PK toàn hệ thống | **ĐÃ PHÊ DUYỆT** | 26 bảng dùng PK đơn `bigint generated always as identity`; 2 bảng trung gian nhiều - nhiều dùng PK ghép (Composite PK); mã nghiệp vụ và token độc lập. |
+| **D-09** | Quản lý dữ liệu PII và Audit Logging | Bảo vệ dữ liệu cá nhân khách hàng và giới hạn dữ liệu log | **ĐÃ PHÊ DUYỆT** | Allowlist metadata audit; che bớt số điện thoại khi hiển thị Bill; không ghi token thô hoặc mật khẩu vào log; băm địa chỉ IP. |
+| **D-10** | Cơ chế lưu trữ và kiểm soát ảnh nhận xét | Phương án lưu trữ hình ảnh tải lên từ khách hàng | **ĐÃ PHÊ DUYỆT** | Database chỉ lưu `object_key` và metadata; trường dung lượng là `kich_thuoc_bytes`; lưu trên Cloud Object Storage; tối đa 3 ảnh/review (`thu_tu BETWEEN 1 AND 3`). |
+| **D-11** | Lịch sử giá bán biến thể sản phẩm | Quyết định có tạo bảng theo dõi lịch sử giá hay không | **ĐÃ PHÊ DUYỆT** | Chưa tạo bảng lịch sử giá riêng; snapshot đơn giá tại `chi_tiet_don_hang` đã bảo toàn lịch sử; audit log ghi nhận thay đổi giá. |
+| **D-12** | Cách xác định mốc 72 giờ khi giao thất bại | Căn cứ mốc thời gian để tự động chuyển đơn sang `CHO_HOAN_HANG` | **ĐÃ PHÊ DUYỆT** | Mốc 72 giờ tính từ `thoi_diem_ket_thuc` của bản ghi giao thất bại gần nhất trong bảng `lan_giao_hang`. |
 | **DB-D13** | Phân loại quy tắc trong bảng phí vận chuyển | Mô hình lưu trữ tham số cước bước km và cước phân vùng dự phòng | **ĐÃ PHÊ DUYỆT KIẾN TRÚC** | **Phương án A:** Thêm cột `loai_quy_tac` (`KM_STEP`, `FALLBACK_ZONE`) trong `bang_phi_van_chuyen`; 5 tham số km; giữ nguyên đúng 28 bảng; cho phép cước = 0 nếu có chính sách Freeship hợp lệ. |
 | **DB-D14** | Cơ chế quản lý Quote Token 15 phút | Cơ chế xác thực báo giá tạm tính COD và bảo vệ dữ liệu cá nhân | **ĐÃ PHÊ DUYỆT CÓ ĐIỀU KIỆN** | **Phương án A:** Stateless Signed Quote Token (HMAC-SHA256), TTL 15 phút; ràng buộc tổng COD, hash giỏ hàng và hash địa chỉ chuẩn hóa; bảo vệ PII; Backend tính lại toàn bộ và trả `HTTP 409 Conflict` nếu tổng COD mới tăng; không tạo bảng báo giá rác; không lưu hash vào đơn. |
 | **DB-D15** | Khóa ngoại ghép và bảo toàn lịch sử biểu phí | Ràng buộc liên kết biểu phí đơn hàng và xử lý thay đổi cấu hình cước | **ĐÃ PHÊ DUYỆT CÓ ĐIỀU KIỆN** | **Phương án A:** Khóa ngoại ghép `(bang_phi_van_chuyen_id, loai_quy_tac_phi)` liên kết `bang_phi_van_chuyen(id, loai_quy_tac)`; nguyên tắc quản lý phiên bản cấu hình phí và bất biến tham số giá đã sử dụng; phân biệt snapshot bảo vệ đơn cũ với quy trình sửa đơn hợp lệ theo FR-047. |
