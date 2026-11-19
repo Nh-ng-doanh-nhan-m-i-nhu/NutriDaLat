@@ -1,0 +1,111 @@
+# HƯỚNG DẪN CÀI ĐẶT VÀ TRIỂN KHAI HỆ THỐNG NUTRIDALAT
+
+> **Dự án:** NutriDaLat — Website Thương mại điện tử Đặc sản Đà Lạt  
+> **Nhánh:** `rebuild/antigravity-fresh-start`  
+> **Công nghệ:** Java 21 · Spring Boot 3.4.3 · PostgreSQL / Supabase · Vue 3 · Vite
+
+---
+
+## 1. YÊU CẦU MÔI TRƯỜNG HỆ THỐNG
+
+| Thành phần | Phiên bản tối thiểu | Mục đích sử dụng |
+| :--- | :--- | :--- |
+| **Java Development Kit (JDK)** | OpenJDK / Oracle JDK 21+ | Biên dịch và chạy Backend Spring Boot |
+| **Node.js** | Node.js v20+ & npm v10+ | Quản lý gói và build Frontend Vue 3 |
+| **Apache Maven** | Maven 3.9+ (hoặc dùng `mvnw`) | Quản lý phụ thuộc và đóng gói file JAR |
+| **PostgreSQL** | PostgreSQL 16+ (hoặc Supabase) | Hệ quản trị cơ sở dữ liệu quan hệ |
+| **Trình duyệt Web** | Chrome, Edge, Firefox, Safari | Trải nghiệm giao diện Storefront & Admin |
+
+---
+
+## 2. CẤU HÌNH CƠ SỞ DỮ LIỆU & FLYWAY MIGRATION
+
+Hệ thống quản lý toàn bộ 28 bảng và dữ liệu khởi tạo thông qua 2 file Flyway migration nằm tại `backend/src/main/resources/db/migration/`:
+- `V1__initial_schema.sql`: 28 bảng, 41 quan hệ khóa ngoại, ràng buộc CHECK và khóa loại trừ Exclusion Constraint `btree_gist`.
+- `V2__seed_rbac_and_initial_data.sql`: 33 quyền nguyên tử, 3 vai trò chuẩn (`ADMIN`, `NHAN_VIEN_BAN_HANG`, `NHAN_VIEN_KHO`), 5 danh mục đặc sản, danh mục tỉnh/phường và biểu phí cước vận chuyển.
+
+### Cấu hình `application.yml` (hoặc biến môi trường):
+```yaml
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nutridalat_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+nutridalat:
+  jwt:
+    secret: ${JWT_SECRET:NutriDaLatProductionJwtSecretKeyAtLeast256BitsLong2026!}
+    expiration-ms: 86400000 # 24 giờ
+  quote:
+    secret: ${QUOTE_SECRET:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}
+    ttl-minutes: 15
+  geoapify:
+    api-key: ${GEOAPIFY_API_KEY:}
+```
+
+---
+
+## 3. KHỞI CHẠY VÀ KIỂM THỬ TẠI MÔI TRƯỜNG PHÁT TRIỂN (LOCAL)
+
+### 3.1. Chạy Backend Spring Boot
+Mở terminal tại thư mục gốc của dự án:
+```powershell
+cd backend
+# Chạy toàn bộ kiểm thử tự động
+mvn test
+
+# Khởi động dịch vụ Backend trên cổng 8080
+mvn spring-boot:run
+```
+Kiểm tra sức khỏe hệ thống tại: `http://localhost:8080/api/v1/he-thong/suc-khoe`
+
+### 3.2. Chạy Frontend Vue 3 + Vite
+Mở một cửa sổ terminal khác:
+```powershell
+cd frontend
+# Cài đặt các thư viện phụ thuộc
+npm install
+
+# Chạy kiểm thử Frontend
+npm test
+
+# Khởi chạy máy chủ phát triển Vite trên cổng 5173
+npm run dev
+```
+Truy cập giao diện tại: `http://localhost:5173`
+
+---
+
+## 4. TÀI KHOẢN ĐĂNG NHẬP MẪU PHỤC VỤ CHẤM ĐỒ ÁN
+
+| Tài khoản | Mật khẩu | Vai trò | Chức năng chính |
+| :--- | :--- | :--- | :--- |
+| **admin** | `Admin@123456` | `ADMIN` (Quản trị viên) | Toàn quyền cấu hình hệ thống, quản lý danh mục, đơn hàng, nhân sự |
+| **nv_banhang** | `BanHang@123456` | `NHAN_VIEN_BAN_HANG` | Tiếp nhận đơn, gọi điện xác nhận, trừ tồn kho, bàn giao shipper |
+| **nv_kho** | `KhoHang@123456` | `NHAN_VIEN_KHO` | Tiếp nhận hàng hoàn kho, phân loại đạt chuẩn / không đạt |
+
+---
+
+## 5. ĐÓNG GÓI SẢN PHẨM SẴN SÀNG TRIỂN KHAI PRODUCTION
+
+### 5.1. Đóng gói Frontend:
+```powershell
+cd frontend
+npm run build
+```
+Kết quả bản dựng tối ưu hóa nằm tại thư mục `frontend/dist/`.
+
+### 5.2. Đóng gói Backend:
+```powershell
+cd backend
+mvn clean package -DskipTests
+```
+Kết quả file thực thi JAR nằm tại `backend/target/nutridalat-backend-0.1.0-SNAPSHOT.jar`.
+
+### 5.3. Khởi chạy Production bằng lệnh Java:
+```powershell
+java -jar -Dspring.profiles.active=prod backend/target/nutridalat-backend-0.1.0-SNAPSHOT.jar
+```
