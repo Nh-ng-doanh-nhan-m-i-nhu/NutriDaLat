@@ -82,3 +82,71 @@ a:hover {
 .chu-phu {
   color: var(--mau-chu-phu);
 }
+
+/* Nút Vàng Dã Quỳ tạo điểm nhấn mùa đông Đà Lạt */
+.nut-da-quy {
+  background: linear-gradient(135deg, var(--mau-vang-da-quy) 0%, var(--mau-vang-da-quy-dam) 100%);
+  color: #1a160d;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--bo-goc-tron);
+  padding: 0.75rem 1.6rem;
+  box-shadow: var(--do-bong-da-quy);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nut-da-quy:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 30px rgba(229, 169, 60, 0.5);
+  color: #1a160d;
+}
+
+/* Hiệu ứng Kính sương mù cao nguyên (Frosted Glass Mist) */
+.kinh-suong-mu {
+  background: rgba(248, 245, 236, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.kinh-suong-mu-toi {
+  background: rgba(25, 59, 41, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--mau-kem-sang);
+}
+
+/* Keyframe Animations */
+@keyframes trôiSươngMù {
+  0% { transform: translateX(0) scale(1); opacity: 0.4; }
+  50% { transform: translateX(30px) scale(1.05); opacity: 0.7; }
+  100% { transform: translateX(0) scale(1); opacity: 0.4; }
+}
+
+@keyframes lơLửngNhẹ {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes xuấtHiệnFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hieu-ung-lo-lung {
+  animation: lơLửngNhẹ 6s ease-in-out infinite;
+}
+
+.hieu-ung-xuat-hien {
+  animation: xuấtHiệnFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

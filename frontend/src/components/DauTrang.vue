@@ -25,7 +25,23 @@ function dangXuat() {
 </script>
 
 <template>
-  <header class="dau-trang border-bottom sticky-top bg-white">
+  <!-- Thanh thông điệp đỉnh trang mang phong vị Đà Lạt -->
+  <aside class="thanh-thong-diep-dinh py-1 text-white small position-relative z-3">
+    <div class="container d-flex align-items-center justify-content-between">
+      <div class="d-none d-md-flex align-items-center gap-2">
+        <span class="cham-sang-da-quy"></span>
+        <span>Cao nguyên LangBiang 1.500m • Tinh hoa đặc sản đóng gói chính gốc</span>
+      </div>
+      <div class="mx-auto mx-md-0 d-flex align-items-center gap-3">
+        <span>Giao COD toàn quốc • Kiểm tra Bill minh bạch</span>
+        <RouterLink to="/tra-cuu-don-hang" class="lien-ket-vang fw-semibold">
+          Tra cứu đơn hàng
+        </RouterLink>
+      </div>
+    </div>
+  </aside>
+
+  <header class="dau-trang border-bottom sticky-top">
     <div class="container py-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none">
@@ -150,8 +166,35 @@ function dangXuat() {
 </template>
 
 <style scoped>
+.thanh-thong-diep-dinh {
+  background: linear-gradient(90deg, #193b29 0%, #244f38 50%, #4b384c 100%);
+  font-size: 0.8rem;
+  letter-spacing: 0.3px;
+}
+
+.cham-sang-da-quy {
+  width: 7px;
+  height: 7px;
+  background-color: var(--mau-vang-da-quy);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--mau-vang-da-quy);
+  display: inline-block;
+}
+
+.lien-ket-vang {
+  color: var(--mau-vang-da-quy) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lien-ket-vang:hover {
+  color: #ffd782 !important;
+}
+
 .dau-trang {
-  background-color: var(--mau-trang);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .bieu-tuong-logo {
