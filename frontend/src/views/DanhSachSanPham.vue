@@ -48,9 +48,9 @@ async function taiDanhSachSanPham() {
 const sanPhamHienThi = computed(() => {
   let list = [...danhSachSanPham.value]
   if (sapXep.value === 'gia-tang') {
-    list.sort((a, b) => Number(a.giaTu || 0) - Number(b.giaTu || 0))
+    list.sort((a, b) => Number(a.giaThapNhat || a.giaTu || 0) - Number(b.giaThapNhat || b.giaTu || 0))
   } else if (sapXep.value === 'gia-giam') {
-    list.sort((a, b) => Number(b.giaTu || 0) - Number(a.giaTu || 0))
+    list.sort((a, b) => Number(b.giaThapNhat || b.giaTu || 0) - Number(a.giaThapNhat || a.giaTu || 0))
   } else if (sapXep.value === 'ten-az') {
     list.sort((a, b) => a.ten.localeCompare(b.ten))
   }
@@ -191,7 +191,7 @@ onMounted(async () => {
           <div class="card h-100 card-san-pham card-bo-goc border-0 shadow-sm overflow-hidden">
             <div class="vi-tri-anh position-relative bg-light">
               <img
-                :src="sp.danhSachAnh?.[0]?.duongDanUrl || '/placeholder-product.jpg'"
+                :src="sp.anhDaiDien || sp.danhSachAnh?.[0]?.duongDanUrl || '/placeholder-product.jpg'"
                 :alt="sp.ten"
                 class="card-img-top object-fit-cover"
                 style="height: 220px;"
@@ -199,7 +199,7 @@ onMounted(async () => {
                 @error="$event.target.src = 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'"
               />
               <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-loai">
-                {{ sp.tenDanhMuc || 'Đặc sản Đà Lạt' }}
+                {{ sp.danhMucTen || sp.tenDanhMuc || 'Đặc sản Đà Lạt' }}
               </span>
               <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011: Chỉ hiển thị Còn hàng / Tạm hết hàng, KHÔNG hiển thị số dư tồn -->
               <span
@@ -223,7 +223,7 @@ onMounted(async () => {
               <div class="d-flex align-items-center justify-content-between pt-2 border-top">
                 <div>
                   <small class="text-muted d-block" style="font-size: 0.75rem;">Giá từ</small>
-                  <strong class="gia-san-pham">{{ dinhDangTienVnd(sp.giaTu) }}</strong>
+                  <strong class="gia-san-pham">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
                 </div>
                 <RouterLink
                   :to="`/san-pham/${sp.slug}`"

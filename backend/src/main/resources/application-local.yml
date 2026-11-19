@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:nutridalat_local;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+
+server:
+  port: 8080
+
+nutridalat:
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+  jwt:
+    secret: NutriDaLatLocalDemoSecretKeyMustBeAtLeast256BitsLong2026!
+    expiration-ms: 86400000
+  quote:
+    secret: NutriDaLatLocalQuoteSigningSecretKeyAtLeast256Bits2026!
+    ttl-minutes: 15

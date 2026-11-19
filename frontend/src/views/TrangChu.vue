@@ -198,7 +198,7 @@ onMounted(async () => {
             <div class="card h-100 card-san-pham card-bo-goc border-0 shadow-sm overflow-hidden">
               <div class="position-relative bg-light">
                 <img
-                  :src="sp.danhSachAnh?.[0]?.duongDanUrl || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80'"
+                  :src="sp.anhDaiDien || sp.danhSachAnh?.[0]?.duongDanUrl || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80'"
                   :alt="sp.ten"
                   class="card-img-top object-fit-cover"
                   style="height: 200px;"
@@ -224,7 +224,7 @@ onMounted(async () => {
                 <div class="d-flex align-items-center justify-content-between pt-2 border-top">
                   <div>
                     <small class="text-muted d-block" style="font-size: 0.72rem;">Giá từ</small>
-                    <strong class="text-success">{{ dinhDangTienVnd(sp.giaTu) }}</strong>
+                    <strong class="text-success">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
                   </div>
                   <RouterLink :to="`/san-pham/${sp.slug}`" class="btn btn-sm nut-chinh px-2 py-1">
                     Xem chi tiết

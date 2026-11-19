@@ -11,6 +11,8 @@ import java.util.Optional;
 
 @Repository
 public interface PhuongXaRepository extends JpaRepository<PhuongXaEntity, Long> {
+    Optional<PhuongXaEntity> findByMa(String ma);
+
     List<PhuongXaEntity> findByTinhThanhIdAndDangHieuLucTrueOrderByTenAsc(Long tinhThanhId);
 
     @Query("SELECT px FROM PhuongXaEntity px LEFT JOIN FETCH px.tinhThanh WHERE px.id = :id AND px.tinhThanhId = :tinhThanhId")
