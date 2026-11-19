@@ -152,29 +152,30 @@ a:hover {
 }
 
 /* ============================================================
-   GIAO DIỆN TỐI (DARK MODE) — ĐÊM CAO NGUYÊN ĐÀ LẠT SƯƠNG MÙ
+   GIAO DIỆN TỐI (DARK MODE) — ĐÊM CAO NGUYÊN ĐÀ LẠT DỊU MẮT & HÀI HÒA
    ============================================================ */
 [data-theme='dark'],
 .che-do-toi {
-  --mau-kem-sang: #0c1611;          /* Nền chính xanh rừng thông đêm */
-  --mau-trang: #14241b;             /* Nền card sương đêm */
-  --mau-chu-chinh: #f1f6f2;         /* Chữ sáng dịu mắt */
-  --mau-chu-phu: #9cb1a4;          /* Chữ phụ màu sương lạnh */
-  --mau-vien: rgba(255, 255, 255, 0.12);
-  --mau-xanh-thong: #347a54;
-  --mau-xanh-dam: #1b3d2b;
-  --mau-nau-tra: #d49857;
-  --mau-suong-mu: rgba(20, 36, 27, 0.92);
-  --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --mau-kem-sang: #16201a;          /* Nền chính xanh rừng thông đêm sương dịu */
+  --mau-trang: #1f2c24;             /* Nền card ấm áp, không bị chói */
+  --mau-chu-chinh: #e6ede8;         /* Chữ sáng dịu mắt, chống lóa */
+  --mau-chu-phu: #9cb1a5;          /* Chữ phụ màu sương lạnh cao nguyên */
+  --mau-vien: rgba(255, 255, 255, 0.09);
+  --mau-xanh-thong: #3b8b62;
+  --mau-xanh-dam: #193827;
+  --mau-nau-tra: #dca76a;
+  --mau-suong-mu: rgba(31, 44, 36, 0.92);
+  --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 [data-theme='dark'] body {
   background-color: var(--mau-kem-sang);
   color: var(--mau-chu-chinh);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 [data-theme='dark'] .dau-trang {
-  background: rgba(20, 36, 27, 0.94) !important;
+  background: rgba(22, 32, 26, 0.96) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -195,7 +196,7 @@ a:hover {
 }
 
 [data-theme='dark'] .the-tab-chuong.active-tab {
-  background-color: #1b3427 !important;
+  background-color: #24352b !important;
   border-color: rgba(229, 169, 60, 0.4) !important;
 }
 
@@ -212,37 +213,58 @@ a:hover {
   color: var(--mau-chu-phu) !important;
 }
 
-[data-theme='dark'] .bg-light {
-  background-color: #172a20 !important;
+[data-theme='dark'] .bg-light,
+[data-theme='dark'] .bg-light-subtle {
+  background-color: #1a271f !important;
+}
+
+[data-theme='dark'] .border,
+[data-theme='dark'] .border-top,
+[data-theme='dark'] .border-bottom,
+[data-theme='dark'] .border-start,
+[data-theme='dark'] .border-end {
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 [data-theme='dark'] .nut-phu {
   border-color: rgba(255, 255, 255, 0.2);
   color: var(--mau-chu-chinh);
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 [data-theme='dark'] .nut-phu:hover {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
 [data-theme='dark'] .kinh-suong-mu {
-  background: rgba(20, 36, 27, 0.85) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
+  background: rgba(31, 44, 36, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 [data-theme='dark'] .form-control,
 [data-theme='dark'] .form-select {
-  background-color: #172a20 !important;
+  background-color: #1a271f !important;
   color: var(--mau-chu-chinh) !important;
-  border-color: var(--mau-vien) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 [data-theme='dark'] .form-control:focus,
 [data-theme='dark'] .form-select:focus {
+  background-color: #1f3026 !important;
   border-color: var(--mau-vang-da-quy) !important;
-  box-shadow: 0 0 0 0.25rem rgba(229, 169, 60, 0.25) !important;
+  box-shadow: 0 0 0 0.25rem rgba(229, 169, 60, 0.2) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .form-control::placeholder {
+  color: #7b9485 !important;
+}
+
+[data-theme='dark'] .input-group-text {
+  background-color: #17241c !important;
+  color: var(--mau-chu-phu) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 [data-theme='dark'] .table {
@@ -256,25 +278,30 @@ a:hover {
   border-color: var(--mau-vien) !important;
 }
 
-/* Nút chuyển đổi Theme (Sun / Moon) */
-.nut-chuyen-theme {
-  width: 40px;
-  height: 40px;
-  border-radius: 50% !important;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+[data-theme='dark'] .list-group-item {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
 }
 
-.nut-chuyen-theme:hover {
-  transform: rotate(20deg) scale(1.08);
+[data-theme='dark'] .dropdown-menu {
+  background-color: #1f2c24 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
 }
 
-/* Thanh Tiến Trình Cuộn Trang (Scroll Progress Bar) */
-.thanh-tien-do-trang {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--mau-vang-da-quy) 0%, var(--mau-xanh-thong) 50%, var(--mau-hong-chin) 100%);
-  z-index: 2000;
-  transition: width 0.1s linear;
+[data-theme='dark'] .dropdown-item {
+  color: var(--mau-chu-chinh) !important;
+}
+
+[data-theme='dark'] .dropdown-item:hover,
+[data-theme='dark'] .dropdown-item:focus {
+  background-color: #27392f !important;
+  color: var(--mau-vang-da-quy) !important;
+}
+
+[data-theme='dark'] .modal-content {
+  background-color: #1f2c24 !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }

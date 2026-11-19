@@ -1,4 +1,5 @@
 <script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   MapPin,
@@ -11,24 +12,59 @@ import {
   Truck,
   HeartHandshake,
 } from 'lucide-vue-next'
+
+const phanTramCuon = ref(0)
+
+function capNhatCuon() {
+  if (typeof window === 'undefined') return
+  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0
+  const docHeight = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight
+  phanTramCuon.value = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0
+}
+
+onMounted(() => {
+  capNhatCuon()
+  window.addEventListener('scroll', capNhatCuon, { passive: true })
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', capNhatCuon)
+  }
+})
 </script>
 
 <template>
   <footer class="chan-trang mt-auto position-relative overflow-hidden">
+    <!-- Dải Ticker Footer chạy theo cuộn trang (Độc lập tại cuối trang, không phủ tràn màn hình) -->
+    <div class="dai-ticker-footer position-relative overflow-hidden py-1 border-bottom border-light border-opacity-10">
+      <div class="container position-relative" style="height: 28px;">
+        <div class="duong-chay-footer position-absolute w-100 start-0 top-50 translate-middle-y">
+          <div
+            class="con-chay-shipper position-absolute"
+            :style="{ left: `calc(${phanTramCuon}% * 0.90)` }"
+          >
+            <span class="emoji-shipper-chay" title="NutriDaLat Giao Hàng Siêu Tốc COD">🏃‍♂️📦</span>
+            <span class="chu-chay-footer d-none d-sm-inline-block ms-1">NutriDaLat giao nhanh COD • Đồng kiểm trước thanh toán</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="container py-5">
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
         <div class="col-12 col-md-6 col-lg-4">
-          <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo -->
+          <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt) -->
           <div class="mb-3">
             <img
-              src="/logo-nutridalat.jpg"
+              src="/logo-nutridalat.png"
               alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
               class="logo-chan-trang-anh"
             />
           </div>
 
-          <h3 class="h6 fw-bold text-warning text-uppercase mb-3" style="letter-spacing: 0.5px;">
+          <h3 class="tieu-de-cot-chan">
             Thông Tin Chung
           </h3>
 
@@ -36,7 +72,7 @@ import {
             <div class="d-flex align-items-start gap-2">
               <MapPin :size="16" class="text-warning flex-shrink-0 mt-1" />
               <div>
-                <strong>Showroom Hải Phòng:</strong> Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, TP. Hải Phòng
+                <strong>Địa chỉ:</strong> Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, TP. Hải Phòng
                 <a
                   href="https://maps.google.com/?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng"
                   target="_blank"
@@ -46,13 +82,6 @@ import {
                 >
                   [Chỉ đường <ExternalLink :size="10" />]
                 </a>
-              </div>
-            </div>
-
-            <div class="d-flex align-items-start gap-2">
-              <MapPin :size="16" class="text-warning flex-shrink-0 mt-1" />
-              <div>
-                <strong>Xưởng đóng gói:</strong> Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng
               </div>
             </div>
 
@@ -72,21 +101,12 @@ import {
                 <strong>Email:</strong> contact@nutridalat.vn
               </div>
             </div>
-
-            <!-- Hiệu ứng Shipper Emoji chạy riêng biệt tại Footer -->
-            <div class="shipper-footer-box d-flex align-items-center gap-2 p-2 rounded-3 mt-2">
-              <span class="emoji-shipper-footer">🏃‍♂️📦</span>
-              <div>
-                <strong class="d-block text-warning extra-small">Giao COD Toàn Quốc</strong>
-                <span class="text-white-50 extra-small">Đồng kiểm hàng trước khi thanh toán</span>
-              </div>
-            </div>
           </div>
         </div>
 
         <!-- Cột 2: THÔNG TIN HỮU ÍCH -->
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
-          <h3 class="h6 fw-bold text-warning text-uppercase mb-3" style="letter-spacing: 0.5px;">
+          <h3 class="tieu-de-cot-chan">
             Thông Tin Hữu Ích
           </h3>
           <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -125,7 +145,7 @@ import {
 
         <!-- Cột 3: THỜI GIAN LÀM VIỆC -->
         <div class="col-12 col-sm-6 col-md-6 col-lg-2">
-          <h3 class="h6 fw-bold text-warning text-uppercase mb-3" style="letter-spacing: 0.5px;">
+          <h3 class="tieu-de-cot-chan">
             Thời Gian Làm Việc
           </h3>
           <div class="d-flex flex-column gap-2 small mo-ta-chan">
@@ -152,10 +172,10 @@ import {
           </div>
         </div>
 
-        <!-- Cột 4: BẢN ĐỒ GOOGLE MAPS SHOWROOM HẢI PHÒNG -->
+        <!-- Cột 4: BẢN ĐỒ -->
         <div class="col-12 col-md-6 col-lg-3">
-          <h3 class="h6 fw-bold text-warning text-uppercase mb-3" style="letter-spacing: 0.5px;">
-            Bản Đồ Showroom
+          <h3 class="tieu-de-cot-chan">
+            Bản Đồ
           </h3>
           <div class="khung-ban-do-chan rounded overflow-hidden shadow-sm border border-light border-opacity-25">
             <iframe
@@ -183,12 +203,9 @@ import {
         </div>
       </div>
 
-      <!-- Bản quyền dòng cuối -->
-      <div class="border-top border-light border-opacity-25 mt-4 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small mo-ta-chan">
+      <!-- Bản quyền dòng cuối căn giữa -->
+      <div class="border-top border-light border-opacity-25 mt-4 pt-3 text-center small mo-ta-chan">
         <span>© 2026 NutriDaLat — Đồ án tốt nghiệp thương mại điện tử đặc sản Đà Lạt.</span>
-        <span class="text-white-50 extra-small">
-          Showroom 118 Cát Bi, Hải An, Hải Phòng • Hotline 0388.880.701
-        </span>
       </div>
     </div>
   </footer>
@@ -200,31 +217,68 @@ import {
   color: var(--mau-kem-sang);
 }
 
-/* Logo chân trang từ bản demo */
+/* Dải Ticker Footer chạy theo cuộn trang */
+.dai-ticker-footer {
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px dashed rgba(229, 169, 60, 0.25);
+  font-size: 0.78rem;
+}
+
+.duong-chay-footer {
+  height: 100%;
+}
+
+.con-chay-shipper {
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  z-index: 2;
+  transition: left 0.1s linear;
+}
+
+.emoji-shipper-chay {
+  font-size: 1.25rem;
+  display: inline-block;
+  animation: chayNhayFooter 0.5s infinite alternate ease-in-out;
+}
+
+@keyframes chayNhayFooter {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-3px) scale(1.05); }
+}
+
+.chu-chay-footer {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mau-vang-da-quy);
+  background: rgba(0, 0, 0, 0.4);
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 169, 60, 0.3);
+}
+
+/* Logo chân trang từ bản demo (file PNG trong suốt) */
 .logo-chan-trang-anh {
   height: 58px;
   max-width: 190px;
   object-fit: contain;
-  background-color: #f8f5ec;
-  padding: 4px 8px;
-  border-radius: 8px;
+  transition: transform 0.25s ease;
 }
 
-/* Hiệu ứng Shipper Emoji chạy riêng biệt tại Footer */
-.shipper-footer-box {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px dashed rgba(229, 169, 60, 0.4);
+.logo-chan-trang-anh:hover {
+  transform: scale(1.03);
 }
 
-.emoji-shipper-footer {
-  font-size: 1.4rem;
-  display: inline-block;
-  animation: buocChayFooter 0.65s infinite alternate ease-in-out;
-}
-
-@keyframes buocChayFooter {
-  0% { transform: translateY(0) scale(1); }
-  100% { transform: translateY(-4px) scale(1.05); }
+/* Kích thước và kiểu chữ đồng nhất cho toàn bộ tiêu đề cột chân trang */
+.tieu-de-cot-chan {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--mau-vang-da-quy);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 1rem;
 }
 
 .mo-ta-chan {
@@ -243,7 +297,7 @@ import {
 }
 
 .khung-ban-do-chan {
-  background-color: #ffffff;
+  background-color: transparent;
 }
 
 .extra-small {
@@ -251,6 +305,6 @@ import {
 }
 
 :global([data-theme="dark"]) .chan-trang {
-  background-color: #0d1712 !important;
+  background-color: #121c16 !important;
 }
 </style>

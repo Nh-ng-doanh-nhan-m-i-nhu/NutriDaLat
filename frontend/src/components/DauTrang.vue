@@ -22,6 +22,7 @@ const moMenuDiDong = ref(false)
 // Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
 const tuKhoaTimKiem = ref('')
+const phanTramCuon = ref(0)
 let boLangNgheTheme = null
 
 function apDungTheme(laToi) {
@@ -35,6 +36,13 @@ function apDungTheme(laToi) {
       document.body.classList.remove('che-do-toi')
     }
   }
+}
+
+function capNhatCuon() {
+  if (typeof window === 'undefined') return
+  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0
+  const docHeight = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight
+  phanTramCuon.value = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0
 }
 
 function khoiTaoAutoTheme() {
@@ -60,15 +68,20 @@ function xuLyTimKiem() {
 
 onMounted(() => {
   khoiTaoAutoTheme()
+  capNhatCuon()
+  window.addEventListener('scroll', capNhatCuon, { passive: true })
 })
 
 onUnmounted(() => {
-  if (typeof window !== 'undefined' && boLangNgheTheme) {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    if (mediaQuery.removeEventListener) {
-      mediaQuery.removeEventListener('change', boLangNgheTheme)
-    } else if (mediaQuery.removeListener) {
-      mediaQuery.removeListener(boLangNgheTheme)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', capNhatCuon)
+    if (boLangNgheTheme) {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+      if (mediaQuery.removeEventListener) {
+        mediaQuery.removeEventListener('change', boLangNgheTheme)
+      } else if (mediaQuery.removeListener) {
+        mediaQuery.removeListener(boLangNgheTheme)
+      }
     }
   }
 })
@@ -90,12 +103,36 @@ function dangXuat() {
 
 <template>
   <header class="dau-trang border-bottom sticky-top">
+    <!-- Dải Ticker Header chạy theo cuộn trang (Độc lập tại đầu trang, không phủ tràn màn hình) -->
+    <div class="dai-ticker-header position-relative overflow-hidden border-bottom">
+      <div class="container position-relative py-1" style="height: 28px;">
+        <!-- Vết đường di chuyển & Con chạy Shipper theo % cuộn trang -->
+        <div class="duong-chay-header position-absolute w-100 start-0 top-50 translate-middle-y">
+          <div
+            class="con-chay-shipper position-absolute"
+            :style="{ left: `calc(${phanTramCuon}% * 0.90)` }"
+          >
+            <span class="emoji-shipper-chay" title="NutriDaLat Giao Hàng Toàn Quốc">🏃‍♂️📦</span>
+            <span class="chu-chay-theo d-none d-sm-inline-block ms-1">Đang giao nhanh COD</span>
+          </div>
+        </div>
+        <!-- Thông điệp cam kết tinh gọn bên phải -->
+        <div class="d-none d-lg-flex align-items-center justify-content-end gap-3 extra-small text-muted h-100 pe-2">
+          <span>🌲 Đặc sản Đà Lạt chính gốc 1.500m</span>
+          <span>•</span>
+          <span>📦 Kiểm tra hàng trước thanh toán (Đồng kiểm COD)</span>
+          <span>•</span>
+          <span>📞 Hotline: 0388.880.701</span>
+        </div>
+      </div>
+    </div>
+
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo -->
+        <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt không nền) -->
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
           <img
-            src="/logo-nutridalat.jpg"
+            src="/logo-nutridalat.png"
             alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
             class="logo-thuong-hieu-anh"
           />
@@ -113,14 +150,8 @@ function dangXuat() {
           </RouterLink>
         </nav>
 
-        <!-- Khối Tìm kiếm & Shipper Emoji & Giỏ hàng & Điều khiển -->
+        <!-- Khối Tìm kiếm & Giỏ hàng & Điều khiển -->
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <!-- Hiệu ứng Shipper Emoji chạy riêng biệt tại Header -->
-          <div class="shipper-header-badge d-none d-sm-flex align-items-center gap-2 py-1 px-3 rounded-pill" title="NutriDaLat Giao Hàng Toàn Quốc">
-            <span class="emoji-shipper-header">🏃‍♂️📦</span>
-            <span class="chu-ship-nho">Giao nhanh COD</span>
-          </div>
-
           <!-- Thanh tìm kiếm (Tìm sản phẩm) trên Desktop -->
           <form @submit.prevent="xuLyTimKiem" class="d-none d-md-flex align-items-center khung-tim-kiem">
             <div class="input-group input-group-sm">
@@ -238,46 +269,70 @@ function dangXuat() {
 </template>
 
 <style scoped>
-/* Logo thương hiệu từ bản demo */
+/* Dải Ticker Header chạy theo cuộn trang (Độc lập tại đầu trang) */
+.dai-ticker-header {
+  background: rgba(36, 79, 56, 0.06);
+  border-color: rgba(36, 79, 56, 0.12) !important;
+  font-size: 0.78rem;
+  z-index: 10;
+}
+
+.duong-chay-header {
+  height: 100%;
+}
+
+.con-chay-shipper {
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  z-index: 2;
+  transition: left 0.1s linear;
+}
+
+.emoji-shipper-chay {
+  font-size: 1.15rem;
+  display: inline-block;
+  animation: chayNhayHeader 0.5s infinite alternate ease-in-out;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
+
+@keyframes chayNhayHeader {
+  0% { transform: translateY(0) rotate(-4deg); }
+  100% { transform: translateY(-3px) rotate(4deg); }
+}
+
+.chu-chay-theo {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--mau-xanh-thong);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 1px 6px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+:global([data-theme="dark"]) .dai-ticker-header {
+  background: rgba(0, 0, 0, 0.25);
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global([data-theme="dark"]) .chu-chay-theo {
+  background: rgba(26, 39, 31, 0.95);
+  color: var(--mau-vang-da-quy);
+}
+
+/* Logo thương hiệu từ bản demo (file PNG trong suốt) */
 .logo-thuong-hieu-anh {
   height: 48px;
   max-width: 170px;
   object-fit: contain;
-  border-radius: 4px;
-  mix-blend-mode: multiply;
   transition: transform 0.25s ease;
 }
 
 .logo-thuong-hieu-anh:hover {
   transform: scale(1.03);
-}
-
-/* Hiệu ứng Shipper Emoji chạy riêng biệt tại Header */
-.shipper-header-badge {
-  background: rgba(36, 79, 56, 0.08);
-  border: 1px dashed rgba(36, 79, 56, 0.3);
-  color: var(--mau-xanh-thong);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: all 0.25s ease;
-}
-
-.shipper-header-badge:hover {
-  background: rgba(36, 79, 56, 0.15);
-  border-color: var(--mau-xanh-thong);
-}
-
-.emoji-shipper-header {
-  font-size: 1.15rem;
-  display: inline-block;
-  animation: chayNhayHeader 0.55s infinite alternate ease-in-out;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
-}
-
-@keyframes chayNhayHeader {
-  0% { transform: translateX(0) translateY(0) rotate(-4deg); }
-  100% { transform: translateX(4px) translateY(-3px) rotate(4deg); }
 }
 
 /* Header */

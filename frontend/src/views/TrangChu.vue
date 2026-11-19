@@ -348,19 +348,6 @@ onUnmounted(() => {
               Đóng gói sạch, chuẩn vị cao nguyên, mua sắm COD tiện lợi không cần tài khoản.
             </p>
 
-            <!-- Bộ nút hành động điện ảnh -->
-            <div class="d-flex flex-wrap align-items-center gap-3 pt-2">
-              <button @click="cuonDenPhan('man-2-chuong')" class="btn nut-da-quy py-3 px-4 fw-bold">
-                <Compass :size="20" />
-                <span>Khám phá 5 Vị Hương</span>
-              </button>
-
-              <RouterLink to="/san-pham" class="btn nut-kinh-suong py-3 px-4 fw-bold text-white">
-                <span>Xem tất cả sản phẩm</span>
-                <ArrowRight :size="18" />
-              </RouterLink>
-            </div>
-
             <!-- 3 Chỉ số tự hào cao nguyên -->
             <div class="row g-3 mt-4 pt-4 border-top border-light border-opacity-25">
               <div class="col-4">
@@ -475,7 +462,7 @@ onUnmounted(() => {
                 <MapPin :size="20" />
               </div>
               <div>
-                <strong class="d-block small text-dark">Showroom Hải Phòng</strong>
+                <strong class="d-block small text-dark">Địa chỉ</strong>
                 <span class="extra-small text-muted">118 Cát Bi, Q. Hải An</span>
               </div>
             </div>
@@ -901,40 +888,6 @@ onUnmounted(() => {
         </div>
       </div>
     </section>
-
-    <!-- MÀN 5: GRAND FINALE — LỜI MỜI GỌI TỪ CAO NGUYÊN HOÀNG HÔN -->
-    <section id="man-5-loi-moi" class="san-khau-cta py-5 text-white position-relative overflow-hidden">
-      <div class="anh-nen-cta" style="background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80');"></div>
-      <div class="lop-phu-cta"></div>
-
-      <div class="container position-relative py-5 text-center z-2">
-        <div class="mx-auto" style="max-width: 720px;">
-          <span class="badge text-uppercase px-3 py-2 huy-hieu-da-quy mb-3">
-            Mang Hương Vị Đà Lạt Về Bàn Trà Của Bạn
-          </span>
-
-          <h2 class="display-5 fw-bold mb-3">
-            Sẵn Sàng Chọn Món Quà Cao Nguyên Ý Nghĩa?
-          </h2>
-
-          <p class="lead text-light-emerald mb-4">
-            Từ những búp trà xanh thanh nhiệt đến hạt cà phê Arabica Cầu Đất rang mộc,
-            NutriDaLat trao gửi trọn vẹn tình cảm và hương sắc Đà Lạt đến người thân và đối tác của bạn.
-          </p>
-
-          <div class="d-flex flex-wrap justify-content-center gap-3">
-            <RouterLink to="/san-pham" class="btn nut-da-quy py-3 px-5 fw-bold fs-6">
-              <span>Bắt đầu chọn đặc sản ngay</span>
-              <ArrowRight :size="18" />
-            </RouterLink>
-
-            <RouterLink to="/lien-he" class="btn nut-kinh-suong py-3 px-4 fw-bold text-white">
-              <span>Liên hệ tư vấn quà biếu</span>
-            </RouterLink>
-          </div>
-        </div>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -1306,31 +1259,35 @@ onUnmounted(() => {
   background-color: #e9f2ec;
 }
 
-/* MÀN 5: CTA HOÀNG HÔN */
-.san-khau-cta {
-  min-height: 60vh;
-  background-color: var(--mau-tim-hoang-hon);
-  display: flex;
-  align-items: center;
+/* Tinh chỉnh Chế độ tối (Dark Mode) cho các phân đoạn Trang Chủ — Dịu mắt, không lóa */
+:global([data-theme="dark"]) .san-khau-chuong,
+:global([data-theme="dark"]) .san-khau-an-tam,
+:global([data-theme="dark"]) .san-khau-dalavi {
+  background-color: var(--mau-kem-sang) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-.anh-nen-cta {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  filter: brightness(0.4) contrast(1.2);
+:global([data-theme="dark"]) .san-khau-san-pham {
+  background-color: #1a271f !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-.lop-phu-cta {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(25, 59, 41, 0.92) 0%,
-    rgba(75, 56, 76, 0.85) 60%,
-    rgba(36, 79, 56, 0.9) 100%
-  );
+:global([data-theme="dark"]) .man-chieu-chinh,
+:global([data-theme="dark"]) .the-tab-chuong,
+:global([data-theme="dark"]) .the-dalavi-blog {
+  background-color: var(--mau-trang) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--mau-chu-chinh) !important;
+}
+
+:global([data-theme="dark"]) .the-tab-chuong.active-tab {
+  background-color: #24352b !important;
+  border-color: rgba(229, 169, 60, 0.4) !important;
+}
+
+:global([data-theme="dark"]) .bg-light-emerald {
+  background-color: rgba(36, 79, 56, 0.25) !important;
+  color: #70d19b !important;
 }
 
 /* Transition Animations */

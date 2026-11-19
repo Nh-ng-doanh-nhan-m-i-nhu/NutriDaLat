@@ -56,7 +56,7 @@ function guiLienHe() {
                   <span class="badge bg-success text-white">SHOWROOM TRƯNG BÀY MIỀN BẮC</span>
                   <span class="extra-small text-muted font-monospace">Hải Phòng</span>
                 </div>
-                <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Showroom Hải Phòng</strong>
+                <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Địa chỉ Hải Phòng</strong>
                 <p class="mb-2 text-dark small">
                   <strong>Địa chỉ:</strong> Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, TP. Hải Phòng
                 </p>
