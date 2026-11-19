@@ -2,6 +2,7 @@
 import { RouterView } from 'vue-router'
 import DauTrang from '@/components/DauTrang.vue'
 import ChanTrang from '@/components/ChanTrang.vue'
+import HoTroChatWidget from '@/components/HoTroChatWidget.vue'
 </script>
 
 <template>
@@ -11,5 +12,6 @@ import ChanTrang from '@/components/ChanTrang.vue'
       <RouterView />
     </main>
     <ChanTrang />
+    <HoTroChatWidget />
   </div>
 </template>

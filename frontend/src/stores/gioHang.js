@@ -18,13 +18,34 @@ export const useGioHangStore = defineStore('gioHang', () => {
   }
 
   const danhSachMuc = ref(khoiTao)
+  const thongTinVoucher = ref(null)
 
   if (typeof localStorage !== 'undefined') {
+    try {
+      const savedVoucher = localStorage.getItem('nutridalat_voucher')
+      if (savedVoucher) thongTinVoucher.value = JSON.parse(savedVoucher)
+    } catch {
+      thongTinVoucher.value = null
+    }
+
     watch(
       danhSachMuc,
       (val) => {
         try {
           localStorage.setItem('nutridalat_giohang', JSON.stringify(val))
+        } catch {
+          // ignore
+        }
+      },
+      { deep: true },
+    )
+
+    watch(
+      thongTinVoucher,
+      (val) => {
+        try {
+          if (val) localStorage.setItem('nutridalat_voucher', JSON.stringify(val))
+          else localStorage.removeItem('nutridalat_voucher')
         } catch {
           // ignore
         }
@@ -40,6 +61,23 @@ export const useGioHangStore = defineStore('gioHang', () => {
   const tongTienTamTinh = computed(() =>
     danhSachMuc.value.reduce((tong, muc) => tong + muc.donGiaTamTinh * muc.soLuong, 0),
   )
+
+  const tienGiamVoucher = computed(() => {
+    if (!thongTinVoucher.value || !thongTinVoucher.value.hopLe) return 0
+    return Number(thongTinVoucher.value.tienGiamThucTe) || 0
+  })
+
+  const tongTienSauGiam = computed(() =>
+    Math.max(0, tongTienTamTinh.value - tienGiamVoucher.value),
+  )
+
+  function datThongTinVoucher(voucher) {
+    thongTinVoucher.value = voucher
+  }
+
+  function goBoVoucher() {
+    thongTinVoucher.value = null
+  }
 
   function themBienThe(mucMoi) {
     const soLuongThem = Number(mucMoi?.soLuong)
@@ -98,9 +136,14 @@ export const useGioHangStore = defineStore('gioHang', () => {
     danhSachMuc,
     tongSoLuong,
     tongTienTamTinh,
+    thongTinVoucher,
+    tienGiamVoucher,
+    tongTienSauGiam,
     themBienThe,
     capNhatSoLuong,
     xoaBienThe,
     lamTrongGio,
+    datThongTinVoucher,
+    goBoVoucher,
   }
 })

@@ -26,3 +26,10 @@ nutridalat:
   quote:
     secret: NutriDaLatLocalQuoteSigningSecretKeyAtLeast256Bits2026!
     ttl-minutes: 15
+
+vnpay:
+  tmn-code: NUTRIDALAT
+  hash-secret: NUTRIDALATHASHSECRET2026TESTKEY
+  pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  return-url: http://localhost:8080/api/v1/cong-khai/thanh-toan/vnpay/return
+  frontend-redirect-url: http://localhost:5173/ket-qua-dat-hang

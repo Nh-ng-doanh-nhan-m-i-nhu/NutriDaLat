@@ -34,6 +34,7 @@ public class DonHangService {
     private final NhanXetSanPhamRepository nhanXetRepository;
     private final AnhNhanXetRepository anhNhanXetRepository;
     private final VanChuyenService vanChuyenService;
+    private final KhuyenMaiService khuyenMaiService;
     private final ObjectMapper objectMapper;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -52,6 +53,7 @@ public class DonHangService {
             NhanXetSanPhamRepository nhanXetRepository,
             AnhNhanXetRepository anhNhanXetRepository,
             VanChuyenService vanChuyenService,
+            KhuyenMaiService khuyenMaiService,
             ObjectMapper objectMapper
     ) {
         this.donHangRepository = donHangRepository;
@@ -67,6 +69,7 @@ public class DonHangService {
         this.nhanXetRepository = nhanXetRepository;
         this.anhNhanXetRepository = anhNhanXetRepository;
         this.vanChuyenService = vanChuyenService;
+        this.khuyenMaiService = khuyenMaiService;
         this.objectMapper = objectMapper;
     }
 
@@ -136,9 +139,20 @@ public class DonHangService {
             ));
         }
 
-        // 5. Kiểm tra xung đột giá cước / tổng tiền COD (DB-D14, AUTH-014)
+        // 5. Tính toán mã khuyến mãi (nếu có) và cước vận chuyển
         BigDecimal phiVanChuyen = quote.phiVanChuyen();
-        BigDecimal tongCodThucTe = tienHang.add(phiVanChuyen);
+        BigDecimal tienGiamGia = BigDecimal.ZERO;
+        String maKhuyenMaiApDung = null;
+
+        if (request.maKhuyenMai() != null && !request.maKhuyenMai().isBlank()) {
+            var kmResult = khuyenMaiService.kiemTraVaTinhGiamGia(request.maKhuyenMai(), tienHang);
+            if (kmResult.hopLe()) {
+                tienGiamGia = kmResult.tienGiamThucTe();
+                maKhuyenMaiApDung = kmResult.maKhuyenMai();
+            }
+        }
+
+        BigDecimal tongCodThucTe = tienHang.subtract(tienGiamGia).add(phiVanChuyen);
 
         if (tongCodThucTe.compareTo(request.tongCodXacNhan()) > 0) {
             // Tổng COD thực tế tăng so với mức khách đã xác nhận trên UI -> Từ chối HTTP 409 Conflict
@@ -174,9 +188,14 @@ public class DonHangService {
         donHang.setPhuongThucTinhPhi(quote.phuongThucTinhPhi());
         donHang.setKhuVucVanChuyenSnapshot(px.getKhuVucVanChuyen() != null ? px.getKhuVucVanChuyen().getMaVung() : "MAC_DINH");
         donHang.setTienHang(tienHang);
+        donHang.setMaKhuyenMai(maKhuyenMaiApDung);
+        donHang.setTienGiamGia(tienGiamGia);
         donHang.setPhiVanChuyen(phiVanChuyen);
         donHang.setTongCod(tongCodThucTe);
-        donHang.setPhuongThucThanhToan("COD");
+        String ptThanhToan = (request.phuongThucThanhToan() != null && !request.phuongThucThanhToan().isBlank())
+                ? request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT) : "COD";
+        donHang.setPhuongThucThanhToan(ptThanhToan);
+        donHang.setTrangThaiThanhToan("CHUA_THANH_TOAN");
         donHang.setSoNgayGiaoMin(quote.soNgayMin());
         donHang.setSoNgayGiaoMax(quote.soNgayMax());
 
@@ -558,6 +577,47 @@ public class DonHangService {
         DonHangEntity d = donHangRepository.findById(grant.getDonHangId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
 
+        return chuyenThanhTraCuuBillResponse(d);
+    }
+
+    /**
+     * Tra cứu tiến trình đơn hàng công khai theo Mã Đơn Hàng (Port từ Fitfood)
+     */
+    public TraCuuBillResponse traCuuTheoMaDonHang(String maDonHang) {
+        if (maDonHang == null || maDonHang.isBlank()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
+        }
+        DonHangEntity d = donHangRepository.findByMaDonHang(maDonHang.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng mang mã [" + maDonHang + "]"));
+        return chuyenThanhTraCuuBillResponse(d);
+    }
+
+    /**
+     * Khách hàng tự hủy đơn hàng trực tuyến khi còn ở Chờ xác nhận (Port từ Fitfood)
+     */
+    @Transactional
+    public void khachHangHuyDon(String maDonHang, String soDienThoai, String lyDo) {
+        if (maDonHang == null || maDonHang.isBlank()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
+        }
+        DonHangEntity d = donHangRepository.findByMaDonHang(maDonHang.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng mang mã [" + maDonHang + "]"));
+
+        if ("DA_HUY".equalsIgnoreCase(d.getTrangThai())) {
+            throw new IllegalStateException("Đơn hàng này đã được hủy trước đó.");
+        }
+        if (!"CHO_XAC_NHAN".equalsIgnoreCase(d.getTrangThai())) {
+            throw new IllegalStateException("Không thể tự hủy đơn: Đơn hàng đang ở trạng thái [" + d.getTrangThai() + "]. Vui lòng liên hệ Chat hỗ trợ để được trợ giúp.");
+        }
+        if ("DA_THANH_TOAN".equalsIgnoreCase(d.getTrangThaiThanhToan())) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán trực tuyến qua VNPay. Vui lòng liên hệ Chat hỗ trợ để được hoàn tiền.");
+        }
+
+        String lyDoHuy = (lyDo != null && !lyDo.isBlank()) ? lyDo.trim() : "Khách hàng yêu cầu hủy đơn trên website";
+        huyDonHang(d.getId(), lyDoHuy, null, "KHACH_HANG");
+    }
+
+    private TraCuuBillResponse chuyenThanhTraCuuBillResponse(DonHangEntity d) {
         List<ChiTietDonHangEntity> chiTiets = chiTietDonHangRepository.findByDonHangId(d.getId());
 
         // Kiểm tra điều kiện mở quyền nhận xét (BR-008, 24h sau giao thành công)
@@ -588,8 +648,13 @@ public class DonHangService {
 
         return new TraCuuBillResponse(
                 d.getMaDonHang(), d.getHoTenNguoiNhan(), sdtMasked, diaChiDayDu,
-                d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(), d.getPhiVanChuyen(),
-                d.getTongCod(), d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
+                d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(),
+                d.getMaKhuyenMai(), d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO,
+                d.getPhiVanChuyen(),
+                d.getTongCod(),
+                d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
+                d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                 d.getDeliveredAt(), dtos
         );
     }
@@ -664,8 +729,13 @@ public class DonHangService {
                 .map(d -> new DonHangQuanTriDto(
                         d.getId(), d.getMaDonHang(), d.getHoTenNguoiNhan(), d.getSoDienThoai(),
                         d.getDiaChiChiTiet(), d.getTenPhuongXaSnapshot(), d.getTenTinhSnapshot(),
-                        d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(), d.getPhiVanChuyen(),
-                        d.getTongCod(), d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
+                        d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(),
+                        d.getMaKhuyenMai(), d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO,
+                        d.getPhiVanChuyen(),
+                        d.getTongCod(),
+                        d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
+                        d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                        d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                         d.getConfirmedAt(), d.getHandedToCarrierAt(), d.getDeliveredAt(), d.getCancelledAt(),
                         Collections.emptyList(), Collections.emptyList()
                 ));
@@ -698,8 +768,13 @@ public class DonHangService {
         return new DonHangQuanTriDto(
                 d.getId(), d.getMaDonHang(), d.getHoTenNguoiNhan(), d.getSoDienThoai(),
                 d.getDiaChiChiTiet(), d.getTenPhuongXaSnapshot(), d.getTenTinhSnapshot(),
-                d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(), d.getPhiVanChuyen(),
-                d.getTongCod(), d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
+                d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(),
+                d.getMaKhuyenMai(), d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO,
+                d.getPhiVanChuyen(),
+                d.getTongCod(),
+                d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
+                d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                 d.getConfirmedAt(), d.getHandedToCarrierAt(), d.getDeliveredAt(), d.getCancelledAt(),
                 dongHangs, lsDtos
         );

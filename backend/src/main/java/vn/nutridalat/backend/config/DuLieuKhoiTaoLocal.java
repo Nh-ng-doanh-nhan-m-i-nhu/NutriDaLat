@@ -36,6 +36,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
     private final ChiTietDonHangRepository chiTietDonHangRepository;
     private final QuyenTruyCapDonHangRepository quyenTruyCapRepository;
     private final LichSuDonHangRepository lichSuDonHangRepository;
+    private final KhuyenMaiRepository khuyenMaiRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DuLieuKhoiTaoLocal(
@@ -54,6 +55,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
             ChiTietDonHangRepository chiTietDonHangRepository,
             QuyenTruyCapDonHangRepository quyenTruyCapRepository,
             LichSuDonHangRepository lichSuDonHangRepository,
+            KhuyenMaiRepository khuyenMaiRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.vaiTroRepository = vaiTroRepository;
@@ -71,6 +73,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         this.chiTietDonHangRepository = chiTietDonHangRepository;
         this.quyenTruyCapRepository = quyenTruyCapRepository;
         this.lichSuDonHangRepository = lichSuDonHangRepository;
+        this.khuyenMaiRepository = khuyenMaiRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -246,7 +249,47 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
             quyenTruyCapRepository.save(g);
         }
 
+        // 7. Khởi tạo Vouchers khuyến mãi (Port từ Fitfood)
+        taoVoucher("NUTRIDALAT10", "Giảm 10% Đặc Sản Đà Lạt", "Giảm 10% tối đa 100.000₫ cho đơn từ 200.000₫",
+                BigDecimal.valueOf(10), null, BigDecimal.valueOf(200000), BigDecimal.valueOf(100000));
+        taoVoucher("FREESHIP", "Miễn Phí Giao Hàng 30K", "Giảm 30.000₫ phí ship cho đơn từ 150.000₫",
+                null, BigDecimal.valueOf(30000), BigDecimal.valueOf(150000), null);
+        taoVoucher("CHAOXUAN", "Khai Xuân Như Ý - Giảm 50K", "Giảm 50.000₫ trực tiếp cho đơn từ 500.000₫",
+                null, BigDecimal.valueOf(50000), BigDecimal.valueOf(500000), null);
+
+        // 8. Thêm các đơn hàng mẫu đa dạng ngày tháng để hiển thị biểu đồ thống kê
+        DonHangEntity d1 = taoDonHangMau(pxDalatP10, ttLamDong, sp1, bpKm.getId(), "NDL-DEMO-001", "GIAO_THANH_CONG", "Nguyễn Văn Tuấn", "0912345678",
+                "12 Lê Đại Hành, Đà Lạt", "Giao sáng", BigDecimal.valueOf(380000), BigDecimal.valueOf(15000), BigDecimal.valueOf(395000));
+        d1.setCreatedAt(OffsetDateTime.now().minusDays(5));
+        d1.setPhuongThucThanhToan("VNPAY");
+        d1.setTrangThaiThanhToan("DA_THANH_TOAN");
+        donHangRepository.save(d1);
+
+        DonHangEntity d2 = taoDonHangMau(pxDalatP10, ttLamDong, sp2, bpKm.getId(), "NDL-DEMO-002", "GIAO_THANH_CONG", "Trần Thị Mai", "0987654321",
+                "88 Phan Đình Phùng, Đà Lạt", "", BigDecimal.valueOf(520000), BigDecimal.valueOf(15000), BigDecimal.valueOf(535000));
+        d2.setCreatedAt(OffsetDateTime.now().minusDays(3));
+        d2.setPhuongThucThanhToan("COD");
+        d2.setTrangThaiThanhToan("DA_THANH_TOAN");
+        donHangRepository.save(d2);
+
+        DonHangEntity d3 = taoDonHangMau(pxHcmQ1, ttHcm, sp4, bpKm.getId(), "NDL-DEMO-003", "DANG_GIAO", "Phạm Quốc Bảo", "0933221100",
+                "102 Pasteur, Quận 1", "Hàng dễ vỡ", BigDecimal.valueOf(450000), BigDecimal.valueOf(30000), BigDecimal.valueOf(480000));
+        d3.setCreatedAt(OffsetDateTime.now().minusDays(1));
+        d3.setPhuongThucThanhToan("VNPAY");
+        d3.setTrangThaiThanhToan("DA_THANH_TOAN");
+        donHangRepository.save(d3);
+
         log.info("Khoi tao du lieu demo hoan tat! San sang chay thu nghiem he thong.");
+    }
+
+    private void taoVoucher(String ma, String ten, String moTa, BigDecimal phanTram, BigDecimal soTien, BigDecimal donMin, BigDecimal maxGiam) {
+        if (khuyenMaiRepository.findByMaKhuyenMaiIgnoreCase(ma).isEmpty()) {
+            KhuyenMaiEntity km = new KhuyenMaiEntity(
+                    ma, ten, moTa, phanTram, soTien, donMin, maxGiam,
+                    OffsetDateTime.now().minusDays(30), OffsetDateTime.now().plusMonths(6), true
+            );
+            khuyenMaiRepository.save(km);
+        }
     }
 
     private QuyenEntity taoQuyen(String ma, String ten) {

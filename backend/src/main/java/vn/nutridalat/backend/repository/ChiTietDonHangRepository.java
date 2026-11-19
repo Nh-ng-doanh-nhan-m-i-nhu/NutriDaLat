@@ -10,5 +10,6 @@ import java.util.Optional;
 @Repository
 public interface ChiTietDonHangRepository extends JpaRepository<ChiTietDonHangEntity, Long> {
     List<ChiTietDonHangEntity> findByDonHangId(Long donHangId);
+    List<ChiTietDonHangEntity> findByDonHangIdIn(List<Long> donHangIds);
     Optional<ChiTietDonHangEntity> findByIdAndDonHangId(Long id, Long donHangId);
 }

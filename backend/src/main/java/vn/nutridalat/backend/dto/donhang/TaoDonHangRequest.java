@@ -34,9 +34,29 @@ public record TaoDonHangRequest(
     @NotNull(message = "Tổng tiền COD khách hàng đã xác nhận không được để trống")
     BigDecimal tongCodXacNhan,
 
+    String maKhuyenMai,
+
+    String phuongThucThanhToan,
+
     @NotEmpty(message = "Giỏ hàng phải có ít nhất một sản phẩm")
     List<DongHangDatDto> danhSachDongHang
 ) {
+    public TaoDonHangRequest(
+        String khoaIdempotency,
+        String hoTenNguoiNhan,
+        String soDienThoai,
+        Long tinhThanhId,
+        Long phuongXaId,
+        String diaChiChiTiet,
+        String ghiChuGiaoHang,
+        String quoteToken,
+        BigDecimal tongCodXacNhan,
+        List<DongHangDatDto> danhSachDongHang
+    ) {
+        this(khoaIdempotency, hoTenNguoiNhan, soDienThoai, tinhThanhId, phuongXaId,
+             diaChiChiTiet, ghiChuGiaoHang, quoteToken, tongCodXacNhan, null, "COD", danhSachDongHang);
+    }
+
     public record DongHangDatDto(
         @NotNull(message = "Mã biến thể không được để trống")
         Long bienTheId,

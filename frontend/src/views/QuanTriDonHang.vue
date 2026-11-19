@@ -16,9 +16,16 @@ import {
   Clock,
   ShieldCheck,
   User,
+  TrendingUp,
+  Tag,
+  MessageSquare,
+  Printer,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
+import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
+import QuanLyVoucherTab from '@/components/admin/QuanLyVoucherTab.vue'
+import HoTroChatAdminTab from '@/components/admin/HoTroChatAdminTab.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -27,6 +34,12 @@ const xacThucStore = useXacThucStore()
 const laKenhAdmin = computed(() => {
   return route.path.startsWith('/admin') || xacThucStore.laAdmin
 })
+
+const tabHienTai = ref('don-hang')
+
+function inHoaDon() {
+  window.print()
+}
 
 const danhSachDonHang = ref([])
 const tongSoDon = ref(0)
@@ -292,6 +305,56 @@ onMounted(async () => {
         <div>{{ thongBaoLoi }}</div>
       </div>
 
+      <!-- Navigation Tabs: Đơn hàng / Báo cáo Thống kê / Voucher / CSKH Live Chat -->
+      <div class="mb-4 d-print-none">
+        <ul class="nav nav-pills p-1 bg-white rounded-3 shadow-sm d-inline-flex flex-wrap gap-1">
+          <li class="nav-item">
+            <button
+              class="nav-link d-inline-flex align-items-center gap-2 py-2 px-3 fw-bold rounded-2 border-0"
+              :class="tabHienTai === 'don-hang' ? 'bg-success text-white' : 'text-dark bg-transparent'"
+              @click="tabHienTai = 'don-hang'"
+            >
+              <Package :size="17" />
+              <span>Quản lý Đơn hàng</span>
+              <span class="badge bg-light text-dark ms-1" v-if="tongSoDon">{{ tongSoDon }}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button
+              class="nav-link d-inline-flex align-items-center gap-2 py-2 px-3 fw-bold rounded-2 border-0"
+              :class="tabHienTai === 'thong-ke' ? 'bg-success text-white' : 'text-dark bg-transparent'"
+              @click="tabHienTai = 'thong-ke'"
+            >
+              <TrendingUp :size="17" />
+              <span>Báo cáo & Thống kê</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button
+              class="nav-link d-inline-flex align-items-center gap-2 py-2 px-3 fw-bold rounded-2 border-0"
+              :class="tabHienTai === 'voucher' ? 'bg-success text-white' : 'text-dark bg-transparent'"
+              @click="tabHienTai = 'voucher'"
+            >
+              <Tag :size="17" />
+              <span>Quản lý Voucher</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button
+              class="nav-link d-inline-flex align-items-center gap-2 py-2 px-3 fw-bold rounded-2 border-0"
+              :class="tabHienTai === 'chat' ? 'bg-success text-white' : 'text-dark bg-transparent'"
+              @click="tabHienTai = 'chat'"
+            >
+              <MessageSquare :size="17" />
+              <span>Hỗ trợ CSKH Trực tuyến</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Tab 1: Quản lý đơn hàng -->
+      <div v-if="tabHienTai === 'don-hang'">
+
       <!-- Thanh công cụ tìm kiếm và lọc trạng thái -->
       <div class="card border-0 shadow-sm card-bo-goc p-3 mb-4">
         <div class="row g-3 align-items-center">
@@ -461,6 +524,22 @@ onMounted(async () => {
           </table>
         </div>
       </div>
+      </div>
+
+      <!-- Tab 2: Báo cáo & Thống kê -->
+      <div v-else-if="tabHienTai === 'thong-ke'">
+        <BaoCaoThongKeTab />
+      </div>
+
+      <!-- Tab 3: Quản lý Voucher -->
+      <div v-else-if="tabHienTai === 'voucher'">
+        <QuanLyVoucherTab />
+      </div>
+
+      <!-- Tab 4: Hỗ trợ CSKH Trực tuyến -->
+      <div v-else-if="tabHienTai === 'chat'">
+        <HoTroChatAdminTab />
+      </div>
 
       <!-- Modal Chi Tiết Đơn Hàng -->
       <div
@@ -471,11 +550,21 @@ onMounted(async () => {
       >
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
           <div class="modal-content card-bo-goc p-4">
-            <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
+            <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3 d-print-none">
               <h2 class="h5 fw-bold text-success mb-0">
                 Chi tiết đơn hàng: {{ donHangChiTiet?.maDonHang }}
               </h2>
-              <button type="button" class="btn-close" @click="moModalChiTiet = false"></button>
+              <div class="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                  @click="inHoaDon()"
+                >
+                  <Printer :size="15" />
+                  <span>In Hóa Đơn</span>
+                </button>
+                <button type="button" class="btn-close" @click="moModalChiTiet = false"></button>
+              </div>
             </div>
 
             <div v-if="dangTaiChiTiet" class="text-center py-4">
@@ -518,6 +607,30 @@ onMounted(async () => {
                   </tr>
                 </tbody>
               </table>
+
+              <!-- Tóm tắt chi phí & Phương thức thanh toán -->
+              <div class="p-3 bg-light card-bo-goc mb-3 small">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Tổng tiền hàng:</span>
+                  <span class="fw-bold">{{ dinhDangTienVnd(donHangChiTiet.tongTienHang) }}</span>
+                </div>
+                <div v-if="donHangChiTiet.tienGiamGia && donHangChiTiet.tienGiamGia > 0" class="d-flex justify-content-between mb-1 text-danger">
+                  <span>Mã giảm giá ({{ donHangChiTiet.maKhuyenMai || 'Ưu đãi' }}):</span>
+                  <span class="fw-bold">-{{ dinhDangTienVnd(donHangChiTiet.tienGiamGia) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Phí vận chuyển:</span>
+                  <span class="fw-bold">{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</span>
+                </div>
+                <div class="d-flex justify-content-between pt-2 border-top fs-6">
+                  <span class="fw-bold text-dark">Tổng thu COD / Thanh toán:</span>
+                  <span class="fw-bold text-success">{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</span>
+                </div>
+                <div class="mt-2 pt-2 border-top d-flex justify-content-between text-muted" style="font-size: 0.75rem;">
+                  <span>Phương thức: <strong>{{ donHangChiTiet.phuongThucThanhToan || 'COD' }}</strong></span>
+                  <span>Thanh toán: <strong class="badge bg-secondary-subtle text-dark">{{ donHangChiTiet.trangThaiThanhToan || 'CHUA_THANH_TOAN' }}</strong></span>
+                </div>
+              </div>
 
               <!-- Sổ cái lịch sử trạng thái -->
               <h3 class="h6 fw-bold mb-2">Nhật ký lịch sử thao tác:</h3>
@@ -645,6 +758,93 @@ onMounted(async () => {
           </div>
         </div>
       </div>
+
+      <!-- Vùng In Hóa Đơn / Phiếu Giao Hàng (Chỉ hiển thị khi in) -->
+      <div v-if="donHangChiTiet" id="vung-in-hoa-don-admin" class="d-none d-print-block p-4">
+        <div class="border-bottom pb-3 mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h2>
+            <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
+            <div class="small text-muted">Hotline: 1900 6868 | Website: nutridalat.vn</div>
+          </div>
+          <div class="text-end">
+            <h3 class="h5 fw-bold mb-1">PHIẾU XUẤT KHO & GIAO HÀNG</h3>
+            <div class="small text-muted">Mã đơn: <strong>{{ donHangChiTiet.maDonHang }}</strong></div>
+            <div class="small text-muted">Ngày: {{ new Date(donHangChiTiet.createdAt).toLocaleDateString('vi-VN') }}</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3 small">
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <strong>Khách nhận hàng:</strong> {{ donHangChiTiet.hoTenNguoiNhan }}<br />
+              <strong>SĐT:</strong> {{ donHangChiTiet.soDienThoai }}<br />
+              <strong>Địa chỉ:</strong> {{ donHangChiTiet.diaChiChiTiet }}, {{ donHangChiTiet.tenPhuongXa }}, {{ donHangChiTiet.tenTinhThanh }}
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <strong>Trạng thái:</strong> {{ donHangChiTiet.trangThai }}<br />
+              <strong>Hình thức thanh toán:</strong> {{ donHangChiTiet.phuongThucThanhToan || 'COD' }}<br />
+              <strong>Ghi chú:</strong> {{ donHangChiTiet.ghiChuGiaoHang || 'Không' }}
+            </div>
+          </div>
+        </div>
+
+        <table class="table table-bordered small align-middle mb-3">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 40px;">STT</th>
+              <th>Tên sản phẩm & Quy cách</th>
+              <th class="text-center" style="width: 70px;">SL</th>
+              <th class="text-end" style="width: 110px;">Đơn giá</th>
+              <th class="text-end" style="width: 120px;">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(item, idx) in donHangChiTiet.danhSachDongHang" :key="item.id">
+              <td class="text-center">{{ idx + 1 }}</td>
+              <td>{{ item.tenSanPham }} ({{ item.tenBienThe }})</td>
+              <td class="text-center fw-bold">{{ item.soLuong }}</td>
+              <td class="text-end">{{ dinhDangTienVnd(item.donGia) }}</td>
+              <td class="text-end fw-bold">{{ dinhDangTienVnd(item.thanhTien) }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" class="text-end">Tổng tiền hàng:</td>
+              <td class="text-end">{{ dinhDangTienVnd(donHangChiTiet.tongTienHang) }}</td>
+            </tr>
+            <tr v-if="donHangChiTiet.tienGiamGia && donHangChiTiet.tienGiamGia > 0">
+              <td colspan="4" class="text-end text-danger">Giảm giá voucher ({{ donHangChiTiet.maKhuyenMai }}):</td>
+              <td class="text-end text-danger">-{{ dinhDangTienVnd(donHangChiTiet.tienGiamGia) }}</td>
+            </tr>
+            <tr>
+              <td colspan="4" class="text-end">Phí giao hàng:</td>
+              <td class="text-end">{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</td>
+            </tr>
+            <tr class="fw-bold fs-6">
+              <td colspan="4" class="text-end text-success">TỔNG THU (COD):</td>
+              <td class="text-end text-success">{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="row text-center mt-4 pt-3 small">
+          <div class="col-4">
+            <p class="fw-bold mb-4">Người lập phiếu</p>
+            <p class="text-muted">(Ký, ghi rõ họ tên)</p>
+          </div>
+          <div class="col-4">
+            <p class="fw-bold mb-4">Nhân viên giao hàng</p>
+            <p class="text-muted">(Ký, ghi rõ họ tên)</p>
+          </div>
+          <div class="col-4">
+            <p class="fw-bold mb-4">Người nhận hàng</p>
+            <p class="text-muted">(Xác nhận đã nhận đủ)</p>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 </template>
@@ -673,5 +873,29 @@ onMounted(async () => {
 
 .max-h-160 {
   max-height: 160px;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #vung-in-hoa-don-admin,
+  #vung-in-hoa-don-admin * {
+    visibility: visible;
+  }
+  #vung-in-hoa-don-admin {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 24px;
+    background: #fff;
+  }
+  .modal-backdrop,
+  .modal {
+    display: none !important;
+  }
 }
 </style>

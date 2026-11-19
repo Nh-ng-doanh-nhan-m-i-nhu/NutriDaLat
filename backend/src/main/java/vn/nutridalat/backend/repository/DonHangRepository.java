@@ -40,4 +40,9 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
             @Param("tuKhoa") String tuKhoa,
             Pageable pageable
     );
+
+    java.util.List<DonHangEntity> findByCreatedAtBetweenOrderByCreatedAtAsc(
+            java.time.OffsetDateTime batDau,
+            java.time.OffsetDateTime ketThuc
+    );
 }

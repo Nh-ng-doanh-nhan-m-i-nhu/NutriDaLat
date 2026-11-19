@@ -94,10 +94,29 @@ public class DonHangCongKhaiController {
      */
     @GetMapping("/don-hang/tra-cuu")
     public ResponseEntity<PhanHoiApi<TraCuuBillResponse>> traCuuBill(
-            @RequestParam(name = "token") String token
+            @RequestParam(name = "token", required = false) String token,
+            @RequestParam(name = "maDonHang", required = false) String maDonHang
     ) {
-        TraCuuBillResponse response = donHangService.traCuuBillCongKhai(token);
+        TraCuuBillResponse response;
+        if (token != null && !token.isBlank()) {
+            response = donHangService.traCuuBillCongKhai(token);
+        } else if (maDonHang != null && !maDonHang.isBlank()) {
+            response = donHangService.traCuuTheoMaDonHang(maDonHang);
+        } else {
+            return ResponseEntity.badRequest().body(PhanHoiApi.thatBai("BAD_REQUEST", "Vui lòng cung cấp token hoặc mã đơn hàng"));
+        }
         return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
+    }
+
+    public record KhachHuyDonRequest(String maDonHang, String soDienThoai, String lyDo) {}
+
+    /**
+     * Khách hàng tự hủy đơn hàng trực tuyến khi còn ở Chờ xác nhận (Port từ Fitfood)
+     */
+    @PostMapping("/don-hang/huy")
+    public ResponseEntity<PhanHoiApi<Void>> khachHuyDon(@RequestBody KhachHuyDonRequest req) {
+        donHangService.khachHangHuyDon(req.maDonHang(), req.soDienThoai(), req.lyDo());
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã hủy đơn hàng thành công!"));
     }
 
     /**

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
   CheckCircle2,
@@ -15,6 +15,10 @@ import {
   Star,
   Search,
   ExternalLink,
+  Printer,
+  XCircle,
+  CreditCard,
+  ShieldCheck,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
@@ -24,6 +28,7 @@ const router = useRouter()
 const tokenTraCuu = ref(route.query.token || '')
 const maDonHangQuery = ref(route.query.maDonHang || '')
 const laDatThanhCong = ref(route.query.datThanhCong === 'true')
+const vnpayStatus = ref(route.query.vnpay || '')
 
 const donHang = ref(null)
 const dangTai = ref(false)
@@ -39,17 +44,31 @@ const dangGuiNhanXet = ref(false)
 const loiNhanXet = ref('')
 const nhanXetThanhCong = ref(false)
 
-async function traCuuDonHang(token) {
-  if (!token) return
+// Trạng thái modal hủy đơn hàng (Port từ Fitfood)
+const moModalHuy = ref(false)
+const lyDoHuy = ref('Đặt nhầm thông tin địa chỉ / sản phẩm')
+const dangHuyDon = ref(false)
+const thongBaoHuyLoi = ref('')
+
+async function traCuuDonHang() {
   dangTai.value = true
   thongBaoLoi.value = ''
   try {
-    const res = await goiApi(`/cong-khai/don-hang/tra-cuu?token=${encodeURIComponent(token)}`)
+    let queryParam = ''
+    if (tokenTraCuu.value) {
+      queryParam = `token=${encodeURIComponent(tokenTraCuu.value)}`
+    } else if (maDonHangQuery.value) {
+      queryParam = `maDonHang=${encodeURIComponent(maDonHangQuery.value)}`
+    } else {
+      dangTai.value = false
+      return
+    }
+    const res = await goiApi(`/cong-khai/don-hang/tra-cuu?${queryParam}`)
     if (res?.duLieu) {
       donHang.value = res.duLieu
     }
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng hoặc liên kết đã hết hiệu lực.'
+    thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng.'
   } finally {
     dangTai.value = false
   }
@@ -62,6 +81,10 @@ function saoChepLienKet() {
   setTimeout(() => {
     daSaoChep.value = false
   }, 2500)
+}
+
+function inHoaDon() {
+  window.print()
 }
 
 function moFormNhanXet(dongHang) {
@@ -99,8 +122,7 @@ async function guiNhanXet() {
     nhanXetThanhCong.value = true
     setTimeout(() => {
       moModalNhanXet.value = false
-      // Tải lại bill để cập nhật token đã tiêu thụ
-      traCuuDonHang(tokenTraCuu.value)
+      traCuuDonHang()
     }, 2000)
   } catch (err) {
     loiNhanXet.value = err.message || 'Không thể gửi nhận xét. Vui lòng kiểm tra lại số điện thoại.'
@@ -108,6 +130,45 @@ async function guiNhanXet() {
     dangGuiNhanXet.value = false
   }
 }
+
+async function xacNhanHuyDon() {
+  if (!donHang.value?.maDonHang) return
+  dangHuyDon.value = true
+  thongBaoHuyLoi.value = ''
+  try {
+    await goiApi('/cong-khai/don-hang/huy', {
+      method: 'POST',
+      body: JSON.stringify({
+        maDonHang: donHang.value.maDonHang,
+        soDienThoai: '',
+        lyDo: lyDoHuy.value,
+      }),
+    })
+    moModalHuy.value = false
+    await traCuuDonHang()
+  } catch (err) {
+    thongBaoHuyLoi.value = err.message || 'Không thể hủy đơn hàng.'
+  } finally {
+    dangHuyDon.value = false
+  }
+}
+
+const buocHienTai = computed(() => {
+  if (!donHang.value) return 1
+  switch (donHang.value.trangThai) {
+    case 'CHO_XAC_NHAN': return 1
+    case 'DANG_CHUAN_BI': return 2
+    case 'DANG_GIAO': return 3
+    case 'GIAO_THANH_CONG': return 4
+    case 'DA_HUY': return -1
+    default: return 2
+  }
+})
+
+const coTheHuy = computed(() => {
+  if (!donHang.value) return false
+  return donHang.value.trangThai === 'CHO_XAC_NHAN' && donHang.value.trangThaiThanhToan !== 'DA_THANH_TOAN'
+})
 
 function layMauTrangThai(trangThai) {
   switch (trangThai) {
@@ -138,50 +199,66 @@ function layTenTrangThai(trangThai) {
 }
 
 onMounted(() => {
-  if (tokenTraCuu.value) {
-    traCuuDonHang(tokenTraCuu.value)
+  if (tokenTraCuu.value || maDonHangQuery.value) {
+    traCuuDonHang()
   }
 })
 </script>
 
 <template>
   <main class="tra-cuu-bill py-5">
-    <div class="container" style="max-width: 850px;">
-      <!-- Banner chúc mừng nếu vừa đặt xong -->
+    <div class="container" style="max-width: 900px;">
+      <!-- Banner chúc mừng nếu vừa đặt xong hoặc thanh toán VNPay -->
       <div
-        v-if="laDatThanhCong"
+        v-if="laDatThanhCong || vnpayStatus === 'success'"
         class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
         role="alert"
       >
-        <CheckCircle2 :size="36" class="text-success flex-shrink-0" />
+        <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
         <div>
-          <h2 class="h5 fw-bold mb-1 text-success">Đặt hàng COD thành công!</h2>
+          <h2 class="h5 fw-bold mb-1 text-success">
+            {{ vnpayStatus === 'success' ? 'Thanh toán trực tuyến VNPay thành công!' : 'Đặt hàng thành công!' }}
+          </h2>
           <p class="mb-0 small text-muted">
-            Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Nhân viên bán hàng sẽ gọi điện thoại xác nhận đơn
-            và tiến hành xuất kho trong thời gian sớm nhất.
+            Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống
+            và sẽ sớm được đóng gói, chuyển phát từ kho Đà Lạt.
           </p>
         </div>
       </div>
 
-      <!-- Ô tìm kiếm token nếu chưa có trong URL -->
-      <div v-if="!tokenTraCuu" class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
-        <h2 class="h5 fw-bold mb-2 text-dark">Tra cứu phiếu giao hàng (Bill)</h2>
+      <div
+        v-else-if="vnpayStatus === 'failed'"
+        class="alert alert-warning d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
+        role="alert"
+      >
+        <AlertCircle :size="36" class="text-warning flex-shrink-0" />
+        <div>
+          <h2 class="h6 fw-bold mb-1 text-dark">Thanh toán qua cổng VNPay chưa hoàn tất</h2>
+          <p class="mb-0 small text-muted">
+            Giao dịch bị gián đoạn hoặc bị hủy. Đơn hàng vẫn được lưu lại để quý khách thanh toán COD khi nhận hàng hoặc thử lại.
+          </p>
+        </div>
+      </div>
+
+      <!-- Ô tìm kiếm mã đơn hoặc token nếu chưa có trong URL -->
+      <div v-if="!tokenTraCuu && !maDonHangQuery" class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
+        <h2 class="h5 fw-bold mb-2 text-dark">Tra cứu phiếu giao hàng & Tiến trình đơn</h2>
         <p class="text-muted small mb-3">
-          Nhập mã bảo mật Token được cung cấp khi bạn đặt hàng thành công để xem chi tiết đơn.
+          Nhập mã đơn hàng (VD: NDL-...) hoặc dán Token bảo mật để theo dõi tiến trình và in hóa đơn.
         </p>
         <div class="input-group">
           <input
-            v-model="tokenTraCuu"
+            v-model="maDonHangQuery"
             type="text"
             class="form-control"
-            placeholder="Dán mã Token tra cứu (32 bytes hex)..."
-            @keyup.enter="traCuuDonHang(tokenTraCuu)"
+            placeholder="Nhập mã đơn hàng (VD: NDL-261119-88123) hoặc Token..."
+            @keyup.enter="traCuuDonHang()"
           />
           <button
             class="btn nut-chinh px-4"
             type="button"
-            :disabled="!tokenTraCuu"
-            @click="traCuuDonHang(tokenTraCuu)"
+            :disabled="!maDonHangQuery"
+            @click="traCuuDonHang()"
           >
             Tra cứu
           </button>
@@ -200,31 +277,115 @@ onMounted(() => {
         <div>{{ thongBaoLoi }}</div>
       </div>
 
-      <!-- Giao diện Phiếu giao hàng (Bill Công Khai) -->
+      <!-- Giao diện Phiếu giao hàng & Tiến trình (Bill Công Khai) -->
       <div v-else-if="donHang" class="card border-0 shadow-sm card-bo-goc overflow-hidden">
-        <!-- Header của Bill -->
-        <div class="p-4 bg-light border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <!-- Tiến trình Timeline Stepper (Port từ Fitfood) -->
+        <div v-if="buocHienTai > 0" class="p-4 bg-light border-bottom">
+          <div class="small fw-bold text-muted mb-3 text-uppercase" style="letter-spacing: 0.5px;">
+            Tiến trình vận đơn đặc sản
+          </div>
+          <div class="stepper-wrapper d-flex justify-content-between position-relative">
+            <div class="stepper-line position-absolute top-50 start-0 w-100 translate-middle-y"></div>
+            
+            <div :class="['stepper-item text-center position-relative bg-light px-2', buocHienTai >= 1 ? 'active' : '']">
+              <div class="stepper-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
+                1
+              </div>
+              <div class="small fw-bold">Đặt hàng</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Chờ xác nhận</div>
+            </div>
+
+            <div :class="['stepper-item text-center position-relative bg-light px-2', buocHienTai >= 2 ? 'active' : '']">
+              <div class="stepper-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
+                2
+              </div>
+              <div class="small fw-bold">Đóng gói</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Kho Đà Lạt</div>
+            </div>
+
+            <div :class="['stepper-item text-center position-relative bg-light px-2', buocHienTai >= 3 ? 'active' : '']">
+              <div class="stepper-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
+                3
+              </div>
+              <div class="small fw-bold">Đang giao</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Bưu tá vận chuyển</div>
+            </div>
+
+            <div :class="['stepper-item text-center position-relative bg-light px-2', buocHienTai >= 4 ? 'active' : '']">
+              <div class="stepper-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
+                4
+              </div>
+              <div class="small fw-bold">Hoàn thành</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Đã nhận hàng</div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="alert alert-danger m-3 mb-0 d-flex align-items-center gap-2">
+          <XCircle :size="20" />
+          <span>Đơn hàng này hiện đã bị hủy.</span>
+        </div>
+
+        <!-- Header của Bill & Các nút thao tác -->
+        <div class="p-4 bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
           <div>
-            <span class="text-muted small d-block">Mã đơn hàng:</span>
+            <span class="text-muted small d-block">Mã hóa đơn / Vận đơn:</span>
             <span class="h4 fw-bold text-success mb-0">{{ donHang.maDonHang }}</span>
           </div>
-          <div class="d-flex align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge py-2 px-3 rounded-pill" :class="layMauTrangThai(donHang.trangThai)">
               {{ layTenTrangThai(donHang.trangThai) }}
             </span>
+
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
               @click="saoChepLienKet"
             >
-              <Check v-if="daSaoChep" :size="16" class="text-success" />
-              <Share2 v-else :size="16" />
+              <Check v-if="daSaoChep" :size="15" class="text-success" />
+              <Share2 v-else :size="15" />
               <span>{{ daSaoChep ? 'Đã sao chép' : 'Chia sẻ' }}</span>
+            </button>
+
+            <!-- Nút In Hóa Đơn (Port từ Fitfood) -->
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1"
+              @click="inHoaDon"
+            >
+              <Printer :size="15" />
+              <span>In hóa đơn</span>
+            </button>
+
+            <!-- Nút Khách Hủy Đơn Hàng (Port từ Fitfood) -->
+            <button
+              v-if="coTheHuy"
+              type="button"
+              class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+              @click="moModalHuy = true"
+            >
+              <XCircle :size="15" />
+              <span>Hủy đơn</span>
             </button>
           </div>
         </div>
 
-        <div class="p-4">
+        <div class="p-4" id="vung-in-hoa-don">
+          <!-- Logo & Tiêu đề in hóa đơn (Chỉ hiện khi in) -->
+          <div class="chi-hien-khi-in mb-4 border-bottom pb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h1 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h1>
+                <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
+                <div class="small text-muted">Hotline: 1900 6868 | Website: nutridalat.vn</div>
+              </div>
+              <div class="text-end">
+                <h2 class="h5 fw-bold mb-0">HÓA ĐƠN BÁN LẺ & PHIẾU ĐÓNG GÓI</h2>
+                <div class="small text-muted">Mã đơn: {{ donHang.maDonHang }}</div>
+              </div>
+            </div>
+          </div>
+
           <!-- Thông tin giao hàng & Bảo mật SĐT (D-02, SEC-013) -->
           <div class="row g-3 mb-4">
             <div class="col-12 col-md-6">
@@ -267,7 +428,7 @@ onMounted(() => {
                   <th class="text-center" style="width: 80px;">Số lượng</th>
                   <th class="text-end" style="width: 120px;">Đơn giá</th>
                   <th class="text-end" style="width: 130px;">Thành tiền</th>
-                  <th v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center" style="width: 130px;">Đánh giá</th>
+                  <th v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center khong-in" style="width: 130px;">Đánh giá</th>
                 </tr>
               </thead>
               <tbody>
@@ -281,7 +442,7 @@ onMounted(() => {
                   <td class="text-end">{{ dinhDangTienVnd(item.donGia) }}</td>
                   <td class="text-end fw-bold text-dark">{{ dinhDangTienVnd(item.thanhTien) }}</td>
                   <!-- Nút nhận xét 24h nếu có reviewToken (BR-008, D-03) -->
-                  <td v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center">
+                  <td v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center khong-in">
                     <button
                       v-if="item.reviewToken"
                       type="button"
@@ -301,26 +462,93 @@ onMounted(() => {
             </table>
           </div>
 
-          <!-- Tóm tắt thanh toán COD -->
+          <!-- Tóm tắt thanh toán, Voucher & Phương thức thanh toán -->
           <div class="bg-light p-3 card-bo-goc">
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Tiền hàng:</span>
               <span>{{ dinhDangTienVnd(donHang.tienHang) }}</span>
             </div>
+
+            <div v-if="donHang.maKhuyenMai && donHang.tienGiamGia > 0" class="d-flex justify-content-between mb-2 text-danger">
+              <span>Mã ưu đãi đã dùng ({{ donHang.maKhuyenMai }}):</span>
+              <strong>-{{ dinhDangTienVnd(donHang.tienGiamGia) }}</strong>
+            </div>
+
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Phí vận chuyển:</span>
               <span>{{ dinhDangTienVnd(donHang.phiVanChuyen) }}</span>
             </div>
+
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Hình thức thanh toán:</span>
+              <span class="fw-bold">
+                {{ donHang.phuongThucThanhToan === 'VNPAY' ? 'Thanh toán trực tuyến VNPay' : 'Thanh toán khi nhận hàng (COD)' }}
+                <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">Đã thanh toán</span>
+                <span v-else class="badge bg-secondary ms-1">Chưa thanh toán</span>
+              </span>
+            </div>
+
             <hr class="my-2" />
             <div class="d-flex justify-content-between align-items-baseline">
-              <span class="fw-bold h6 mb-0">Tổng tiền thu hộ (COD):</span>
+              <span class="fw-bold h6 mb-0">Tổng tiền cần thanh toán:</span>
               <span class="h4 fw-bold text-success mb-0">{{ dinhDangTienVnd(donHang.tongCod) }}</span>
             </div>
           </div>
         </div>
 
-        <div class="p-3 bg-white border-top text-center text-muted small">
-          Đơn hàng được bảo vệ bởi hệ thống Antigravity NutriDaLat. Cảm ơn quý khách!
+        <div class="p-3 bg-white border-top text-center text-muted small khong-in">
+          Đơn hàng được bảo mật và theo dõi bởi hệ thống NutriDaLat. Cảm ơn quý khách!
+        </div>
+      </div>
+
+      <!-- Modal Hủy Đơn Hàng (Port từ Fitfood) -->
+      <div
+        v-if="moModalHuy"
+        class="modal fade show d-block"
+        tabindex="-1"
+        style="background-color: rgba(0, 0, 0, 0.5);"
+      >
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content card-bo-goc p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h3 class="h5 fw-bold mb-0 text-danger">Hủy đơn hàng #{{ donHang?.maDonHang }}</h3>
+              <button type="button" class="btn-close" @click="moModalHuy = false"></button>
+            </div>
+
+            <p class="small text-muted mb-3">
+              Quý khách chỉ có thể tự hủy đơn khi đơn hàng đang ở trạng thái <strong>Chờ nhân viên xác nhận</strong> và chưa xuất kho.
+            </p>
+
+            <div v-if="thongBaoHuyLoi" class="alert alert-danger small py-2 mb-3">
+              {{ thongBaoHuyLoi }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Lý do hủy đơn: *</label>
+              <select v-model="lyDoHuy" class="form-select">
+                <option value="Đặt nhầm thông tin địa chỉ / số điện thoại">Đặt nhầm thông tin địa chỉ / số điện thoại</option>
+                <option value="Muốn thay đổi hoặc chọn thêm đặc sản khác">Muốn thay đổi hoặc chọn thêm đặc sản khác</option>
+                <option value="Thay đổi kế hoạch, không còn nhu cầu mua">Thay đổi kế hoạch, không còn nhu cầu mua</option>
+                <option value="Thời gian giao hàng không phù hợp">Thời gian giao hàng không phù hợp</option>
+                <option value="Lý do khác">Lý do khác</option>
+              </select>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+              <button type="button" class="btn btn-outline-secondary px-3" @click="moModalHuy = false">
+                Đóng
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger px-4 fw-bold"
+                :disabled="dangHuyDon"
+                @click="xacNhanHuyDon"
+              >
+                <span v-if="dangHuyDon" class="spinner-border spinner-border-sm me-1"></span>
+                Xác nhận hủy đơn
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -378,26 +606,22 @@ onMounted(() => {
                   v-model="noiDungNhanXet"
                   class="form-control"
                   rows="3"
-                  placeholder="Hương vị thơm ngon, đóng gói cẩn thận, trà rất đậm đà..."
+                  placeholder="Chia sẻ trải nghiệm về hương vị, độ tươi ngon, quy cách đóng gói..."
                 ></textarea>
               </div>
 
               <div class="d-flex justify-content-end gap-2">
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary"
-                  @click="moModalNhanXet = false"
-                >
+                <button type="button" class="btn btn-outline-secondary px-3" @click="moModalNhanXet = false">
                   Hủy
                 </button>
                 <button
                   type="button"
-                  class="btn nut-chinh px-4"
+                  class="btn nut-chinh px-4 fw-bold"
                   :disabled="dangGuiNhanXet"
                   @click="guiNhanXet"
                 >
                   <span v-if="dangGuiNhanXet" class="spinner-border spinner-border-sm me-1"></span>
-                  <span>Gửi nhận xét</span>
+                  Gửi nhận xét 24h
                 </button>
               </div>
             </div>
@@ -413,14 +637,76 @@ onMounted(() => {
   border-radius: var(--bo-goc-vua);
 }
 
+.tieu-de-trang {
+  color: var(--mau-xanh-thong);
+}
+
 .nut-chinh {
   background-color: var(--mau-xanh-thong);
   border-color: var(--mau-xanh-thong);
   color: var(--mau-kem-sang);
 }
 
-.nut-chinh:hover:not(:disabled) {
+.nut-chinh:hover {
   background-color: var(--mau-xanh-dam);
   color: var(--mau-kem-sang);
+}
+
+/* Stepper Timeline */
+.stepper-line {
+  height: 3px;
+  background-color: #dee2e6;
+  z-index: 1;
+}
+
+.stepper-item {
+  z-index: 2;
+  flex: 1;
+}
+
+.stepper-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #dee2e6;
+  color: #6c757d;
+  font-weight: bold;
+  font-size: 0.85rem;
+  transition: all 0.3s;
+}
+
+.stepper-item.active .stepper-circle {
+  background-color: var(--mau-xanh-thong);
+  color: white;
+}
+
+.stepper-item.active .small {
+  color: var(--mau-xanh-thong);
+}
+
+/* Ẩn các thành phần khi in */
+.chi-hien-khi-in {
+  display: none;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .khong-in,
+  header,
+  footer,
+  .btn,
+  .stepper-wrapper {
+    display: none !important;
+  }
+  .chi-hien-khi-in {
+    display: block !important;
+  }
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+  }
 }
 </style>
