@@ -10,9 +10,6 @@ import {
   Search,
   LogOut,
   User,
-  Sun,
-  Moon,
-  Sparkles,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
 import { useXacThucStore } from '@/stores/xacThuc'
@@ -25,6 +22,7 @@ const moMenuDiDong = ref(false)
 // Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
 const tienDoCuon = ref(0)
+const tuKhoaTimKiem = ref('')
 let boLangNgheTheme = null
 
 function capNhatTienDoCuon() {
@@ -52,16 +50,21 @@ function apDungTheme(laToi) {
 function khoiTaoAutoTheme() {
   if (typeof window === 'undefined') return
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-
-  // Cập nhật ngay theo cấu hình thiết bị
   apDungTheme(mediaQuery.matches)
 
-  // Lắng nghe thay đổi khi người dùng đổi cài đặt trên thiết bị
   boLangNgheTheme = (e) => apDungTheme(e.matches)
   if (mediaQuery.addEventListener) {
     mediaQuery.addEventListener('change', boLangNgheTheme)
   } else if (mediaQuery.addListener) {
     mediaQuery.addListener(boLangNgheTheme)
+  }
+}
+
+function xuLyTimKiem() {
+  const tuKhoa = tuKhoaTimKiem.value.trim()
+  if (tuKhoa) {
+    router.push({ path: '/san-pham', query: { tuKhoa } })
+    moMenuDiDong.value = false
   }
 }
 
@@ -82,11 +85,12 @@ onUnmounted(() => {
   }
 })
 
+// Menu điều hướng theo đúng yêu cầu: Về chúng tôi, Sản phẩm, Đại lý, Blog, Liên hệ
 const danhSachDieuHuong = [
-  { ten: 'Trang chủ', duongDan: '/' },
-  { ten: 'Sản phẩm đặc sản', duongDan: '/san-pham' },
-  { ten: 'Giới thiệu', duongDan: '/gioi-thieu' },
-  { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
+  { ten: 'Về chúng tôi', duongDan: '/gioi-thieu' },
+  { ten: 'Sản phẩm', duongDan: '/san-pham' },
+  { ten: 'Đại lý', duongDan: '/dai-ly' },
+  { ten: 'Blog', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
 ]
 
@@ -97,241 +101,370 @@ function dangXuat() {
 </script>
 
 <template>
-  <!-- Thanh tiến trình cuộn trang trên cùng -->
-  <div class="thanh-tien-do-trang" :style="{ width: tienDoCuon + '%' }"></div>
-
-  <!-- Thanh thông điệp đỉnh trang mang phong vị Đà Lạt -->
-  <aside class="thanh-thong-diep-dinh py-1 text-white small position-relative z-3">
-    <div class="container d-flex align-items-center justify-content-between">
-      <div class="d-none d-md-flex align-items-center gap-2">
-        <span class="cham-sang-da-quy"></span>
-        <span>Cao nguyên LangBiang 1.500m • Tinh hoa đặc sản đóng gói chính gốc</span>
-      </div>
-      <div class="mx-auto mx-md-0 d-flex align-items-center gap-3">
-        <span>Giao COD toàn quốc • Kiểm tra Bill minh bạch</span>
-        <RouterLink to="/tra-cuu-don-hang" class="lien-ket-vang fw-semibold">
-          Tra cứu đơn hàng
-        </RouterLink>
-      </div>
+  <!-- Thanh tiến trình cuộn trang với hình ảnh Emoji Shipper ôm thùng hàng chạy theo -->
+  <div class="thanh-cuon-chua-shipper">
+    <div class="thanh-tien-do-trang" :style="{ width: tienDoCuon + '%' }"></div>
+    <div
+      class="shipper-chay-theo"
+      :style="{ left: `calc(${tienDoCuon}% - 14px)` }"
+      title="NutriDaLat Giao Hàng Toàn Quốc 🛵📦"
+    >
+      <span class="emoji-shipper">🏃‍♂️📦</span>
     </div>
-  </aside>
+  </div>
 
   <header class="dau-trang border-bottom sticky-top">
-    <div class="container py-3">
+    <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none">
-          <span class="bieu-tuong-logo" aria-hidden="true">
-            <Leaf :size="20" />
+        <!-- Logo thương hiệu (chỉ để lại logo và tên NutriDaLat) -->
+        <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
+          <span class="bieu-tuong-logo d-flex align-items-center justify-content-center" aria-hidden="true">
+            <Leaf :size="22" />
           </span>
-          <span>
-            <strong class="d-block ten-thuong-hieu">NutriDaLat</strong>
-            <small class="d-none d-sm-block slogan-nho">
-              Tinh hoa Đà Lạt trong từng món quà
-            </small>
-          </span>
+          <strong class="ten-thuong-hieu fs-4">NutriDaLat</strong>
         </RouterLink>
 
+        <!-- Menu Điều Hướng Desktop -->
         <nav class="d-none d-lg-flex align-items-center gap-4" aria-label="Điều hướng chính">
           <RouterLink
             v-for="muc in danhSachDieuHuong"
             :key="muc.duongDan"
             :to="muc.duongDan"
-            class="lien-ket-menu text-decoration-none"
+            class="lien-ket-menu text-decoration-none fw-medium"
           >
             {{ muc.ten }}
           </RouterLink>
         </nav>
 
-        <div class="d-flex align-items-center gap-2">
+        <!-- Khối Tìm kiếm & Giỏ hàng & Điều khiển -->
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <!-- Thanh tìm kiếm (Tìm sản phẩm) trên Desktop -->
+          <form @submit.prevent="xuLyTimKiem" class="d-none d-md-flex align-items-center khung-tim-kiem">
+            <div class="input-group input-group-sm">
+              <input
+                v-model="tuKhoaTimKiem"
+                type="text"
+                class="form-control o-nhap-tim-kiem"
+                placeholder="Tìm sản phẩm..."
+                aria-label="Tìm sản phẩm"
+              />
+              <button class="btn nut-tim-kiem" type="submit" aria-label="Tìm kiếm">
+                <Search :size="16" />
+              </button>
+            </div>
+          </form>
+
           <!-- Giỏ hàng -->
           <RouterLink
             to="/gio-hang"
-            class="btn nut-phu d-inline-flex align-items-center gap-2 py-2 px-3 position-relative"
+            class="btn nut-gio-hang d-inline-flex align-items-center gap-2 py-2 px-3 position-relative"
             aria-label="Giỏ hàng"
           >
             <ShoppingBag :size="18" />
-            <span class="d-none d-sm-inline">Giỏ hàng</span>
+            <span class="d-none d-xl-inline">Giỏ hàng</span>
             <span class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
           </RouterLink>
 
-          <!-- VỚI KHÁCH HÀNG: TUYỆT ĐỐI KHÔNG HIỂN THỊ MỤC QUẢN TRỊ KHI CHƯA ĐĂNG NHẬP -->
-          <!-- CHỈ KHI ĐÃ ĐĂNG NHẬP: Mới hiển thị cổng điều hướng theo đúng vai trò -->
-          <div v-if="xacThucStore.daDangNhap" class="d-none d-md-flex align-items-center gap-2">
-            <!-- Nếu là Admin: chuyển sang /admin -->
+          <!-- Nút điều hướng nội bộ nếu người dùng đã đăng nhập (ẩn hoàn toàn với khách bình thường) -->
+          <div v-if="xacThucStore.daDangNhap" class="d-none d-lg-flex align-items-center gap-2">
             <RouterLink
               v-if="xacThucStore.laAdmin"
               to="/admin"
-              class="btn nut-chinh d-inline-flex align-items-center gap-2 py-2 px-3"
+              class="btn nut-quan-tri d-inline-flex align-items-center gap-1 py-1 px-2 small"
             >
-              <ShieldCheck :size="18" />
-              <span>Admin: {{ xacThucStore.nguoiDung?.hoTen || 'Quản trị' }}</span>
+              <ShieldCheck :size="16" />
+              <span>Admin</span>
             </RouterLink>
-
-            <!-- Nếu là Nhân viên: chuyển sang /nv -->
             <RouterLink
               v-else
               to="/nv"
-              class="btn nut-chinh d-inline-flex align-items-center gap-2 py-2 px-3"
+              class="btn nut-quan-tri d-inline-flex align-items-center gap-1 py-1 px-2 small"
             >
-              <User :size="18" />
-              <span>NV: {{ xacThucStore.nguoiDung?.hoTen || 'Nhân viên' }}</span>
+              <User :size="16" />
+              <span>Nhân viên</span>
             </RouterLink>
-
             <button
               type="button"
-              class="btn btn-outline-danger py-2 px-2"
+              class="btn btn-sm btn-outline-danger p-1"
               title="Đăng xuất"
               @click="dangXuat"
             >
-              <LogOut :size="18" />
+              <LogOut :size="16" />
             </button>
           </div>
 
+          <!-- Nút mở menu Mobile -->
           <button
             type="button"
-            class="btn nut-phu d-lg-none p-2"
+            class="btn nut-menu-mobile d-lg-none p-2"
             :aria-expanded="moMenuDiDong"
             aria-label="Mở menu điều hướng"
             @click="moMenuDiDong = !moMenuDiDong"
           >
-            <X v-if="moMenuDiDong" :size="20" />
-            <Menu v-else :size="20" />
+            <X v-if="moMenuDiDong" :size="22" />
+            <Menu v-else :size="22" />
           </button>
         </div>
       </div>
 
-      <!-- Menu di động -->
-      <nav
-        v-if="moMenuDiDong"
-        class="d-lg-none mt-3 pt-3 border-top d-flex flex-column gap-2"
-        aria-label="Điều hướng di động"
-      >
-        <RouterLink
-          v-for="muc in danhSachDieuHuong"
-          :key="muc.duongDan"
-          :to="muc.duongDan"
-          class="py-2 lien-ket-menu text-decoration-none"
-          @click="moMenuDiDong = false"
-        >
-          {{ muc.ten }}
-        </RouterLink>
+      <!-- Menu Mobile -->
+      <div v-if="moMenuDiDong" class="d-lg-none pt-3 pb-2 border-top mt-2">
+        <!-- Ô tìm kiếm trên Mobile -->
+        <form @submit.prevent="xuLyTimKiem" class="mb-3">
+          <div class="input-group">
+            <input
+              v-model="tuKhoaTimKiem"
+              type="text"
+              class="form-control"
+              placeholder="Tìm sản phẩm..."
+            />
+            <button class="btn btn-success" type="submit">
+              <Search :size="18" />
+            </button>
+          </div>
+        </form>
 
-        <!-- Nếu đã đăng nhập: Hiển thị cổng tương ứng trong menu mobile -->
-        <template v-if="xacThucStore.daDangNhap">
-          <hr class="my-1" />
+        <nav class="d-flex flex-column gap-2" aria-label="Menu di động">
           <RouterLink
-            :to="xacThucStore.laAdmin ? '/admin' : '/nv'"
-            class="py-2 lien-ket-menu text-decoration-none fw-bold text-success"
+            v-for="muc in danhSachDieuHuong"
+            :key="muc.duongDan"
+            :to="muc.duongDan"
+            class="lien-ket-menu-mobile py-2 px-3 rounded text-decoration-none"
             @click="moMenuDiDong = false"
           >
-            {{ xacThucStore.laAdmin ? 'Cổng Quản trị Admin' : 'Cổng Nghiệp vụ Nhân viên' }}
+            {{ muc.ten }}
           </RouterLink>
-          <a
-            href="#"
-            class="py-2 text-danger text-decoration-none"
-            @click.prevent="dangXuat(); moMenuDiDong = false"
-          >
-            Đăng xuất ({{ xacThucStore.nguoiDung?.hoTen }})
-          </a>
-        </template>
-      </nav>
+
+          <!-- Nút Admin cho Mobile nếu đã đăng nhập -->
+          <div v-if="xacThucStore.daDangNhap" class="pt-2 border-top d-flex align-items-center justify-content-between px-2">
+            <RouterLink
+              :to="xacThucStore.laAdmin ? '/admin' : '/nv'"
+              class="btn btn-sm btn-success"
+              @click="moMenuDiDong = false"
+            >
+              Quản trị: {{ xacThucStore.nguoiDung?.hoTen || 'Nội bộ' }}
+            </RouterLink>
+            <button class="btn btn-sm btn-outline-danger" @click="dangXuat">
+              Đăng xuất
+            </button>
+          </div>
+        </nav>
+      </div>
     </div>
   </header>
 </template>
 
 <style scoped>
-.thanh-thong-diep-dinh {
-  background: linear-gradient(90deg, #193b29 0%, #244f38 50%, #4b384c 100%);
-  font-size: 0.8rem;
-  letter-spacing: 0.3px;
+/* Thanh cuộn có Shipper chạy theo trên đỉnh trang */
+.thanh-cuon-chua-shipper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  z-index: 1050;
+  pointer-events: none;
 }
 
-.cham-sang-da-quy {
-  width: 7px;
-  height: 7px;
-  background-color: var(--mau-vang-da-quy);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--mau-vang-da-quy);
-  display: inline-block;
+.thanh-tien-do-trang {
+  height: 100%;
+  background: linear-gradient(90deg, #A97A48 0%, #E5A93C 50%, #244F38 100%);
+  transition: width 0.1s ease-out;
 }
 
-.lien-ket-vang {
-  color: var(--mau-vang-da-quy) !important;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.lien-ket-vang:hover {
-  color: #ffd782 !important;
-}
-
-.dau-trang {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.bieu-tuong-logo {
-  display: inline-flex;
+.shipper-chay-theo {
+  position: absolute;
+  top: -10px;
+  width: 28px;
+  height: 24px;
+  display: flex;
   align-items: center;
   justify-content: center;
+  transition: left 0.1s ease-out;
+}
+
+.emoji-shipper {
+  font-size: 1.15rem;
+  display: inline-block;
+  animation: chayNhay 0.5s infinite alternate ease-in-out;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+@keyframes chayNhay {
+  0% { transform: translateY(0) rotate(-3deg); }
+  100% { transform: translateY(-4px) rotate(4deg); }
+}
+
+/* Header */
+.dau-trang {
+  background-color: var(--mau-kem-sang);
+  backdrop-filter: blur(8px);
+  z-index: 1020;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Logo */
+.bieu-tuong-logo {
   width: 36px;
   height: 36px;
-  border-radius: var(--bo-goc-nho);
+  border-radius: 50%;
   background-color: var(--mau-xanh-thong);
   color: var(--mau-kem-sang);
+  box-shadow: 0 2px 6px rgba(36, 79, 56, 0.2);
 }
 
 .ten-thuong-hieu {
-  color: var(--mau-xanh-thong);
-  font-size: 1.25rem;
-  line-height: 1.2;
+  color: var(--mau-xanh-dam);
+  font-family: inherit;
+  letter-spacing: -0.5px;
 }
 
-.slogan-nho {
-  color: var(--mau-chu-phu);
-  font-size: 0.75rem;
-}
-
+/* Menu links */
 .lien-ket-menu {
   color: var(--mau-chu-chinh);
-  font-weight: 500;
+  padding: 0.5rem 0.25rem;
+  position: relative;
   transition: color 0.2s ease;
 }
 
 .lien-ket-menu:hover,
-.router-link-active {
+.lien-ket-menu.router-link-active {
   color: var(--mau-xanh-thong);
 }
 
-.huy-hieu-gio {
-  background-color: var(--mau-xanh-thong);
-  color: var(--mau-trang);
-  font-size: 0.75rem;
+.lien-ket-menu::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--mau-nau-tra);
+  transition: width 0.25s ease;
 }
 
-.nut-chinh {
-  background-color: var(--mau-xanh-thong);
+.lien-ket-menu:hover::after,
+.lien-ket-menu.router-link-active::after {
+  width: 100%;
+}
+
+/* Thanh tìm kiếm */
+.khung-tim-kiem {
+  width: 200px;
+  transition: width 0.3s ease;
+}
+
+.khung-tim-kiem:focus-within {
+  width: 240px;
+}
+
+.o-nhap-tim-kiem {
+  border-radius: 20px 0 0 20px !important;
+  border-color: #d1d5db;
+  padding-left: 0.85rem;
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+.o-nhap-tim-kiem:focus {
   border-color: var(--mau-xanh-thong);
-  color: var(--mau-kem-sang);
-  font-weight: 500;
+  box-shadow: none;
+  background-color: #ffffff;
 }
 
-.nut-chinh:hover {
+.nut-tim-kiem {
+  border-radius: 0 20px 20px 0 !important;
+  background-color: var(--mau-xanh-thong);
+  color: #ffffff;
+  border: 1px solid var(--mau-xanh-thong);
+  padding-right: 0.75rem;
+}
+
+.nut-tim-kiem:hover {
   background-color: var(--mau-xanh-dam);
-  border-color: var(--mau-xanh-dam);
-  color: var(--mau-kem-sang);
+  color: #ffffff;
 }
 
-.nut-phu {
-  background-color: var(--mau-kem-sang);
-  border-color: var(--mau-vien);
+/* Nút giỏ hàng */
+.nut-gio-hang {
+  background-color: transparent;
   color: var(--mau-chu-chinh);
+  border: 1px solid rgba(36, 79, 56, 0.2);
+  border-radius: 20px;
+  transition: all 0.2s ease;
+}
+
+.nut-gio-hang:hover {
+  background-color: var(--mau-xanh-thong);
+  color: #ffffff;
+  border-color: var(--mau-xanh-thong);
+}
+
+.huy-hieu-gio {
+  background-color: #d9534f;
+  color: #ffffff;
+  font-size: 0.72rem;
+  padding: 0.2em 0.55em;
+}
+
+/* Nút quản trị nội bộ */
+.nut-quan-tri {
+  background-color: #e2e8f0;
+  color: #334155;
+  border-radius: 6px;
   font-weight: 500;
 }
 
-.nut-phu:hover {
-  background-color: #ede7d8;
+.nut-quan-tri:hover {
+  background-color: #cbd5e1;
+}
+
+/* Menu Mobile */
+.nut-menu-mobile {
+  border: 1px solid #d1d5db;
   color: var(--mau-chu-chinh);
+  border-radius: 8px;
+}
+
+.lien-ket-menu-mobile {
+  color: var(--mau-chu-chinh);
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.lien-ket-menu-mobile:hover,
+.lien-ket-menu-mobile.router-link-active {
+  background-color: rgba(36, 79, 56, 0.1);
+  color: var(--mau-xanh-thong);
+}
+
+/* Hỗ trợ chế độ tối Dark Mode tự động */
+:global([data-theme="dark"]) .dau-trang {
+  background-color: #17211b !important;
+  border-bottom-color: #27372d !important;
+}
+
+:global([data-theme="dark"]) .ten-thuong-hieu {
+  color: #f8f5ec !important;
+}
+
+:global([data-theme="dark"]) .lien-ket-menu {
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme="dark"]) .lien-ket-menu:hover,
+:global([data-theme="dark"]) .lien-ket-menu.router-link-active {
+  color: #e5a93c !important;
+}
+
+:global([data-theme="dark"]) .o-nhap-tim-kiem {
+  background-color: #223027 !important;
+  color: #f8f5ec !important;
+  border-color: #384b3e !important;
+}
+
+:global([data-theme="dark"]) .nut-gio-hang {
+  color: #f8f5ec !important;
+  border-color: #384b3e !important;
 }
 </style>

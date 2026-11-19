@@ -1,17 +1,26 @@
 <script setup>
-import { RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import DauTrang from '@/components/DauTrang.vue'
 import ChanTrang from '@/components/ChanTrang.vue'
 import HoTroChatWidget from '@/components/HoTroChatWidget.vue'
+
+const route = useRoute()
+
+// Trang đăng nhập và các trang quản trị nội bộ không hiển thị header/footer của khách hàng
+const anDauChanTrang = computed(() => {
+  const p = route.path || ''
+  return p === '/login' || p.startsWith('/admin') || p.startsWith('/nv') || p.startsWith('/quan-tri')
+})
 </script>
 
 <template>
   <div class="d-flex flex-column min-vh-100">
-    <DauTrang />
+    <DauTrang v-if="!anDauChanTrang" />
     <main class="flex-grow-1">
       <RouterView />
     </main>
-    <ChanTrang />
-    <HoTroChatWidget />
+    <ChanTrang v-if="!anDauChanTrang" />
+    <HoTroChatWidget v-if="!anDauChanTrang" />
   </div>
 </template>

@@ -132,13 +132,13 @@ onMounted(() => {
       type="button"
       class="nut-bong-chat d-flex align-items-center gap-2"
       @click="batTatChat"
-      aria-label="Tư vấn trực tuyến"
+      aria-label="Tư vấn"
     >
       <div class="bieu-tuong-chat position-relative">
         <MessageSquare :size="24" />
         <span class="cham-xanh"></span>
       </div>
-      <span class="chu-goi-y d-none d-sm-inline">Tư vấn trực tuyến</span>
+      <span class="chu-goi-y d-none d-sm-inline">Tư vấn</span>
     </button>
 
     <!-- Hộp Chat mở rộng -->

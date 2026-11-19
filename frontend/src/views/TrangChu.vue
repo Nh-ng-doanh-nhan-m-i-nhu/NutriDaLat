@@ -222,8 +222,72 @@ function cuonDenPhan(id) {
   }
 }
 
+// Banner sản phẩm hiển thị liên tục thay đổi trên Hero (Auto-cycling Showcase)
+const sanPhamBannerChay = [
+  {
+    ten: 'Hồng Chẻ Sấy Dẻo & Treo Gió',
+    slug: 'hong-che-say-deo-tu-nhien',
+    gia: '95.000 đ',
+    tag: 'Đặc Sản Tiến Vua',
+    vung: 'Đơn Dương • Sấy dẻo mật ngọt tự nhiên',
+    hinhAnh: 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    ten: 'Cà Phê Arabica Cầu Đất Hảo Hạng',
+    slug: 'ca-phe-culi-arabica-cau-dat',
+    gia: '160.000 đ',
+    tag: 'Bourbon 1.650m',
+    vung: 'Xã Trạm Hành • Hương hoa quả thanh tao',
+    hinhAnh: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    ten: 'Trà Ô Long Cầu Đất & Atiso Thượng Hạng',
+    slug: 'tra-o-long-cau-dat',
+    gia: '85.000 đ',
+    tag: 'Búp Ngậm Sương Sớm',
+    vung: 'Trại Mát • Mát gan giải độc thanh lọc',
+    hinhAnh: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    ten: 'Matcha Tencha Cối Đá Granite',
+    slug: 'bot-matcha-nguyen-chat',
+    gia: '120.000 đ',
+    tag: 'Siêu Mịn Xanh Ngọc Bích',
+    vung: 'Cầu Đất • Dồi dào EGCG chống oxy hóa',
+    hinhAnh: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    ten: 'Hạt Mắc Ca Lâm Hà Sấy Nứt Vỏ',
+    slug: 'hat-mac-ca-lam-ha-nut-vo',
+    gia: '145.000 đ',
+    tag: 'Nữ Hoàng Các Loại Hạt',
+    vung: 'Lâm Hà • Bùi béo giàu Omega-3',
+    hinhAnh: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    ten: 'Mít Sấy Giòn & Xoài Sấy Dẻo',
+    slug: 'mit-say-gion-nguyen-mieng',
+    gia: '48.000 đ',
+    tag: 'Sấy Thăng Hoa Chân Không',
+    vung: 'Đà Lạt • Giòn rụm không dầu mỡ',
+    hinhAnh: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=800&q=80',
+  },
+]
+
+const bannerHienTaiIndex = ref(0)
+let boDemBannerHero = null
+
+function chuyenBannerHeroKeTiep() {
+  bannerHienTaiIndex.value = (bannerHienTaiIndex.value + 1) % sanPhamBannerChay.length
+}
+
+function chonBannerHero(idx) {
+  bannerHienTaiIndex.value = idx
+}
+
 onMounted(async () => {
   batDauTuDong()
+  boDemBannerHero = setInterval(chuyenBannerHeroKeTiep, 3500)
   try {
     const res = await goiApi('/cong-khai/san-pham')
     const list = res?.duLieu?.content || res?.duLieu || []
@@ -237,6 +301,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   dungTuDong()
+  if (boDemBannerHero) clearInterval(boDemBannerHero)
 })
 </script>
 
@@ -319,20 +384,58 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Bên phải: Khung hình 3D thẻ đặc sản cao nguyên -->
+          <!-- Bên phải: Khung hình 3D thẻ đặc sản cao nguyên hiển thị liên tục thay đổi các sản phẩm -->
           <div class="col-12 col-lg-5">
             <div class="khung-trinh-dien-hero position-relative">
-              <div class="the-anh-chinh-hero card border-0 overflow-hidden shadow-2xl">
-                <img
-                  src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80"
-                  alt="Đặc sản NutriDaLat"
-                  class="img-fluid w-100 object-fit-cover"
-                  style="height: 440px;"
-                />
-                <div class="thong-tin-noi-anh p-4">
-                  <span class="badge bg-warning text-dark px-3 py-1 mb-2 fw-semibold">Tuyển chọn mùa sương</span>
-                  <h3 class="h5 fw-bold text-white mb-1">Trà Atiso & Ô Long Cầu Đất</h3>
-                  <p class="small text-white-50 mb-0">Hương thơm thanh thuần, đậm đà phong vị Đà Lạt</p>
+              <div class="the-anh-chinh-hero card border-0 overflow-hidden shadow-2xl position-relative">
+                <!-- Vùng ảnh chuyển đổi liên tục giữa các sản phẩm -->
+                <div class="vung-anh-banner-chay position-relative" style="height: 440px;">
+                  <Transition name="fade-banner" mode="out-in">
+                    <img
+                      :key="bannerHienTaiIndex"
+                      :src="sanPhamBannerChay[bannerHienTaiIndex].hinhAnh"
+                      :alt="sanPhamBannerChay[bannerHienTaiIndex].ten"
+                      class="img-fluid w-100 h-100 object-fit-cover anh-banner-active"
+                    />
+                  </Transition>
+
+                  <!-- Nút chấm tròn chuyển banner -->
+                  <div class="cac-cham-banner-hero position-absolute top-0 end-0 m-3 d-flex gap-1 z-3">
+                    <button
+                      v-for="(sp, idx) in sanPhamBannerChay"
+                      :key="idx"
+                      type="button"
+                      class="cham-banner-item"
+                      :class="{ 'kich-hoat': idx === bannerHienTaiIndex }"
+                      :title="sp.ten"
+                      @click="chonBannerHero(idx)"
+                    ></button>
+                  </div>
+
+                  <!-- Thông tin nổi của sản phẩm đang chiếu -->
+                  <div class="thong-tin-noi-anh p-4 position-absolute bottom-0 start-0 w-100 z-2">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                      <span class="badge bg-warning text-dark px-3 py-1 fw-bold">
+                        {{ sanPhamBannerChay[bannerHienTaiIndex].tag }}
+                      </span>
+                      <span class="badge bg-dark bg-opacity-75 text-warning fw-bold fs-6 font-monospace">
+                        {{ sanPhamBannerChay[bannerHienTaiIndex].gia }}
+                      </span>
+                    </div>
+                    <h3 class="h5 fw-bold text-white mb-1">
+                      {{ sanPhamBannerChay[bannerHienTaiIndex].ten }}
+                    </h3>
+                    <p class="small text-white-50 mb-2">
+                      {{ sanPhamBannerChay[bannerHienTaiIndex].vung }}
+                    </p>
+                    <RouterLink
+                      :to="`/san-pham/${sanPhamBannerChay[bannerHienTaiIndex].slug}`"
+                      class="btn btn-sm nut-da-quy py-1 px-3 d-inline-flex align-items-center gap-1"
+                    >
+                      <span>Xem chi tiết</span>
+                      <ArrowRight :size="14" />
+                    </RouterLink>
+                  </div>
                 </div>
               </div>
 
@@ -758,57 +861,79 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- MÀN 4.5: KHỐI SHOWROOM TRỰC TIẾP HẢI PHÒNG & XƯỞNG ĐÀ LẠT -->
-    <section class="san-khau-showroom py-5 bg-white border-top border-bottom">
-      <div class="container py-lg-3">
-        <div class="row align-items-center g-4">
-          <div class="col-12 col-lg-5">
-            <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-2">
-              ĐIỂM TRẢI NGHIỆM TRỰC TIẾP
-            </span>
-            <h2 class="display-6 fw-bold mb-3 text-dark">Showroom NutriDaLat Hải Phòng</h2>
-            <p class="text-muted mb-4 small">
-              Quý khách tại Hải Phòng và khu vực phía Bắc có thể ghé trực tiếp showroom để thưởng thức trà Ô long, nhâm nhi cà phê Cầu Đất rang mộc nguyên chất và nếm thử các món mứt, hồng treo gió thơm dẻo trước khi quyết định chọn mua.
-            </p>
-
-            <div class="card border-0 shadow-sm p-3 rounded-3 bg-light mb-3">
-              <div class="d-flex align-items-start gap-2">
-                <MapPin :size="20" class="text-danger flex-shrink-0 mt-1" />
-                <div>
-                  <strong class="d-block text-dark small">Địa chỉ Showroom Miền Bắc:</strong>
-                  <span class="text-secondary small">Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, Thành phố Hải Phòng</span>
+    <!-- MÀN 4.5: HỢP TÁC ĐẠI LÝ & GÓC CẨM NANG NÔNG SẢN CAO NGUYÊN (PHONG CÁCH DALAVI) -->
+    <section class="san-khau-dalavi py-5 bg-white border-top border-bottom">
+      <div class="container py-lg-4">
+        <div class="row g-4 align-items-stretch">
+          <!-- Cột 1: Mời hợp tác Đại lý & Nhà phân phối -->
+          <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm p-4 p-md-5 rounded-4 h-100 the-dalavi-daily d-flex flex-column justify-content-between text-white">
+              <div>
+                <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-3">
+                  CHÍNH SÁCH ĐẠI LÝ & CTV
+                </span>
+                <h3 class="h3 fw-bold mb-3">
+                  Cùng NutriDaLat Phát Triển Thị Trường Đặc Sản Toàn Quốc
+                </h3>
+                <p class="text-white-50 small mb-4">
+                  Trở thành đối tác phân phối hoặc cộng tác viên bán hàng nông sản Đà Lạt chính ngạch với chiết khấu lên đến 35%, hỗ trợ tư liệu truyền thông, mẫu thử và đổi hàng cận hạn linh hoạt.
+                </p>
+                <div class="d-flex flex-column gap-2 small mb-4">
+                  <div class="d-flex align-items-center gap-2">
+                    <CheckCircle2 :size="16" class="text-warning flex-shrink-0" />
+                    <span>Nguồn hàng OCOP, ATVSTP khép kín từ Lâm Đồng</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <CheckCircle2 :size="16" class="text-warning flex-shrink-0" />
+                    <span>Hỗ trợ Dropshipping — Không lo tồn kho hay vốn lớn</span>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div class="d-flex flex-wrap gap-2">
-              <RouterLink to="/lien-he" class="btn nut-chinh px-3 py-2 small fw-bold">
-                Xem bản đồ chi tiết & Liên hệ
-              </RouterLink>
-              <a
-                href="https://maps.google.com/?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn nut-phu px-3 py-2 small d-inline-flex align-items-center gap-1"
-              >
-                <span>Chỉ đường Google Maps</span>
-                <ExternalLink :size="14" />
-              </a>
+              <div>
+                <RouterLink to="/dai-ly" class="btn nut-da-quy py-2 px-4 fw-bold d-inline-flex align-items-center gap-2">
+                  <span>Tìm hiểu chính sách Đại lý</span>
+                  <ArrowRight :size="16" />
+                </RouterLink>
+              </div>
             </div>
           </div>
 
-          <div class="col-12 col-lg-7">
-            <div class="khung-map-preview rounded-4 overflow-hidden shadow-sm border">
-              <iframe
-                title="Bản đồ Showroom NutriDaLat Hải Phòng"
-                src="https://www.google.com/maps?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng&hl=vi&z=16&output=embed"
-                width="100%"
-                height="300"
-                style="border:0;"
-                allowfullscreen=""
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-              ></iframe>
+          <!-- Cột 2: Cẩm nang ẩm thực & Phân biệt đặc sản chính gốc -->
+          <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm p-4 p-md-5 rounded-4 h-100 the-dalavi-blog d-flex flex-column justify-content-between">
+              <div>
+                <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-3">
+                  CẨM NANG & TIN NÔNG SẢN
+                </span>
+                <h3 class="h3 fw-bold mb-3 text-dark">
+                  Bí Quyết Chọn Quà Biếu & Thưởng Trà Cao Nguyên
+                </h3>
+                <p class="text-muted small mb-4">
+                  Cập nhật các bài viết cẩm nang ẩm thực: cách phân biệt hồng treo gió Đà Lạt với hồng sấy nhập khẩu, kỹ thuật ủ cà phê Arabica Cầu Đất và công dụng thanh nhiệt của trà hoa Atiso.
+                </p>
+                <div class="d-flex flex-column gap-3 mb-4">
+                  <RouterLink to="/blog" class="d-flex align-items-start gap-3 text-decoration-none text-dark group-item-hover">
+                    <img src="https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=120&q=80" alt="Hồng treo gió" class="rounded-3 object-fit-cover flex-shrink-0" width="70" height="50" />
+                    <div>
+                      <strong class="d-block small text-dark tieu-de-blog-hover">Cách nhận biết hồng treo gió công nghệ Nhật Bản chính gốc</strong>
+                      <small class="text-muted extra-small">Cẩm nang đặc sản • 5 phút đọc</small>
+                    </div>
+                  </RouterLink>
+                  <RouterLink to="/blog" class="d-flex align-items-start gap-3 text-decoration-none text-dark group-item-hover">
+                    <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=120&q=80" alt="Arabica Cầu Đất" class="rounded-3 object-fit-cover flex-shrink-0" width="70" height="50" />
+                    <div>
+                      <strong class="d-block small text-dark tieu-de-blog-hover">Vì sao Arabica Cầu Đất 1.650m là nữ hoàng cà phê Việt Nam?</strong>
+                      <small class="text-muted extra-small">Văn hóa cà phê • 4 phút đọc</small>
+                    </div>
+                  </RouterLink>
+                </div>
+              </div>
+              <div>
+                <RouterLink to="/blog" class="btn btn-outline-success py-2 px-4 fw-bold d-inline-flex align-items-center gap-2">
+                  <span>Xem tất cả bài viết</span>
+                  <ArrowRight :size="16" />
+                </RouterLink>
+              </div>
             </div>
           </div>
         </div>
@@ -961,6 +1086,78 @@ onUnmounted(() => {
 .the-anh-chinh-hero {
   border-radius: var(--bo-goc-lon);
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* Hiệu ứng ảnh sản phẩm chạy liên tục trên Hero Banner */
+.vung-anh-banner-chay {
+  position: relative;
+  overflow: hidden;
+}
+
+.anh-banner-active {
+  transition: transform 6s ease-out;
+}
+
+.the-anh-chinh-hero:hover .anh-banner-active {
+  transform: scale(1.05);
+}
+
+.fade-banner-enter-active,
+.fade-banner-leave-active {
+  transition: opacity 0.6s ease;
+}
+
+.fade-banner-enter-from,
+.fade-banner-leave-to {
+  opacity: 0;
+}
+
+.cac-cham-banner-hero {
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+  padding: 4px 8px;
+  border-radius: 20px;
+}
+
+.cham-banner-item {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.4);
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.cham-banner-item.kich-hoat {
+  background: var(--mau-vang-da-quy);
+  border-color: var(--mau-vang-da-quy);
+  width: 20px;
+  border-radius: 5px;
+}
+
+/* Thẻ phong cách DaLaVi */
+.the-dalavi-daily {
+  background: radial-gradient(circle at 80% 20%, #244F38 0%, #153122 100%);
+  border: 1px solid rgba(229, 169, 60, 0.3) !important;
+}
+
+.the-dalavi-blog {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+.group-item-hover {
+  transition: transform 0.2s;
+}
+
+.group-item-hover:hover {
+  transform: translateX(4px);
+}
+
+.group-item-hover:hover .tieu-de-blog-hover {
+  color: var(--mau-xanh-thong) !important;
 }
 
 .thong-tin-noi-anh {

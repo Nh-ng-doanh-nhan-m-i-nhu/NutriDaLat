@@ -7,6 +7,8 @@ import ThanhToan from '@/views/ThanhToan.vue'
 import KetQuaDatHang from '@/views/KetQuaDatHang.vue'
 import GioiThieu from '@/views/GioiThieu.vue'
 import LienHe from '@/views/LienHe.vue'
+import DaiLy from '@/views/DaiLy.vue'
+import BlogDacSan from '@/views/BlogDacSan.vue'
 import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
 import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
 
@@ -52,6 +54,19 @@ const routes = [
     name: 'gioi-thieu',
     component: GioiThieu,
     meta: { tieuDe: 'Giới thiệu thương hiệu — NutriDaLat' },
+  },
+  {
+    path: '/dai-ly',
+    name: 'dai-ly',
+    component: DaiLy,
+    meta: { tieuDe: 'Chính sách Đại lý & Nhà phân phối — NutriDaLat' },
+  },
+  {
+    path: '/blog',
+    alias: ['/bai-viet', '/cam-nang'],
+    name: 'blog',
+    component: BlogDacSan,
+    meta: { tieuDe: 'Cẩm nang đặc sản Đà Lạt — NutriDaLat' },
   },
   {
     path: '/lien-he',
