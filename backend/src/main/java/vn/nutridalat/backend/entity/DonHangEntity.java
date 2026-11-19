@@ -1,0 +1,225 @@
+package vn.nutridalat.backend.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "don_hang")
+public class DonHangEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "ma_don_hang", nullable = false, unique = true, length = 32)
+    private String maDonHang;
+
+    @Column(name = "khoa_idempotency", nullable = false, unique = true, length = 128)
+    private String khoaIdempotency;
+
+    @Column(name = "hash_yeu_cau", nullable = false, length = 128)
+    private String hashYeuCau;
+
+    @Column(name = "trang_thai", nullable = false, length = 32)
+    private String trangThai; // CHO_XAC_NHAN, DANG_CHUAN_BI, DANG_GIAO, GIAO_THANH_CONG, GIAO_THAT_BAI, CHO_HOAN_HANG, DA_HOAN_HANG, DA_HUY
+
+    @Column(name = "ho_ten_nguoi_nhan", nullable = false, length = 180)
+    private String hoTenNguoiNhan;
+
+    @Column(name = "so_dien_thoai", nullable = false, length = 30)
+    private String soDienThoai;
+
+    @Column(name = "tinh_thanh_id", nullable = false)
+    private Long tinhThanhId;
+
+    @Column(name = "phuong_xa_id", nullable = false)
+    private Long phuongXaId;
+
+    @Column(name = "ma_tinh_snapshot", length = 30)
+    private String maTinhSnapshot;
+
+    @Column(name = "ten_tinh_snapshot", nullable = false, length = 180)
+    private String tenTinhSnapshot;
+
+    @Column(name = "ma_phuong_xa_snapshot", length = 30)
+    private String maPhuongXaSnapshot;
+
+    @Column(name = "ten_phuong_xa_snapshot", nullable = false, length = 180)
+    private String tenPhuongXaSnapshot;
+
+    @Column(name = "dia_chi_chi_tiet", nullable = false, length = 500)
+    private String diaChiChiTiet;
+
+    @Column(name = "ghi_chu_giao_hang", length = 1000)
+    private String ghiChuGiaoHang;
+
+    @Column(name = "bang_phi_van_chuyen_id", nullable = false)
+    private Long bangPhiVanChuyenId;
+
+    @Column(name = "loai_quy_tac_phi", nullable = false, length = 16)
+    private String loaiQuyTacPhi; // 'KM_STEP', 'FALLBACK_ZONE'
+
+    @Column(name = "khoang_cach_km", precision = 8, scale = 3)
+    private BigDecimal khoangCachKm;
+
+    @Column(name = "nguon_khoang_cach", nullable = false, length = 30)
+    private String nguonKhoangCach; // 'GEOAPIFY_PRECISE', 'GEOAPIFY_STREET', 'GEOAPIFY_CENTROID', 'FALLBACK'
+
+    @Column(name = "phuong_thuc_tinh_phi", nullable = false, length = 30)
+    private String phuongThucTinhPhi; // 'GEOAPIFY_KM', 'FALLBACK_ZONE'
+
+    @Column(name = "khu_vuc_van_chuyen_snapshot", nullable = false, length = 40)
+    private String khuVucVanChuyenSnapshot;
+
+    @Column(name = "tien_hang", nullable = false, precision = 14, scale = 0)
+    private BigDecimal tienHang;
+
+    @Column(name = "phi_van_chuyen", nullable = false, precision = 14, scale = 0)
+    private BigDecimal phiVanChuyen;
+
+    @Column(name = "tong_cod", nullable = false, precision = 14, scale = 0)
+    private BigDecimal tongCod;
+
+    @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 16)
+    private String phuongThucThanhToan = "COD";
+
+    @Column(name = "so_ngay_giao_min", nullable = false)
+    private Short soNgayGiaoMin;
+
+    @Column(name = "so_ngay_giao_max", nullable = false)
+    private Short soNgayGiaoMax;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt = OffsetDateTime.now();
+
+    @Column(name = "confirmed_at")
+    private OffsetDateTime confirmedAt;
+
+    @Column(name = "handed_to_carrier_at")
+    private OffsetDateTime handedToCarrierAt;
+
+    @Column(name = "delivered_at")
+    private OffsetDateTime deliveredAt;
+
+    @Column(name = "cancelled_at")
+    private OffsetDateTime cancelledAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime updatedAt = OffsetDateTime.now();
+
+    @OneToMany(mappedBy = "donHang", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ChiTietDonHangEntity> chiTiets = new ArrayList<>();
+
+    @OneToMany(mappedBy = "donHang", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<LichSuDonHangEntity> lichSus = new ArrayList<>();
+
+    public DonHangEntity() {}
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getMaDonHang() { return maDonHang; }
+    public void setMaDonHang(String maDonHang) { this.maDonHang = maDonHang; }
+
+    public String getKhoaIdempotency() { return khoaIdempotency; }
+    public void setKhoaIdempotency(String khoaIdempotency) { this.khoaIdempotency = khoaIdempotency; }
+
+    public String getHashYeuCau() { return hashYeuCau; }
+    public void setHashYeuCau(String hashYeuCau) { this.hashYeuCau = hashYeuCau; }
+
+    public String getTrangThai() { return trangThai; }
+    public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+
+    public String getHoTenNguoiNhan() { return hoTenNguoiNhan; }
+    public void setHoTenNguoiNhan(String hoTenNguoiNhan) { this.hoTenNguoiNhan = hoTenNguoiNhan; }
+
+    public String getSoDienThoai() { return soDienThoai; }
+    public void setSoDienThoai(String soDienThoai) { this.soDienThoai = soDienThoai; }
+
+    public Long getTinhThanhId() { return tinhThanhId; }
+    public void setTinhThanhId(Long tinhThanhId) { this.tinhThanhId = tinhThanhId; }
+
+    public Long getPhuongXaId() { return phuongXaId; }
+    public void setPhuongXaId(Long phuongXaId) { this.phuongXaId = phuongXaId; }
+
+    public String getMaTinhSnapshot() { return maTinhSnapshot; }
+    public void setMaTinhSnapshot(String maTinhSnapshot) { this.maTinhSnapshot = maTinhSnapshot; }
+
+    public String getTenTinhSnapshot() { return tenTinhSnapshot; }
+    public void setTenTinhSnapshot(String tenTinhSnapshot) { this.tenTinhSnapshot = tenTinhSnapshot; }
+
+    public String getMaPhuongXaSnapshot() { return maPhuongXaSnapshot; }
+    public void setMaPhuongXaSnapshot(String maPhuongXaSnapshot) { this.maPhuongXaSnapshot = maPhuongXaSnapshot; }
+
+    public String getTenPhuongXaSnapshot() { return tenPhuongXaSnapshot; }
+    public void setTenPhuongXaSnapshot(String tenPhuongXaSnapshot) { this.tenPhuongXaSnapshot = tenPhuongXaSnapshot; }
+
+    public String getDiaChiChiTiet() { return diaChiChiTiet; }
+    public void setDiaChiChiTiet(String diaChiChiTiet) { this.diaChiChiTiet = diaChiChiTiet; }
+
+    public String getGhiChuGiaoHang() { return ghiChuGiaoHang; }
+    public void setGhiChuGiaoHang(String ghiChuGiaoHang) { this.ghiChuGiaoHang = ghiChuGiaoHang; }
+
+    public Long getBangPhiVanChuyenId() { return bangPhiVanChuyenId; }
+    public void setBangPhiVanChuyenId(Long bangPhiVanChuyenId) { this.bangPhiVanChuyenId = bangPhiVanChuyenId; }
+
+    public String getLoaiQuyTacPhi() { return loaiQuyTacPhi; }
+    public void setLoaiQuyTacPhi(String loaiQuyTacPhi) { this.loaiQuyTacPhi = loaiQuyTacPhi; }
+
+    public BigDecimal getKhoangCachKm() { return khoangCachKm; }
+    public void setKhoangCachKm(BigDecimal khoangCachKm) { this.khoangCachKm = khoangCachKm; }
+
+    public String getNguonKhoangCach() { return nguonKhoangCach; }
+    public void setNguonKhoangCach(String nguonKhoangCach) { this.nguonKhoangCach = nguonKhoangCach; }
+
+    public String getPhuongThucTinhPhi() { return phuongThucTinhPhi; }
+    public void setPhuongThucTinhPhi(String phuongThucTinhPhi) { this.phuongThucTinhPhi = phuongThucTinhPhi; }
+
+    public String getKhuVucVanChuyenSnapshot() { return khuVucVanChuyenSnapshot; }
+    public void setKhuVucVanChuyenSnapshot(String khuVucVanChuyenSnapshot) { this.khuVucVanChuyenSnapshot = khuVucVanChuyenSnapshot; }
+
+    public BigDecimal getTienHang() { return tienHang; }
+    public void setTienHang(BigDecimal tienHang) { this.tienHang = tienHang; }
+
+    public BigDecimal getPhiVanChuyen() { return phiVanChuyen; }
+    public void setPhiVanChuyen(BigDecimal phiVanChuyen) { this.phiVanChuyen = phiVanChuyen; }
+
+    public BigDecimal getTongCod() { return tongCod; }
+    public void setTongCod(BigDecimal tongCod) { this.tongCod = tongCod; }
+
+    public String getPhuongThucThanhToan() { return phuongThucThanhToan; }
+    public void setPhuongThucThanhToan(String phuongThucThanhToan) { this.phuongThucThanhToan = phuongThucThanhToan; }
+
+    public Short getSoNgayGiaoMin() { return soNgayGiaoMin; }
+    public void setSoNgayGiaoMin(Short soNgayGiaoMin) { this.soNgayGiaoMin = soNgayGiaoMin; }
+
+    public Short getSoNgayGiaoMax() { return soNgayGiaoMax; }
+    public void setSoNgayGiaoMax(Short soNgayGiaoMax) { this.soNgayGiaoMax = soNgayGiaoMax; }
+
+    public OffsetDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
+
+    public OffsetDateTime getConfirmedAt() { return confirmedAt; }
+    public void setConfirmedAt(OffsetDateTime confirmedAt) { this.confirmedAt = confirmedAt; }
+
+    public OffsetDateTime getHandedToCarrierAt() { return handedToCarrierAt; }
+    public void setHandedToCarrierAt(OffsetDateTime handedToCarrierAt) { this.handedToCarrierAt = handedToCarrierAt; }
+
+    public OffsetDateTime getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(OffsetDateTime deliveredAt) { this.deliveredAt = deliveredAt; }
+
+    public OffsetDateTime getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(OffsetDateTime cancelledAt) { this.cancelledAt = cancelledAt; }
+
+    public OffsetDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public List<ChiTietDonHangEntity> getChiTiets() { return chiTiets; }
+    public void setChiTiets(List<ChiTietDonHangEntity> chiTiets) { this.chiTiets = chiTiets; }
+
+    public List<LichSuDonHangEntity> getLichSus() { return lichSus; }
+    public void setLichSus(List<LichSuDonHangEntity> lichSus) { this.lichSus = lichSus; }
+}

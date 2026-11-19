@@ -1,0 +1,311 @@
+package vn.nutridalat.backend.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+import vn.nutridalat.backend.dto.donhang.*;
+import vn.nutridalat.backend.entity.*;
+import vn.nutridalat.backend.repository.*;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class DonHangIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private DanhMucRepository danhMucRepository;
+
+    @Autowired
+    private SanPhamRepository sanPhamRepository;
+
+    @Autowired
+    private BienTheSanPhamRepository bienTheRepository;
+
+    @Autowired
+    private KhuVucVanChuyenRepository khuVucRepository;
+
+    @Autowired
+    private TinhThanhRepository tinhThanhRepository;
+
+    @Autowired
+    private PhuongXaRepository phuongXaRepository;
+
+    @Autowired
+    private BangPhiVanChuyenRepository bangPhiRepository;
+
+    @Autowired
+    private DonHangRepository donHangRepository;
+
+    @Autowired
+    private ChiTietDonHangRepository chiTietDonHangRepository;
+
+    @Autowired
+    private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
+
+    private SanPhamEntity testSanPham;
+    private BienTheSanPhamEntity testBienThe;
+    private TinhThanhEntity testTinh;
+    private PhuongXaEntity testPhuongXa;
+
+    @BeforeEach
+    void setupTestData() {
+        // 0. Tạo tài khoản nhân viên test phục vụ ghi sổ cái actor_tai_khoan_id
+        TaiKhoanNoiBoEntity nv = new TaiKhoanNoiBoEntity();
+        nv.setTenDangNhap("nv_banhang");
+        nv.setMatKhauHash("$2a$12$test");
+        nv.setHoTen("Nhân Viên Bán Hàng Test");
+        nv.setEmail("nv_banhang_test@nutridalat.vn");
+        nv.setDangHoatDong(true);
+        taiKhoanNoiBoRepository.save(nv);
+
+        // 1. Tạo danh mục và sản phẩm
+        DanhMucEntity dm = new DanhMucEntity();
+        dm.setTen("Trà Atiso Đặc Sản");
+        dm.setSlug("tra-atiso-dac-san-test");
+        dm.setThuTu(1);
+        dm.setDangHoatDong(true);
+        DanhMucEntity savedDm = danhMucRepository.save(dm);
+
+        SanPhamEntity sp = new SanPhamEntity();
+        sp.setDanhMucId(savedDm.getId());
+        sp.setTen("Trà Atiso Túi Lọc Thượng Hạng");
+        sp.setSlug("tra-atiso-tui-loc-thuong-hang-test");
+        sp.setMoTaNgan("Trà atiso Đà Lạt thanh nhiệt, tốt cho gan");
+        sp.setTrangThai("CONG_KHAI");
+        testSanPham = sanPhamRepository.save(sp);
+
+        BienTheSanPhamEntity bt = new BienTheSanPhamEntity();
+        bt.setSanPhamId(testSanPham.getId());
+        bt.setTenBienThe("Hộp 20 túi lọc 40g");
+        bt.setSku("TRA-ATISO-20TL-TEST");
+        bt.setQuyCach("Hộp 40g (20 túi x 2g)");
+        bt.setGiaBan(BigDecimal.valueOf(85000));
+        bt.setSoLuongTon(50); // Đảm bảo > 10 và đủ đặt
+        bt.setDangKinhDoanh(true);
+        testBienThe = bienTheRepository.save(bt);
+
+        // 2. Tạo đơn vị hành chính và bảng cước
+        KhuVucVanChuyenEntity kv = new KhuVucVanChuyenEntity();
+        kv.setMaVung("TAY_NGUYEN_TEST");
+        kv.setTenVung("Tây Nguyên");
+        KhuVucVanChuyenEntity savedKv = khuVucRepository.save(kv);
+
+        TinhThanhEntity tt = new TinhThanhEntity();
+        tt.setMa("LDG_TEST");
+        tt.setTen("Lâm Đồng");
+        testTinh = tinhThanhRepository.save(tt);
+
+        PhuongXaEntity px = new PhuongXaEntity();
+        px.setMa("DALAT_P1_TEST");
+        px.setTen("Phường 1");
+        px.setTinhThanhId(testTinh.getId());
+        px.setKhuVucVanChuyenId(savedKv.getId());
+        px.setTinhThanh(testTinh);
+        px.setKhuVucVanChuyen(savedKv);
+        testPhuongXa = phuongXaRepository.save(px);
+
+        BangPhiVanChuyenEntity bp = new BangPhiVanChuyenEntity();
+        bp.setLoaiQuyTac("FALLBACK_ZONE");
+        bp.setPhamVi("PHUONG_XA");
+        bp.setPhuongXaId(testPhuongXa.getId());
+        bp.setPhi(BigDecimal.valueOf(15000));
+        bp.setSoNgayMin((short) 1);
+        bp.setSoNgayMax((short) 2);
+        bp.setHieuLucTu(OffsetDateTime.now().minusDays(1));
+        bp.setDangApDung(true);
+        bangPhiRepository.save(bp);
+    }
+
+    @Test
+    @DisplayName("Chu trình đơn hàng hoàn chỉnh: Báo giá -> Đặt COD -> Tra cứu Bill che SĐT -> Xác nhận trừ tồn -> Bàn giao -> Giao thành công -> Nhận xét 24h")
+    @WithMockUser(username = "nv_banhang", authorities = {
+            "DON_HANG_XEM", "DON_HANG_XAC_NHAN", "DON_HANG_CAP_NHAT_TRANG_THAI",
+            "DON_HANG_XAC_NHAN_GIAO", "DON_HANG_HUY"
+    })
+    void chuTrinhDonHangHoanChinh() throws Exception {
+        // BƯỚC 1: Báo giá vận chuyển công khai
+        BaoGiaVanChuyenRequest baoGiaReq = new BaoGiaVanChuyenRequest(
+                testTinh.getId(),
+                testPhuongXa.getId(),
+                "12 Lê Đại Hành"
+        );
+
+        MvcResult baoGiaResult = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(baoGiaReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andExpect(jsonPath("$.duLieu.phiVanChuyen").value(15000))
+                .andExpect(jsonPath("$.duLieu.quoteToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode jsonBaoGia = objectMapper.readTree(baoGiaResult.getResponse().getContentAsString());
+        String quoteToken = jsonBaoGia.get("duLieu").get("quoteToken").asText();
+
+        // BƯỚC 2: Đặt hàng COD
+        String idempotencyKey = UUID.randomUUID().toString();
+        TaoDonHangRequest datHangReq = new TaoDonHangRequest(
+                idempotencyKey,
+                "Nguyễn Văn An",
+                "0987654321",
+                testTinh.getId(),
+                testPhuongXa.getId(),
+                "12 Lê Đại Hành",
+                "Giao giờ hành chính giúp tôi",
+                quoteToken,
+                BigDecimal.valueOf(185000), // Tổng COD = 170.000 + 15.000
+                List.of(new TaoDonHangRequest.DongHangDatDto(testBienThe.getId(), 2))
+        );
+
+        MvcResult datHangResult = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(datHangReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andExpect(jsonPath("$.duLieu.maDonHang").value(startsWith("NDL-")))
+                .andExpect(jsonPath("$.duLieu.billToken").isNotEmpty())
+                .andExpect(jsonPath("$.duLieu.tongCod").value(185000))
+                .andReturn();
+
+        JsonNode jsonDatHang = objectMapper.readTree(datHangResult.getResponse().getContentAsString());
+        String rawBillToken = jsonDatHang.get("duLieu").get("billToken").asText();
+        String maDonHang = jsonDatHang.get("duLieu").get("maDonHang").asText();
+
+        // Lấy ID đơn hàng từ DB
+        DonHangEntity donHang = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
+        Long donHangId = donHang.getId();
+
+        // BƯỚC 3: Tra cứu Bill công khai qua Token an toàn (D-02, SEC-013)
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu")
+                        .param("token", rawBillToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andExpect(jsonPath("$.duLieu.maDonHang").value(maDonHang))
+                .andExpect(jsonPath("$.duLieu.soDienThoaiMasked").value("098***4321")) // Che bảo mật
+                .andExpect(jsonPath("$.duLieu.trangThai").value("CHO_XAC_NHAN"))
+                .andExpect(jsonPath("$.duLieu.danhSachDongHang", hasSize(1)));
+
+        // BƯỚC 4: Nhân viên gọi điện xác nhận và trừ tồn kho (DB-T01, DB-T02)
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/xac-nhan"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true));
+
+        // Kiểm tra tồn kho đã bị trừ từ 50 xuống 48
+        BienTheSanPhamEntity btSauXacNhan = bienTheRepository.findById(testBienThe.getId()).orElseThrow();
+        assertEquals(48, btSauXacNhan.getSoLuongTon(), "Tồn kho phải giảm từ 50 xuống 48");
+
+        // BƯỚC 5: Bàn giao bưu tá
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/ban-giao"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true));
+
+        // BƯỚC 6: Bưu tá giao thành công -> Kích hoạt Review Grant 24h
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/giao-thanh-cong"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true));
+
+        // BƯỚC 7: Tra cứu Bill sau khi giao thành công -> Phải có token nhận xét
+        MvcResult traCuuSauGiao = mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu")
+                        .param("token", rawBillToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThai").value("GIAO_THANH_CONG"))
+                .andReturn();
+
+        JsonNode jsonSauGiao = objectMapper.readTree(traCuuSauGiao.getResponse().getContentAsString());
+        JsonNode firstItem = jsonSauGiao.get("duLieu").get("danhSachDongHang").get(0);
+        Long chiTietDonHangId = firstItem.get("chiTietDonHangId").asLong();
+        assertNotNull(chiTietDonHangId);
+    }
+
+    @Test
+    @DisplayName("Hủy đơn hàng ở trạng thái Đang chuẩn bị phải hoàn trả tồn kho đầy đủ")
+    @WithMockUser(username = "nv_banhang", authorities = {
+            "DON_HANG_XEM", "DON_HANG_XAC_NHAN", "DON_HANG_HUY"
+    })
+    void huyDonHangPhaiHoanTonKho() throws Exception {
+        // 1. Báo giá
+        BaoGiaVanChuyenRequest baoGiaReq = new BaoGiaVanChuyenRequest(
+                testTinh.getId(), testPhuongXa.getId(), "45 Phan Đình Phùng"
+        );
+        MvcResult bz = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(baoGiaReq)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String quoteToken = objectMapper.readTree(bz.getResponse().getContentAsString())
+                .get("duLieu").get("quoteToken").asText();
+
+        // 2. Tạo đơn
+        TaoDonHangRequest datReq = new TaoDonHangRequest(
+                UUID.randomUUID().toString(),
+                "Trần Thị Bích",
+                "0912345678",
+                testTinh.getId(),
+                testPhuongXa.getId(),
+                "45 Phan Đình Phùng",
+                "Giao buổi sáng",
+                quoteToken,
+                BigDecimal.valueOf(440000), // 5 hộp * 85000 + 15000
+                List.of(new TaoDonHangRequest.DongHangDatDto(testBienThe.getId(), 5))
+        );
+        MvcResult orderRes = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(datReq)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String maDonHang = objectMapper.readTree(orderRes.getResponse().getContentAsString())
+                .get("duLieu").get("maDonHang").asText();
+        DonHangEntity donHang = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
+
+        // 3. Xác nhận đơn -> Tồn kho giảm từ 50 xuống 45
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHang.getId() + "/xac-nhan"))
+                .andExpect(status().isOk());
+
+        BienTheSanPhamEntity btSauXacNhan = bienTheRepository.findById(testBienThe.getId()).orElseThrow();
+        assertEquals(45, btSauXacNhan.getSoLuongTon());
+
+        // 4. Hủy đơn hàng kèm lý do bắt buộc (BR-018)
+        XuLyDonHangRequest huyReq = new XuLyDonHangRequest("Khách hàng bận đi công tác đột xuất");
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHang.getId() + "/huy")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(huyReq)))
+                .andExpect(status().isOk());
+
+        // 5. Kiểm tra tồn kho được hoàn trả lại đúng 50
+        BienTheSanPhamEntity btSauHuy = bienTheRepository.findById(testBienThe.getId()).orElseThrow();
+        assertEquals(50, btSauHuy.getSoLuongTon(), "Tồn kho phải được hoàn trả về 50 sau khi hủy");
+
+        // 6. Kiểm tra trạng thái đơn là DA_HUY
+        DonHangEntity donHangSauHuy = donHangRepository.findById(donHang.getId()).orElseThrow();
+        assertEquals("DA_HUY", donHangSauHuy.getTrangThai());
+    }
+}

@@ -1,0 +1,52 @@
+package vn.nutridalat.backend.dto.donhang;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+public record DonHangQuanTriDto(
+    Long id,
+    String maDonHang,
+    String hoTenNguoiNhan,
+    String soDienThoai,
+    String diaChiChiTiet,
+    String tenPhuongXa,
+    String tenTinhThanh,
+    String ghiChuGiaoHang,
+    String trangThai,
+    BigDecimal tienHang,
+    BigDecimal phiVanChuyen,
+    BigDecimal tongCod,
+    Short soNgayGiaoMin,
+    Short soNgayGiaoMax,
+    OffsetDateTime createdAt,
+    OffsetDateTime confirmedAt,
+    OffsetDateTime handedToCarrierAt,
+    OffsetDateTime deliveredAt,
+    OffsetDateTime cancelledAt,
+    List<DongHangDto> danhSachDongHang,
+    List<LichSuDto> lichSuThaoTac
+) {
+    public record DongHangDto(
+        Long id,
+        Long bienTheId,
+        String tenSanPham,
+        String tenBienThe,
+        String sku,
+        String quyCach,
+        Integer soLuong,
+        BigDecimal donGia,
+        BigDecimal thanhTien
+    ) {}
+
+    public record LichSuDto(
+        Long id,
+        String trangThaiCu,
+        String trangThaiMoi,
+        String hanhDong,
+        String lyDo,
+        String nguonThaoTac,
+        Long actorTaiKhoanId,
+        OffsetDateTime createdAt
+    ) {}
+}

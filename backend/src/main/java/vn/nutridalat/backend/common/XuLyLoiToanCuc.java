@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,10 +29,37 @@ public class XuLyLoiToanCuc {
                 .body(PhanHoiApi.thatBai("DU_LIEU_KHONG_HOP_LE", "Dữ liệu đầu vào chưa hợp lệ.", loiTruong));
     }
 
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyLoiXacThuc(BadCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(PhanHoiApi.thatBai("XAC_THUC_THAT_BAI", ex.getMessage(), null));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<PhanHoiApi<Void>> xuLyKhongCoQuyen() {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(PhanHoiApi.thatBai("KHONG_CO_QUYEN", "Bạn không có quyền thực hiện thao tác này.", null));
+    }
+
+    @ExceptionHandler(XungDotGiaCuocException.class)
+    public ResponseEntity<PhanHoiApi<Map<String, Object>>> xuLyXungDotGiaCuoc(XungDotGiaCuocException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(PhanHoiApi.thatBai("XUNG_DOT_GIA_CUOC", ex.getMessage(), Map.of(
+                        "tongCodCu", ex.getTongCodCu(),
+                        "tongCodMoi", ex.getTongCodMoi()
+                )));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyThamSoKhongHopLe(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("THAM_SO_KHONG_HOP_LE", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyTrangThaiKhongHopLe(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("TRANG_THAI_KHONG_HOP_LE", ex.getMessage(), null));
     }
 
     @ExceptionHandler(Exception.class)

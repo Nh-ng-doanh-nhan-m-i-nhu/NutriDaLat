@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -14,9 +17,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import vn.nutridalat.backend.security.BoLocXacThucJwt;
+import vn.nutridalat.backend.security.DichVuChiTietNguoiDung;
 
 @Configuration
 @EnableWebSecurity
@@ -26,11 +32,18 @@ public class CauHinhBaoMat {
     @Value("${nutridalat.cors.allowed-origins:http://localhost:5173}")
     private String allowedOriginsRaw;
 
+    private final BoLocXacThucJwt boLocXacThucJwt;
+    private final DichVuChiTietNguoiDung dichVuChiTietNguoiDung;
+
+    public CauHinhBaoMat(BoLocXacThucJwt boLocXacThucJwt, DichVuChiTietNguoiDung dichVuChiTietNguoiDung) {
+        this.boLocXacThucJwt = boLocXacThucJwt;
+        this.dichVuChiTietNguoiDung = dichVuChiTietNguoiDung;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                // API JSON khoi tao; chinh sach CSRF se dong bo khi chot co che session/cookie (D-01)
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(basic -> basic.disable())
@@ -40,10 +53,32 @@ public class CauHinhBaoMat {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/he-thong/suc-khoe", "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/cong-khai/**").permitAll()
+                        .requestMatchers("/api/v1/xac-thuc/dang-nhap").permitAll()
+                        .requestMatchers("/api/v1/xac-thuc/**").authenticated()
                         .requestMatchers("/api/v1/quan-tri/**").authenticated()
-                        .anyRequest().authenticated());
+                        .anyRequest().authenticated())
+                .authenticationProvider(authenticationProvider())
+                .addFilterBefore(boLocXacThucJwt, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(dichVuChiTietNguoiDung);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean
@@ -63,10 +98,5 @@ public class CauHinhBaoMat {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
     }
 }
