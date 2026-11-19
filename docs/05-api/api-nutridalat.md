@@ -1,0 +1,628 @@
+# NUTRIDALAT | ĐẶC TẢ HỢP ĐỒNG REST API (V1.0)
+
+**Phiên bản tài liệu:** 1.0  
+**Trạng thái:** CHÍNH THỨC (Baseline phát triển Frontend Vue 3 và Backend Spring Boot 3)  
+**Ngày ban hành:** 19/11/2026  
+**Căn cứ tài liệu:**
+- SRS V2.1 REV2 (`docs/02-yeu-cau/srs-nutridalat.md` — 51 FR, 23 BR, 20 SEC)
+- Ma trận chức năng & phân quyền V2.1 REV2 (`docs/02-yeu-cau/ma-tran-chuc-nang.md` — 32 mã quyền, `AUTH-001..015`)
+- Quy trình đơn hàng & tồn kho V2.1 REV2 (`docs/02-yeu-cau/quy-trinh-don-hang-va-ton-kho.md`)
+- Bộ quyết định thiết kế CSDL DB-01-V1.3 (`docs/04-database/quyet-dinh-thiet-ke-db.md` — `D-01..DB-D15` đã phê duyệt)
+- Từ điển dữ liệu PostgreSQL V1.3 (`docs/04-database/tu-dien-du-lieu-v1.md` — 28 bảng nghiệp vụ)
+
+---
+
+## 1. NGUYÊN TẮC THIẾT KẾ & QUY ƯỚC CHUNG
+
+### 1.1. Base URL & Phân vùng định tuyến
+Mọi endpoint đều có tiền tố phiên bản `/api/v1`:
+- `/api/v1/cong-khai/**`: Endpoint dành cho khách hàng vãng lai (không yêu cầu đăng nhập).
+- `/api/v1/quan-tri/**`: Endpoint dành cho nhân viên nội bộ và quản trị viên (yêu cầu đăng nhập, kiểm soát qua Spring Security và RBAC 32 quyền).
+- `/api/v1/he-thong/**`: Endpoint kiểm tra trạng thái sức khỏe, phiên bản nền tảng.
+
+### 1.2. Định dạng dữ liệu & Múi giờ
+- Định dạng trao đổi: JSON UTF-8 (`Content-Type: application/json; charset=UTF-8`).
+- Mốc thời gian (Timestamps): Luôn sử dụng chuẩn ISO 8601 kèm múi giờ UTC (`yyyy-MM-dd'T'HH:mm:ss.SSSX`, ví dụ: `2026-11-19T04:30:00.000Z`). Frontend chịu trách nhiệm hiển thị theo múi giờ `Asia/Ho_Chi_Minh`.
+- Tiền tệ: Đơn vị Đồng Việt Nam (VND), kiểu số nguyên (`Long` trong Java / `numeric(14,0)` trong DB), không gửi số thực trôi nổi.
+
+### 1.3. Cấu trúc phản hồi chuẩn (Response Envelope)
+Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>`:
+
+#### Phản hồi thành công (HTTP 200, 201):
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Thông điệp thành công thân thiện",
+  "duLieu": { ... },
+  "thoiGian": "2026-11-19T04:30:00.000Z"
+}
+```
+
+#### Phản hồi phân trang danh sách (Pagination):
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": null,
+  "duLieu": {
+    "noiDung": [ ... ],
+    "trangHienTai": 0,
+    "kichThuocTrang": 12,
+    "tongSoPhanTu": 48,
+    "tongSoTrang": 4,
+    "laTrangDau": true,
+    "laTrangCuoi": false
+  },
+  "thoiGian": "2026-11-19T04:30:00.000Z"
+}
+```
+
+#### Phản hồi thất bại (HTTP 4xx, 5xx):
+```json
+{
+  "thanhCong": false,
+  "maLoi": "MA_LOI_CHUAN_HOA",
+  "thongDiep": "Thông báo lỗi an toàn cho người dùng",
+  "duLieu": {
+    "truongA": "Lý do vi phạm cụ thể",
+    "truongB": "Lý do vi phạm cụ thể"
+  },
+  "thoiGian": "2026-11-19T04:30:00.000Z"
+}
+```
+
+### 1.4. Bảng mã lỗi HTTP & Mã lỗi nghiệp vụ thống nhất
+| HTTP Status | Mã lỗi nghiệp vụ | Ý nghĩa & Tình huống kích hoạt |
+|---|---|---|
+| **400 Bad Request** | `DU_LIEU_KHONG_HOP_LE` | Vi phạm Bean Validation (`@Valid`), thiếu trường bắt buộc, sai định dạng |
+| **400 Bad Request** | `TOKEN_KHONG_HOP_LE` | Quote Token bị sai chữ ký HMAC hoặc thiếu tham số bắt buộc |
+| **401 Unauthorized** | `CHUA_XAC_THUC` | Chưa đăng nhập khi truy cập endpoint quản trị (`SEC-001`) |
+| **401 Unauthorized** | `DANG_NHAP_THAT_BAI` | Tên đăng nhập hoặc mật khẩu không chính xác |
+| **403 Forbidden** | `KHONG_CO_QUYEN` | Nhân viên thiếu quyền nghiệp vụ RBAC tương ứng (`AUTH-002`) |
+| **403 Forbidden** | `TOKEN_HET_HAN` | Token Bill/QR hoặc Quote Token đã quá thời hạn hiệu lực |
+| **403 Forbidden** | `TOKEN_DA_THU_HOI` | Quyền truy cập đơn hàng đã bị thu hồi bởi nhân viên (`FR-051`) |
+| **403 Forbidden** | `HET_HAN_NHAN_XET` | Gửi nhận xét ngoài cửa sổ 24 giờ sau giao hàng thành công (`BR-008`) |
+| **403 Forbidden** | `XAC_MINH_THAT_BAI` | Số điện thoại xác minh nhận xét không khớp với số điện thoại đặt hàng (`D-03`) |
+| **404 Not Found** | `KHONG_TIM_THAY` | Tài nguyên không tồn tại (sản phẩm, đơn hàng, danh mục) |
+| **409 Conflict** | `TONG_COD_THAY_DOI` | Cước phí hoặc giá sản phẩm thay đổi làm tổng COD mới tăng hơn mức báo giá tạm tính (bắt buộc khách xác nhận lại theo `TC-SHIP-08`, `DB-D14`) |
+| **409 Conflict** | `YEU_CAU_TRUNG_LAP` | Trùng `X-Idempotency-Key` nhưng khác `hash_yeu_cau` (`D-07`) |
+| **409 Conflict** | `DON_HANG_DA_NHAN_XET` | Dòng sản phẩm này đã được gửi nhận xét trước đó (`BR-009`) |
+| **422 Unprocessable** | `TAM_HET_HANG` | Biến thể có tồn $\le 10$ hoặc số lượng mua vượt tồn khả dụng (`BR-011`, `BR-012`) |
+| **422 Unprocessable** | `KHONG_THE_TINH_CUOC` | Địa chỉ không định vị được và không có biểu phí phân vùng dự phòng (`TC-SHIP-09`) |
+| **429 Too Many Req** | `GIOI_HAN_TAN_SUAT` | Vượt ngưỡng tần suất gửi request cho phép (`SEC-012`) |
+| **500 Internal Error** | `LOI_HE_THONG` | Lỗi máy chủ; không lộ stack trace hay SQL ra ngoài (`SEC-019`) |
+
+---
+
+## 2. PHÂN HỆ KHÁCH HÀNG & MUA SẮM CÔNG KHAI (`/api/v1/cong-khai`)
+
+### 2.1. Danh mục & Sản phẩm (FR-001 đến FR-007)
+
+#### `GET /api/v1/cong-khai/danh-muc`
+- **Mục đích:** Lấy danh sách 5 nhóm danh mục sản phẩm đang hoạt động để hiển thị menu và thanh lọc.
+- **Quyền:** Công khai (`C`).
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": null,
+  "duLieu": [
+    {
+      "id": 1,
+      "ten": "Trà Đà Lạt",
+      "slug": "tra-da-lat",
+      "moTa": "Trà ô long, trà atiso và các dòng trà cao nguyên đóng gói",
+      "thuTu": 1
+    },
+    {
+      "id": 2,
+      "ten": "Cà phê Cầu Đất & các dòng cà phê",
+      "slug": "ca-phe-cau-dat",
+      "moTa": "Cà phê Arabica Cầu Đất nguyên chất và Robusta Lâm Đồng",
+      "thuTu": 2
+    },
+    {
+      "id": 3,
+      "ten": "Bột Matcha & sản phẩm liên quan",
+      "slug": "bot-matcha",
+      "moTa": "Bột trà xanh matcha nguyên chất và các chế phẩm",
+      "thuTu": 3
+    },
+    {
+      "id": 4,
+      "ten": "Trái cây sấy, hồng treo gió & mứt",
+      "slug": "trai-cay-say-hong-treo-gio-mut",
+      "moTa": "Hồng treo gió công nghệ Nhật, trái cây sấy dẻo và mứt truyền thống",
+      "thuTu": 4
+    },
+    {
+      "id": 5,
+      "ten": "Hạt dinh dưỡng",
+      "slug": "hat-dinh-duong",
+      "moTa": "Hạt mắc ca nứt vỏ, hạt điều rang củi",
+      "thuTu": 5
+    }
+  ],
+  "thoiGian": "2026-11-19T04:30:00.000Z"
+}
+```
+
+#### `GET /api/v1/cong-khai/san-pham`
+- **Mục đích:** Danh sách sản phẩm có tìm kiếm không dấu, lọc theo danh mục, khoảng giá, sắp xếp và phân trang (FR-001, FR-003, FR-004, FR-005).
+- **Quyền:** Công khai (`C`).
+- **Tham số truy vấn (Query Params):**
+  - `tuKhoa` (string, tùy chọn): Từ khóa tìm kiếm tiếng Việt (hỗ trợ có dấu và không dấu).
+  - `danhMucSlug` (string, tùy chọn): Lọc theo danh mục.
+  - `giaTu` (number, tùy chọn): Giá thấp nhất (VND).
+  - `giaDen` (number, tùy chọn): Giá cao nhất (VND).
+  - `sapXep` (string, mặc định `moi-nhat`): `moi-nhat`, `gia-tang-dan`, `gia-giam-dan`, `ban-chay`.
+  - `trang` (int, mặc định `0`): Chỉ số trang (bắt đầu từ 0).
+  - `kichThuoc` (int, mặc định `12`): Số sản phẩm mỗi trang.
+- **Quy tắc hiển thị (FR-006, BR-011):** Sản phẩm chỉ hiển thị các biến thể chưa xóa mềm (`deleted_at IS NULL`). Mỗi biến thể tự động tính trạng thái:
+  - Tồn kho $> 10$: `trangThaiTonKho = 'CON_HANG'`.
+  - Tồn kho $\le 10$: `trangThaiTonKho = 'TAM_HET_HANG'`.
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "duLieu": {
+    "noiDung": [
+      {
+        "id": 10,
+        "ten": "Trà Atiso Túi Lọc Đặc Biệt",
+        "slug": "tra-atiso-tui-loc-dac-biet",
+        "moTaNgan": "100% bông atiso nguyên chất Đà Lạt, thanh nhiệt giải độc",
+        "danhMucId": 1,
+        "tenDanhMuc": "Trà Đà Lạt",
+        "anhDaiDien": "/images/tra-sua-matcha-latte-dalatfarm.jpg",
+        "giaThapNhat": 85000,
+        "giaCaoNhat": 160000,
+        "conHang": true,
+        "soLuongBienThe": 2
+      }
+    ],
+    "trangHienTai": 0,
+    "kichThuocTrang": 12,
+    "tongSoPhanTu": 1,
+    "tongSoTrang": 1
+  }
+}
+```
+
+#### `GET /api/v1/cong-khai/san-pham/{slug}`
+- **Mục đích:** Xem chi tiết sản phẩm, bộ sưu tập ảnh và danh sách biến thể đóng gói (FR-002, FR-006, FR-007).
+- **Quyền:** Công khai (`C`).
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "duLieu": {
+    "id": 10,
+    "ten": "Trà Atiso Túi Lọc Đặc Biệt",
+    "slug": "tra-atiso-tui-loc-dac-biet",
+    "moTaNgan": "100% bông atiso nguyên chất Đà Lạt, thanh nhiệt giải độc",
+    "moTa": "Nội dung chi tiết về vùng trồng, hương vị, hướng dẫn sử dụng và chứng nhận cơ sở...",
+    "danhMuc": {
+      "id": 1,
+      "ten": "Trà Đà Lạt",
+      "slug": "tra-da-lat"
+    },
+    "danhSachAnh": [
+      {
+        "id": 1,
+        "url": "/images/tra-sua-matcha-latte-dalatfarm.jpg",
+        "altText": "Hộp trà Atiso túi lọc NutriDaLat",
+        "laAnhDaiDien": true
+      }
+    ],
+    "danhSachBienThe": [
+      {
+        "id": 101,
+        "sku": "ATISO-TL-20",
+        "tenBienThe": "Hộp 20 túi lọc (40g)",
+        "quyCach": "Hộp 20 túi lọc",
+        "giaBan": 85000,
+        "trangThaiTonKho": "CON_HANG",
+        "choPhepDat": true
+      },
+      {
+        "id": 102,
+        "sku": "ATISO-TL-50",
+        "tenBienThe": "Hộp 50 túi lọc (100g)",
+        "quyCach": "Hộp 50 túi lọc",
+        "giaBan": 160000,
+        "trangThaiTonKho": "TAM_HET_HANG",
+        "choPhepDat": false
+      }
+    ]
+  }
+}
+```
+
+---
+
+### 2.2. Địa giới hành chính nội bộ (FR-012, D-05)
+
+#### `GET /api/v1/cong-khai/dia-ban/tinh-thanh`
+- **Mục đích:** Danh sách tỉnh/thành phố trực thuộc Trung ương đang có hiệu lực.
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "duLieu": [
+    { "id": 1, "ma": "HP", "ten": "Hải Phòng" },
+    { "id": 2, "ma": "HN", "ten": "Hà Nội" },
+    { "id": 3, "ma": "LD", "ten": "Lâm Đồng" }
+  ]
+}
+```
+
+#### `GET /api/v1/cong-khai/dia-ban/phuong-xa?tinhThanhId={tinhThanhId}`
+- **Mục đích:** Danh sách phường/xã trực thuộc tỉnh/thành đã chọn.
+- **Ràng buộc:** `tinhThanhId` bắt buộc, chỉ trả về các phường/xã có `dang_hieu_luc = true`.
+
+---
+
+### 2.3. Báo giá cước tạm tính & Đặt hàng COD (FR-012, FR-013, FR-045, DB-D14, DB-D15)
+
+#### `POST /api/v1/cong-khai/van-chuyen/bao-gia-tam-tinh`
+- **Mục đích:** Tính cước vận chuyển Hybrid (ưu tiên cự ly km qua Geoapify Routing API, fallback biểu phí 3 cấp) và sinh `Quote Token` có chữ ký HMAC-SHA256, TTL 15 phút.
+- **Quyền:** Công khai (`C`). Tối thiểu hóa dữ liệu (SEC-014): chỉ nhận địa chỉ để định vị, tuyệt đối không gửi họ tên hay SĐT.
+- **Request Body:**
+```json
+{
+  "tinhThanhId": 1,
+  "phuongXaId": 15,
+  "diaChiChiTiet": "Số 42 Lạch Tray",
+  "danhSachMuc": [
+    { "bienTheId": 101, "soLuong": 2 }
+  ]
+}
+```
+- **Xử lý Backend:**
+  1. Thẩm định biến thể, giá bán và tồn kho $> 10$.
+  2. Định vị địa chỉ qua Geoapify Geocoding API (hoặc fallback).
+  3. Tính cước theo công thức phân bậc bước km (Phương án A, D-13/M-04):
+     $$\text{FeeRaw} = P_{\text{base}} + \left\lceil \frac{\max(0, \text{Distance} - d_{\text{base}})}{\Delta d} \right\rceil \times P_{\text{step}}$$
+     $$\text{FeeFinal} = \min\left(\left\lceil \frac{\text{FeeRaw}}{1000} \right\rceil \times 1000, P_{\text{cap}}\right)$$
+  4. Tạo payload signed token và ký số HMAC-SHA256 bằng khóa máy chủ (`server_secret`).
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "duLieu": {
+    "quoteToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "thoiHanGiay": 900,
+    "hetHanLuc": "2026-11-19T04:45:00.000Z",
+    "tienHang": 170000,
+    "phiVanChuyen": 25000,
+    "tongCod": 195000,
+    "khoangCachKm": 8.450,
+    "nguonKhoangCach": "GEOAPIFY_PRECISE",
+    "phuongThucTinhPhi": "GEOAPIFY_KM",
+    "soNgayGiaoMin": 1,
+    "soNgayGiaoMax": 2,
+    "thongBaoDichVu": "Cước vận chuyển được tính toán dựa trên cự ly đường bộ từ kho Hải Phòng qua dịch vụ bản đồ Geoapify (dữ liệu bản đồ © OpenStreetMap contributors)."
+  }
+}
+```
+
+#### `POST /api/v1/cong-khai/don-hang/dat-cod`
+- **Mục đích:** Khách hàng xác nhận đặt đơn hàng COD không cần tài khoản (FR-013).
+- **Headers:**
+  - `X-Idempotency-Key` (string, bắt buộc): UUID v4 do Frontend sinh nhằm chống tạo đơn trùng (D-07).
+- **Request Body:**
+```json
+{
+  "quoteToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "hoTenNguoiNhan": "Nguyễn Văn An",
+  "soDienThoai": "0987654321",
+  "tinhThanhId": 1,
+  "phuongXaId": 15,
+  "diaChiChiTiet": "Số 42 Lạch Tray",
+  "ghiChuGiaoHang": "Giao giờ hành chính",
+  "danhSachMuc": [
+    { "bienTheId": 101, "soLuong": 2 }
+  ],
+  "tongCodXacNhan": 195000
+}
+```
+- **Quy trình thẩm định Backend:**
+  1. Kiểm tra `X-Idempotency-Key`: nếu đã tồn tại và cùng `hash_yeu_cau`, trả lại đơn hàng cũ ngay (Idempotent Replay).
+  2. Xác thực chữ ký HMAC của `quoteToken`: kiểm tra thời hạn (chưa quá TTL 15 phút), so khớp `cart_items_hash` và `shipping_address_hash`.
+  3. Thẩm định lại toàn bộ tồn kho $> 10$ và tính lại tiền hàng + cước phí theo biểu phí đang áp dụng.
+  4. **Kiểm tra chênh lệch tổng tiền COD (TC-SHIP-08, DB-D14):** Nếu tổng COD tính lại **cao hơn** `tongCodXacNhan` (do biểu phí vừa đổi hoặc giá đổi) $\implies$ Trả `HTTP 409 Conflict` kèm bảng phân tích số tiền mới, từ chối tạo đơn âm thầm.
+  5. Tạo đơn ở trạng thái `CHO_XAC_NHAN`, snapshot cố định toàn bộ thông tin vận chuyển, sinh `token_xem_don` (32 bytes ngẫu nhiên) và lưu SHA-256 hash vào `quyen_truy_cap_don_hang`. **Chưa trừ tồn kho (BR-003).**
+- **Phản hồi thành công (HTTP 201 Created):**
+```json
+{
+  "thanhCong": true,
+  "thongDiep": "Đặt hàng thành công! Đơn hàng đang chờ nhân viên liên hệ xác nhận.",
+  "duLieu": {
+    "maDonHang": "NDL20261119-0001",
+    "trangThai": "CHO_XAC_NHAN",
+    "tienHang": 170000,
+    "phiVanChuyen": 25000,
+    "tongCod": 195000,
+    "tokenXemDon": "c4ca4238a0b923820dcc509a6f75849b...",
+    "lienKetBillQr": "/don-hang?token=c4ca4238a0b923820dcc509a6f75849b...",
+    "thoiGianTao": "2026-11-19T04:32:00.000Z"
+  }
+}
+```
+
+---
+
+### 2.4. Tra cứu đơn hàng Bill/QR & Đánh giá (FR-015 đến FR-017, FR-020 đến FR-022)
+
+#### `GET /api/v1/cong-khai/don-hang/tra-cuu`
+- **Mục đích:** Xem chi tiết đơn hàng thông qua liên kết Bill hoặc quét mã QR (FR-016, FR-017, D-02).
+- **Tham số truy vấn (Query Params):**
+  - `token` (string, bắt buộc): Chuỗi token xem đơn ngẫu nhiên 32 bytes.
+- **Xử lý Backend:**
+  - Băm SHA-256 `token` gửi lên, tìm trong `quyen_truy_cap_don_hang` với `muc_dich = 'XEM_DON'`.
+  - Kiểm tra `revoked_at IS NULL` và `expires_at > NOW()`.
+  - Áp dụng Masking số điện thoại: chỉ hiển thị dạng `098***4321`.
+  - Tuyệt đối không trả về tiến trình xử lý nội bộ của nhân viên (BR-004, BR-022).
+- **Phản hồi mẫu:**
+```json
+{
+  "thanhCong": true,
+  "duLieu": {
+    "maDonHang": "NDL20261119-0001",
+    "ngayDat": "2026-11-19T04:32:00.000Z",
+    "hoTenNguoiNhan": "Nguyễn Văn An",
+    "soDienThoaiMasked": "098***4321",
+    "diaChiGiaoHang": "Số 42 Lạch Tray, Phường Lạch Tray, Hải Phòng",
+    "danhSachHang": [
+      {
+        "chiTietDonHangId": 501,
+        "tenSanPham": "Trà Atiso Túi Lọc Đặc Biệt",
+        "tenBienThe": "Hộp 20 túi lọc (40g)",
+        "sku": "ATISO-TL-20",
+        "soLuong": 2,
+        "donGia": 85000,
+        "thanhTien": 170000,
+        "choPhepNhanXet": false,
+        "lyDoChuaNhanXet": "Đơn hàng chưa được giao thành công."
+      }
+    ],
+    "tienHang": 170000,
+    "phiVanChuyen": 25000,
+    "tongCod": 195000,
+    "phuongThucThanhToan": "COD"
+  }
+}
+```
+
+#### `POST /api/v1/cong-khai/don-hang/nhan-xet`
+- **Mục đích:** Khách hàng gửi nhận xét sản phẩm cho dòng hàng đã giao thành công (FR-020, FR-021, BR-007..010, BR-023, D-03).
+- **Request Body (hỗ trợ `multipart/form-data` hoặc JSON kèm upload ảnh):**
+```json
+{
+  "chiTietDonHangId": 501,
+  "soDienThoaiXacMinh": "0987654321",
+  "noiDung": "Trà thơm thanh, vị ngọt nhẹ rất dễ uống. Đóng gói cẩn thận.",
+  "danhSachObjectKeyAnh": [
+    "reviews/2026/11/review_501_1.webp"
+  ]
+}
+```
+- **Quy tắc thẩm định Backend:**
+  1. Đơn hàng phải ở trạng thái `GIAO_THANH_CONG`.
+  2. Thời hạn: `delivered_at <= now < delivered_at + 24 giờ` (`BR-008`).
+  3. Dòng đơn chưa từng gửi nhận xét (`UNIQUE chi_tiet_don_hang_id`).
+  4. Xác minh độc lập (D-03 Phương án 2): So khớp chính xác 10 số của `soDienThoaiXacMinh` với `don_hang.so_dien_thoai`. Kẻ nhặt được mã QR (chỉ thấy 4 số cuối `098***4321`) sẽ bị chặn ngay lập tức.
+  5. Nội dung văn bản bắt buộc, tối đa 3 ảnh, không có điểm sao (`BR-023`).
+  6. Lưu nhận xét ở trạng thái `CHO_DUYET`.
+
+#### `GET /api/v1/cong-khai/nhan-xet/san-pham/{sanPhamId}`
+- **Mục đích:** Xem các nhận xét của sản phẩm đã được Admin duyệt (`DA_DUYET`) (FR-022).
+- **Quyền:** Công khai (`C`). Không hiển thị nhận xét chờ duyệt, bị từ chối hoặc bị ẩn.
+
+---
+
+### 2.5. Liên hệ (FR-018, FR-019)
+
+#### `POST /api/v1/cong-khai/lien-he`
+- **Mục đích:** Khách gửi yêu cầu liên hệ hoặc đề nghị khảo sát tuyến vận chuyển (khi không tính được cước).
+- **Request Body:**
+```json
+{
+  "hoTen": "Trần Thị Lan",
+  "thongTinLienHe": "lan.tran@example.com hoặc 0912345678",
+  "chuDe": "Hỗ trợ khảo sát cước vận chuyển huyện đảo Cát Hải",
+  "noiDung": "Tôi muốn đặt 3 hộp hồng treo gió chuyển về đảo Cát Hải, nhờ cửa hàng báo cước."
+}
+```
+
+---
+
+## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
+
+### 3.1. Xác thực & Tài khoản (FR-023 đến FR-026, FR-035, FR-036)
+
+#### `POST /api/v1/quan-tri/auth/dang-nhap`
+- **Mục đích:** Đăng nhập nhân viên/admin bằng tài khoản nội bộ (FR-023, SEC-001..004).
+- **Request Body:**
+```json
+{
+  "tenDangNhap": "admin",
+  "matKhau": "MatKhauBaoMat@123"
+}
+```
+- **Phản hồi:** Trả về access token JWT ngắn hạn kèm thông tin tài khoản và danh sách mã quyền RBAC.
+
+#### `POST /api/v1/quan-tri/auth/dang-xuat`
+- **Mục đích:** Vô hiệu hóa phiên làm việc hiện tại (FR-024).
+
+#### `POST /api/v1/quan-tri/auth/doi-mat-khau`
+- **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
+
+#### `GET /api/v1/quan-tri/tai-khoan` & `POST /api/v1/quan-tri/tai-khoan`
+- **Mục đích:** Quản lý tài khoản nội bộ (Admin duy nhất có quyền `TAI_KHOAN_QUAN_LY`) (FR-035).
+
+---
+
+### 3.2. Quản lý Sản phẩm, Danh mục & Tồn kho (FR-027 đến FR-030)
+
+#### `POST /api/v1/quan-tri/san-pham` / `PUT /api/v1/quan-tri/san-pham/{id}`
+- **Quyền:** `SAN_PHAM_TAO`, `SAN_PHAM_SUA`.
+- **Nghiệp vụ:** Quản lý thông tin sản phẩm, không dùng trạng thái thủ công thay thế ngưỡng tồn kho (BR-011).
+
+#### `DELETE /api/v1/quan-tri/san-pham/{id}`
+- **Quyền:** `SAN_PHAM_XOA_MEM`.
+- **Nghiệp vụ:** Ngừng kinh doanh sản phẩm bằng xóa mềm (`deleted_at = NOW()`), bảo toàn lịch sử đơn cũ (BR-016).
+
+#### `POST /api/v1/quan-tri/ton-kho/dieu-chinh`
+- **Quyền:** `TON_KHO_DIEU_CHINH`.
+- **Nghiệp vụ:** Điều chỉnh kiểm kê, nhập hàng mới từ nhà cung cấp hoặc xuất hủy hàng hỏng. Bắt buộc ghi sổ cái `bien_dong_ton_kho`, cập nhật `ton_sau = ton_truoc + delta` nguyên tử.
+
+---
+
+### 3.3. Quản lý Đơn hàng & Vòng đời COD (FR-031 đến FR-034, FR-046 đến FR-051)
+
+#### `GET /api/v1/quan-tri/don-hang`
+- **Quyền:** `DON_HANG_XEM`.
+- **Nghiệp vụ:** Danh sách đơn hàng nội bộ, lọc theo trạng thái. Tự động gắn cờ cảnh báo `canXuLy = true` cho các đơn `CHO_XAC_NHAN` quá 24 giờ (BR-014, FR-031).
+
+#### `GET /api/v1/quan-tri/don-hang/{id}`
+- **Quyền:** `DON_HANG_XEM_CHI_TIET`.
+- **Nghiệp vụ:** Xem đầy đủ chi tiết đơn hàng, lịch sử chuyển trạng thái, các lần giao hàng và phiếu hoàn.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/xac-nhan-don`
+- **Quyền:** `DON_HANG_XAC_NHAN` (FR-046, BR-003, BR-013).
+- **Request Body:**
+```json
+{
+  "ghiChuGoiDien": "Đã gọi xác nhận với khách lúc 09:30, khách đồng ý tổng COD 195.000đ."
+}
+```
+- **Xử lý Transactional Backend:**
+  1. Khóa dòng đơn hàng `FOR UPDATE`. Kiểm tra trạng thái hiện tại là `CHO_XAC_NHAN`.
+  2. Khóa các biến thể sản phẩm theo thứ tự `id ASC` (`DB-T01`, `DB-T02`).
+  3. Kiểm tra điều kiện tồn kho thời điểm xác nhận: Mọi biến thể phải còn tồn $> 10$ VÀ đủ số lượng đặt (`TC-SALE-008`).
+  4. Trừ tồn kho và ghi sổ `bien_dong_ton_kho` loại `XUAT_BAN_DON` (`so_luong_thay_doi < 0`).
+  5. Chuyển trạng thái đơn sang `DANG_CHUAN_BI`, ghi nhận `confirmed_at = NOW()`.
+  6. Ghi nhật ký vào `lich_su_don_hang`.
+
+#### `PUT /api/v1/quan-tri/don-hang/{id}/chinh-sua`
+- **Quyền:** `DON_HANG_CHINH_SUA` (FR-047, AUTH-010, DB-T06).
+- **Điều kiện:** Đơn phải ở trạng thái `CHO_XAC_NHAN` hoặc `DANG_CHUAN_BI` (chưa bàn giao shipper). Bắt buộc khách hàng đã đồng ý.
+- **Nghiệp vụ:** Nếu sửa địa chỉ, Backend tính lại cước phí, cự ly và cập nhật snapshot; nếu sửa số lượng hàng, tính delta và điều chỉnh tồn kho đồng bộ.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/huy-don`
+- **Quyền:** `DON_HANG_HUY` (FR-048, BR-018, DB-T04, DB-T05).
+- **Request Body:**
+```json
+{
+  "lyDoHuy": "Khách hàng đổi ý, yêu cầu hủy đơn qua điện thoại"
+}
+```
+- **Xử lý Backend:** Bắt buộc có lý do. Nếu đơn `CHO_XAC_NHAN`: chỉ chuyển `DA_HUY`, không hoàn tồn. Nếu đơn `DANG_CHUAN_BI`: chuyển `DA_HUY` và hoàn tồn kho đúng một lần qua sổ `bien_dong_ton_kho` loại `HOAN_TRA_DON_HUY` trong cùng transaction.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/ban-giao-van-chuyen`
+- **Quyền:** `DON_HANG_CAP_NHAT_TRANG_THAI`.
+- **Nghiệp vụ:** Chuyển trạng thái từ `DANG_CHUAN_BI` sang `DANG_GIAO`, ghi nhận bản ghi `lan_giao_hang` lần thứ nhất.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/giao-thanh-cong`
+- **Quyền:** `DON_HANG_XAC_NHAN_GIAO` (FR-034, BR-008, BR-022).
+- **Nghiệp vụ:** Chuyển trạng thái từ `DANG_GIAO` sang `GIAO_THANH_CONG`, ghi nhận `delivered_at = NOW()`. Mốc thời gian này mở cửa sổ nhận xét 24 giờ cho khách hàng.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/giao-that-bai`
+- **Quyền:** `DON_HANG_XU_LY_GIAO_THAT_BAI` (FR-049, BR-019).
+- **Nghiệp vụ:** Chuyển đơn sang `GIAO_THAT_BAI`. Kích hoạt mốc theo dõi 72 giờ (tính từ `lan_giao_hang.thoi_diem_ket_thuc`).
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/phieu-hoan-hang`
+- **Quyền:** `DON_HANG_XU_LY_HOAN` (FR-050, BR-020, D-06, BLOCK-01).
+- **Nghiệp vụ:** Tiếp nhận hàng hoàn về kho. Mỗi đơn tối đa 1 phiếu hoàn tổng hợp (`phieu_hoan_hang`). Phân loại `so_luong_dat_chuan` và `so_luong_khong_dat`. **Chỉ phần đạt chuẩn mới được cộng tăng tồn kho bán được** qua sổ `bien_dong_ton_kho` loại `NHAP_HANG_HOAN_DAT_CHUAN`.
+
+#### `POST /api/v1/quan-tri/don-hang/{id}/cap-lai-bill`
+- **Quyền:** `BILL_HO_TRO_TRUY_CAP` (FR-051, D-02).
+- **Nghiệp vụ:** Thu hồi token xem đơn cũ và cấp token mới cho khách sau khi xác minh danh tính.
+
+---
+
+### 3.4. Cấu hình Vận chuyển & Phân vùng (FR-044, DB-D13, DB-D15)
+
+#### `GET /api/v1/quan-tri/van-chuyen/bang-phi`
+- **Quyền:** `PHI_VAN_CHUYEN_XEM` hoặc `PHI_VAN_CHUYEN_CAU_HINH`.
+- **Nghiệp vụ:** Xem danh sách các quy tắc cước `KM_STEP` và `FALLBACK_ZONE`.
+
+#### `POST /api/v1/quan-tri/van-chuyen/bang-phi`
+- **Quyền:** `PHI_VAN_CHUYEN_CAU_HINH` (Admin duy nhất).
+- **Nghiệp vụ:** Cập nhật công thức bước km hoặc biểu phí dự phòng. Áp dụng cơ chế **quản lý phiên bản bất biến (DB-D15)**: đóng hiệu lực bản ghi cũ (`dang_ap_dung = false, hieu_luc_den = NOW()`) và chèn bản ghi mới với ID mới trong cùng transaction.
+
+---
+
+### 3.5. Kiểm duyệt Đánh giá, CSKH, CMS & Báo cáo (FR-037 đến FR-043)
+
+#### `PUT /api/v1/quan-tri/nhan-xet/{id}/kiem-duyet`
+- **Quyền:** `DANH_GIA_KIEM_DUYET` (Admin).
+- **Request Body:** `{ "trangThai": "DA_DUYET" | "TU_CHOI", "lyDoTuChoi": "..." }`.
+
+#### `GET /api/v1/quan-tri/bao-cao/doanh-thu-va-don-hang`
+- **Quyền:** `BAO_CAO_XEM` (Admin).
+
+#### `GET /api/v1/quan-tri/nhat-ky-hoat-dong`
+- **Quyền:** `NHAT_KY_XEM` (Admin).
+
+---
+
+## 4. TỔNG HỢP ÁNH XẠ 51 YÊU CẦU CHỨC NĂNG (FR) VÀO API
+
+| Mã FR | Tên chức năng | Phân vùng | Phương thức & Đường dẫn API | Mã quyền RBAC |
+|---|---|---|---|---|
+| `FR-001` | Xem danh sách sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham` | Công khai (`C`) |
+| `FR-002` | Xem chi tiết sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
+| `FR-003` | Tìm kiếm sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?tuKhoa=...` | Công khai (`C`) |
+| `FR-004` | Lọc và sắp xếp sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?danhMucSlug=...` | Công khai (`C`) |
+| `FR-005` | Phân trang danh sách | Công khai | `GET /api/v1/cong-khai/san-pham?trang=0&kichThuoc=12` | Công khai (`C`) |
+| `FR-006` | Chọn biến thể sản phẩm | Công khai | Nằm trong `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
+| `FR-007` | Kiểm tra khả năng mua | Công khai | Nằm trong `trangThaiTonKho` và `choPhepDat` | Công khai (`C`) |
+| `FR-008` | Thêm biến thể vào giỏ | Client | Quản lý tại Pinia Store `gioHang.js` | Công khai (`C`) |
+| `FR-009` | Điều chỉnh số lượng giỏ | Client | Quản lý tại Pinia Store `gioHang.js` | Công khai (`C`) |
+| `FR-010` | Xóa sản phẩm khỏi giỏ | Client | Quản lý tại Pinia Store `gioHang.js` | Công khai (`C`) |
+| `FR-011` | Xem tổng tiền tạm tính | Client | Computed property trong Pinia Store | Công khai (`C`) |
+| `FR-012` | Nhập thông tin giao hàng | Công khai | Dữ liệu nộp tại endpoint tính cước & đặt hàng | Công khai (`C`) |
+| `FR-013` | Đặt hàng COD | Công khai | `POST /api/v1/cong-khai/don-hang/dat-cod` | Công khai (`C`) |
+| `FR-014` | Kết quả đặt hàng & lưu Bill | Công khai | Payload phản hồi của `dat-cod` | Công khai (`C`) |
+| `FR-015` | Tạo Bill ảnh & QR | Công khai | Payload `dat-cod` trả `tokenXemDon` & QR URL | Công khai (`C`) |
+| `FR-016` | Kiểm tra quyền truy cập Bill | Công khai | Backend xác minh SHA-256 hash của token | Quyền xem (`V`) |
+| `FR-017` | Xem chi tiết đúng đơn | Công khai | `GET /api/v1/cong-khai/don-hang/tra-cuu?token=...` | Quyền xem (`V`) |
+| `FR-018` | Gửi liên hệ | Công khai | `POST /api/v1/cong-khai/lien-he` | Công khai (`C`) |
+| `FR-019` | Xem kết quả gửi liên hệ | Công khai | Phản hồi của `POST /api/v1/cong-khai/lien-he` | Công khai (`C`) |
+| `FR-020` | Kiểm tra quyền nhận xét | Công khai | `GET /api/v1/cong-khai/don-hang/tra-cuu` (`choPhepNhanXet`) | Quyền xem (`V`) |
+| `FR-021` | Gửi nhận xét sản phẩm | Công khai | `POST /api/v1/cong-khai/don-hang/nhan-xet` | Quyền xem (`V`) + SĐT |
+| `FR-022` | Xem nhận xét đã duyệt | Công khai | `GET /api/v1/cong-khai/nhan-xet/san-pham/{sanPhamId}` | Công khai (`C`) |
+| `FR-023` | Đăng nhập quản trị | Quản trị | `POST /api/v1/quan-tri/auth/dang-nhap` | Công khai xác thực |
+| `FR-024` | Đăng xuất | Quản trị | `POST /api/v1/quan-tri/auth/dang-xuat` | Xác thực (`P/A`) |
+| `FR-025` | Quản lý thông tin cá nhân | Quản trị | `GET/PUT /api/v1/quan-tri/nguoi-dung/ho-so` | Xác thực (`P/A`) |
+| `FR-026` | Đổi mật khẩu | Quản trị | `POST /api/v1/quan-tri/auth/doi-mat-khau` | Xác thực (`P/A`) |
+| `FR-027` | Quản lý danh mục | Quản trị | `POST/PUT /api/v1/quan-tri/danh-muc` | `DANH_MUC_TAO`, `DANH_MUC_SUA` |
+| `FR-028` | Quản lý sản phẩm | Quản trị | `POST/PUT/DELETE /api/v1/quan-tri/san-pham` | `SAN_PHAM_TAO`, `SAN_PHAM_SUA`, `SAN_PHAM_XOA_MEM` |
+| `FR-029` | Quản lý biến thể | Quản trị | `POST/PUT /api/v1/quan-tri/bien-the` | `BIEN_THE_QUAN_LY` |
+| `FR-030` | Quản lý tồn kho | Quản trị | `GET/POST /api/v1/quan-tri/ton-kho/...` | `TON_KHO_XEM`, `TON_KHO_DIEU_CHINH` |
+| `FR-031` | Xem danh sách đơn hàng | Quản trị | `GET /api/v1/quan-tri/don-hang` | `DON_HANG_XEM` |
+| `FR-032` | Xem chi tiết đơn nội bộ | Quản trị | `GET /api/v1/quan-tri/don-hang/{id}` | `DON_HANG_XEM_CHI_TIET` |
+| `FR-033` | Cập nhật trạng thái đơn | Quản trị | Các endpoint trạng thái chuyên biệt | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| `FR-034` | Ghi nhận giao thành công | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-thanh-cong` | `DON_HANG_XAC_NHAN_GIAO` |
+| `FR-035` | Quản lý tài khoản nội bộ | Quản trị | `GET/POST/PUT /api/v1/quan-tri/tai-khoan` | `TAI_KHOAN_QUAN_LY` (Admin) |
+| `FR-036` | Quản lý vai trò & quyền | Quản trị | `GET/PUT /api/v1/quan-tri/vai-tro` | `VAI_TRO_QUAN_LY`, `PHAN_QUYEN_QUAN_LY` |
+| `FR-037` | Quản lý bài viết | Quản trị | `GET/POST/PUT /api/v1/quan-tri/bai-viet` | `BAI_VIET_QUAN_LY` |
+| `FR-038` | Quản lý banner | Quản trị | `GET/POST/PUT /api/v1/quan-tri/banner` | `BANNER_QUAN_LY` |
+| `FR-039` | Quản lý nội dung trang chủ | Quản trị | `GET/PUT /api/v1/quan-tri/cau-hinh-trang-chu` | `TRANG_CHU_QUAN_LY` (Admin) |
+| `FR-040` | Kiểm duyệt nhận xét | Quản trị | `PUT /api/v1/quan-tri/nhan-xet/{id}/kiem-duyet` | `DANH_GIA_KIEM_DUYET` (Admin) |
+| `FR-041` | Quản lý liên hệ | Quản trị | `GET/PUT /api/v1/quan-tri/lien-he` | `LIEN_HE_XEM`, `LIEN_HE_XU_LY` |
+| `FR-042` | Xem báo cáo quản trị | Quản trị | `GET /api/v1/quan-tri/bao-cao/...` | `BAO_CAO_XEM` (Admin) |
+| `FR-043` | Xem nhật ký hoạt động | Quản trị | `GET /api/v1/quan-tri/nhat-ky-hoat-dong` | `NHAT_KY_XEM` (Admin) |
+| `FR-044` | Cấu hình bảng phí ship | Quản trị | `POST /api/v1/quan-tri/van-chuyen/bang-phi` | `PHI_VAN_CHUYEN_CAU_HINH` (Admin) |
+| `FR-045` | Tính phí giao hàng & ETA | Công khai | `POST /api/v1/cong-khai/van-chuyen/bao-gia-tam-tinh` | Công khai (`C`) |
+| `FR-046` | Gọi điện xác nhận đơn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/xac-nhan-don` | `DON_HANG_XAC_NHAN` |
+| `FR-047` | Chỉnh sửa đơn trước bàn giao | Quản trị | `PUT /api/v1/quan-tri/don-hang/{id}/chinh-sua` | `DON_HANG_CHINH_SUA` |
+| `FR-048` | Hủy đơn và xử lý hoàn tồn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/huy-don` | `DON_HANG_HUY` |
+| `FR-049` | Xử lý giao thất bại | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-that-bai` | `DON_HANG_XU_LY_GIAO_THAT_BAI` |
+| `FR-050` | Tiếp nhận kiểm tra hoàn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/phieu-hoan-hang` | `DON_HANG_XU_LY_HOAN` |
+| `FR-051` | Cấp lại / thu hồi quyền Bill | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/cap-lai-bill` | `BILL_HO_TRO_TRUY_CAP` |
