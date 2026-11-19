@@ -13,9 +13,11 @@ export class LoiApi extends Error {
 
 export async function goiApi(duongDan, tuyChon = {}) {
   const url = `${API_BASE_URL}${duongDan.startsWith('/') ? duongDan : `/${duongDan}`}`
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('nutridalat_token') : null
   const headers = {
     Accept: 'application/json',
     ...(tuyChon.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(tuyChon.headers || {}),
   }
 

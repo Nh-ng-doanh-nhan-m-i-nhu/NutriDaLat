@@ -1,13 +1,37 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 /**
- * Quan ly gio hang phia trinh duyet (tam tinh).
- * Luu y nghiep vu BR-003 / FR-011: gia ban, ton kho va tong COD cuoi cung
- * luon do Backend tinh va kiem tra lai khi tao don hang.
+ * Quản lý giỏ hàng phía trình duyệt (tạm tính).
+ * Lưu ý nghiệp vụ BR-003 / FR-011: giá bán, tồn kho và tổng COD cuối cùng
+ * luôn do Backend tính và kiểm tra lại khi tạo đơn hàng.
  */
 export const useGioHangStore = defineStore('gioHang', () => {
-  const danhSachMuc = ref([])
+  let khoiTao = []
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const luuTru = localStorage.getItem('nutridalat_giohang')
+      if (luuTru) khoiTao = JSON.parse(luuTru)
+    } catch {
+      khoiTao = []
+    }
+  }
+
+  const danhSachMuc = ref(khoiTao)
+
+  if (typeof localStorage !== 'undefined') {
+    watch(
+      danhSachMuc,
+      (val) => {
+        try {
+          localStorage.setItem('nutridalat_giohang', JSON.stringify(val))
+        } catch {
+          // ignore
+        }
+      },
+      { deep: true },
+    )
+  }
 
   const tongSoLuong = computed(() =>
     danhSachMuc.value.reduce((tong, muc) => tong + muc.soLuong, 0),
@@ -37,11 +61,14 @@ export const useGioHangStore = defineStore('gioHang', () => {
     } else {
       danhSachMuc.value.push({
         bienTheId: mucMoi.bienTheId,
+        sanPhamId: mucMoi.sanPhamId || null,
         tenSanPham: mucMoi.tenSanPham || '',
         tenBienThe: mucMoi.tenBienThe || '',
         sku: mucMoi.sku || '',
+        quyCach: mucMoi.quyCach || '',
         donGiaTamTinh: Math.round(donGia),
         soLuong: soLuongThem,
+        anhDaiDien: mucMoi.anhDaiDien || '',
       })
     }
   }

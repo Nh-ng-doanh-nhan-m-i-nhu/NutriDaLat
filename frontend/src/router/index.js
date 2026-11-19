@@ -1,6 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import TrangChu from '@/views/TrangChu.vue'
-import TrangDangPhatTrien from '@/views/TrangDangPhatTrien.vue'
+import DanhSachSanPham from '@/views/DanhSachSanPham.vue'
+import ChiTietSanPham from '@/views/ChiTietSanPham.vue'
+import GioHang from '@/views/GioHang.vue'
+import ThanhToan from '@/views/ThanhToan.vue'
+import KetQuaDatHang from '@/views/KetQuaDatHang.vue'
+import GioiThieu from '@/views/GioiThieu.vue'
+import LienHe from '@/views/LienHe.vue'
+import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
+import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
 
 const routes = [
   {
@@ -12,42 +20,56 @@ const routes = [
   {
     path: '/san-pham',
     name: 'san-pham',
-    component: TrangDangPhatTrien,
-    meta: {
-      tieuDe: 'Sản phẩm — NutriDaLat',
-      tenPhanHe: 'Danh mục & Sản phẩm (FR-001 đến FR-007)',
-      giaiDoan: 'Giai đoạn 4 & 6 (nối API PostgreSQL thật)',
-    },
+    component: DanhSachSanPham,
+    meta: { tieuDe: 'Đặc sản Đà Lạt — NutriDaLat' },
+  },
+  {
+    path: '/san-pham/:slug',
+    name: 'chi-tiet-san-pham',
+    component: ChiTietSanPham,
+    meta: { tieuDe: 'Chi tiết sản phẩm — NutriDaLat' },
   },
   {
     path: '/gio-hang',
     name: 'gio-hang',
-    component: TrangDangPhatTrien,
-    meta: {
-      tieuDe: 'Giỏ hàng & Đặt COD — NutriDaLat',
-      tenPhanHe: 'Giỏ hàng, Đặt COD & Bill QR (FR-008 đến FR-017)',
-      giaiDoan: 'Giai đoạn 5 & 6 (nối API Hybrid Geoapify & Quote Token)',
-    },
+    component: GioHang,
+    meta: { tieuDe: 'Giỏ hàng — NutriDaLat' },
+  },
+  {
+    path: '/thanh-toan',
+    name: 'thanh-toan',
+    component: ThanhToan,
+    meta: { tieuDe: 'Đặt hàng COD — NutriDaLat' },
+  },
+  {
+    path: '/tra-cuu-don-hang',
+    name: 'tra-cuu-don-hang',
+    component: KetQuaDatHang,
+    meta: { tieuDe: 'Tra cứu phiếu giao hàng (Bill) — NutriDaLat' },
+  },
+  {
+    path: '/gioi-thieu',
+    name: 'gioi-thieu',
+    component: GioiThieu,
+    meta: { tieuDe: 'Giới thiệu thương hiệu — NutriDaLat' },
   },
   {
     path: '/lien-he',
     name: 'lien-he',
-    component: TrangDangPhatTrien,
-    meta: {
-      tieuDe: 'Liên hệ — NutriDaLat',
-      tenPhanHe: 'Liên hệ & Hỗ trợ khách hàng (FR-018, FR-019)',
-      giaiDoan: 'Giai đoạn 5 & 6',
-    },
+    component: LienHe,
+    meta: { tieuDe: 'Liên hệ & CSKH — NutriDaLat' },
   },
   {
     path: '/quan-tri/dang-nhap',
     name: 'quan-tri-dang-nhap',
-    component: TrangDangPhatTrien,
-    meta: {
-      tieuDe: 'Đăng nhập quản trị — NutriDaLat',
-      tenPhanHe: 'Cổng quản trị nội bộ & RBAC (FR-023 đến FR-051)',
-      giaiDoan: 'Giai đoạn 4 & 6 (xác thực Spring Security)',
-    },
+    component: DangNhapAdmin,
+    meta: { tieuDe: 'Đăng nhập quản trị — NutriDaLat' },
+  },
+  {
+    path: '/quan-tri/don-hang',
+    name: 'quan-tri-don-hang',
+    component: QuanTriDonHang,
+    meta: { tieuDe: 'Quản lý đơn hàng — NutriDaLat' },
   },
 ]
 

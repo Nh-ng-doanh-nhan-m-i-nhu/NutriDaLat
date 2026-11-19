@@ -7,8 +7,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.dto.donhang.*;
+import vn.nutridalat.backend.repository.PhuongXaRepository;
+import vn.nutridalat.backend.repository.TinhThanhRepository;
 import vn.nutridalat.backend.service.DonHangService;
 import vn.nutridalat.backend.service.VanChuyenService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/cong-khai")
@@ -16,11 +20,47 @@ public class DonHangCongKhaiController {
 
     private final VanChuyenService vanChuyenService;
     private final DonHangService donHangService;
+    private final TinhThanhRepository tinhThanhRepository;
+    private final PhuongXaRepository phuongXaRepository;
 
-    public DonHangCongKhaiController(VanChuyenService vanChuyenService, DonHangService donHangService) {
+    public DonHangCongKhaiController(
+            VanChuyenService vanChuyenService,
+            DonHangService donHangService,
+            TinhThanhRepository tinhThanhRepository,
+            PhuongXaRepository phuongXaRepository
+    ) {
         this.vanChuyenService = vanChuyenService;
         this.donHangService = donHangService;
+        this.tinhThanhRepository = tinhThanhRepository;
+        this.phuongXaRepository = phuongXaRepository;
     }
+
+    /**
+     * Tra cứu danh mục Tỉnh / Thành phố công khai phục vụ chọn địa chỉ
+     */
+    @GetMapping("/van-chuyen/tinh-thanh")
+    public ResponseEntity<PhanHoiApi<List<TinhThanhDto>>> layDanhSachTinhThanh() {
+        List<TinhThanhDto> dtos = tinhThanhRepository.findByDangHieuLucTrueOrderByTenAsc().stream()
+                .map(t -> new TinhThanhDto(t.getId(), t.getMa(), t.getTen()))
+                .toList();
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(dtos));
+    }
+
+    /**
+     * Tra cứu danh mục Phường / Xã theo Tỉnh công khai phục vụ tính cước
+     */
+    @GetMapping("/van-chuyen/phuong-xa")
+    public ResponseEntity<PhanHoiApi<List<PhuongXaDto>>> layDanhSachPhuongXa(
+            @RequestParam(name = "tinhThanhId") Long tinhThanhId
+    ) {
+        List<PhuongXaDto> dtos = phuongXaRepository.findByTinhThanhIdAndDangHieuLucTrueOrderByTenAsc(tinhThanhId).stream()
+                .map(p -> new PhuongXaDto(p.getId(), p.getMa(), p.getTen()))
+                .toList();
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(dtos));
+    }
+
+    public record TinhThanhDto(Long id, String ma, String ten) {}
+    public record PhuongXaDto(Long id, String ma, String ten) {}
 
     /**
      * FR-012, M-04, DB-D13, DB-D14: Báo giá vận chuyển công khai kèm Signed Quote Token
