@@ -388,7 +388,7 @@ onUnmounted(() => {
           <div class="col-12 col-lg-5">
             <div class="khung-trinh-dien-hero position-relative">
               <div class="the-anh-chinh-hero card border-0 overflow-hidden shadow-2xl position-relative">
-                <!-- Vùng ảnh chuyển đổi liên tục giữa các sản phẩm -->
+                <!-- Vùng ảnh chuyển đổi liên tục giữa các sản phẩm (Đã loại bỏ nhãn giá, tag, xuất xứ, nút xem và chấm điều hướng) -->
                 <div class="vung-anh-banner-chay position-relative" style="height: 440px;">
                   <Transition name="fade-banner" mode="out-in">
                     <img
@@ -398,44 +398,6 @@ onUnmounted(() => {
                       class="img-fluid w-100 h-100 object-fit-cover anh-banner-active"
                     />
                   </Transition>
-
-                  <!-- Nút chấm tròn chuyển banner -->
-                  <div class="cac-cham-banner-hero position-absolute top-0 end-0 m-3 d-flex gap-1 z-3">
-                    <button
-                      v-for="(sp, idx) in sanPhamBannerChay"
-                      :key="idx"
-                      type="button"
-                      class="cham-banner-item"
-                      :class="{ 'kich-hoat': idx === bannerHienTaiIndex }"
-                      :title="sp.ten"
-                      @click="chonBannerHero(idx)"
-                    ></button>
-                  </div>
-
-                  <!-- Thông tin nổi của sản phẩm đang chiếu -->
-                  <div class="thong-tin-noi-anh p-4 position-absolute bottom-0 start-0 w-100 z-2">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                      <span class="badge bg-warning text-dark px-3 py-1 fw-bold">
-                        {{ sanPhamBannerChay[bannerHienTaiIndex].tag }}
-                      </span>
-                      <span class="badge bg-dark bg-opacity-75 text-warning fw-bold fs-6 font-monospace">
-                        {{ sanPhamBannerChay[bannerHienTaiIndex].gia }}
-                      </span>
-                    </div>
-                    <h3 class="h5 fw-bold text-white mb-1">
-                      {{ sanPhamBannerChay[bannerHienTaiIndex].ten }}
-                    </h3>
-                    <p class="small text-white-50 mb-2">
-                      {{ sanPhamBannerChay[bannerHienTaiIndex].vung }}
-                    </p>
-                    <RouterLink
-                      :to="`/san-pham/${sanPhamBannerChay[bannerHienTaiIndex].slug}`"
-                      class="btn btn-sm nut-da-quy py-1 px-3 d-inline-flex align-items-center gap-1"
-                    >
-                      <span>Xem chi tiết</span>
-                      <ArrowRight :size="14" />
-                    </RouterLink>
-                  </div>
                 </div>
               </div>
 

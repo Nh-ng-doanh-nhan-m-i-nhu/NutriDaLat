@@ -76,12 +76,15 @@ function dienTaiKhoanMau(user, pass) {
       class="khung-dang-nhap shadow-2xl p-4 p-md-5 rounded-4 position-relative z-2"
       :class="{ 'rung-lac-loi': coLoi }"
     >
-      <!-- Logo và Tên Thương Hiệu -->
+      <!-- Logo và Tên Thương Hiệu NutriDaLat phát triển từ bản demo -->
       <div class="text-center mb-4">
-        <div class="logo-hop d-inline-flex align-items-center justify-content-center rounded-circle p-3 mb-2 shadow-sm">
-          <Leaf :size="32" class="text-warning" />
+        <div class="logo-hop-anh d-inline-block mb-2">
+          <img
+            src="/logo-nutridalat.jpg"
+            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
+            class="logo-login-anh shadow-sm"
+          />
         </div>
-        <h1 class="h3 fw-bold mb-1 ten-thuong-hieu">NutriDaLat</h1>
         <p class="text-muted small mb-0 phu-de-dang-nhap">
           Chào mừng trở lại! Vui lòng đăng nhập để tiếp tục quản trị.
         </p>
@@ -257,15 +260,15 @@ function dienTaiKhoanMau(user, pass) {
   transition: transform 0.3s ease;
 }
 
-/* Logo icon */
-.logo-hop {
-  background: linear-gradient(135deg, #193B29 0%, #244F38 100%);
-  box-shadow: 0 4px 15px rgba(25, 59, 41, 0.2);
-}
-
-.ten-thuong-hieu {
-  color: #193B29;
-  letter-spacing: -0.5px;
+/* Logo hình ảnh từ bản demo */
+.logo-login-anh {
+  height: 96px;
+  max-width: 260px;
+  object-fit: contain;
+  background-color: #f8f5ec;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 169, 60, 0.25);
 }
 
 .phu-de-dang-nhap {

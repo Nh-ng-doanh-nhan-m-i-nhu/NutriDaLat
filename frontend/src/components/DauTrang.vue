@@ -21,18 +21,8 @@ const moMenuDiDong = ref(false)
 
 // Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
-const tienDoCuon = ref(0)
 const tuKhoaTimKiem = ref('')
 let boLangNgheTheme = null
-
-function capNhatTienDoCuon() {
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const tongChieuCao = document.documentElement.scrollHeight - window.innerHeight
-    if (tongChieuCao > 0) {
-      tienDoCuon.value = Math.min(100, Math.max(0, (window.scrollY / tongChieuCao) * 100))
-    }
-  }
-}
 
 function apDungTheme(laToi) {
   cheDoToi.value = laToi
@@ -70,11 +60,9 @@ function xuLyTimKiem() {
 
 onMounted(() => {
   khoiTaoAutoTheme()
-  window.addEventListener('scroll', capNhatTienDoCuon, { passive: true })
 })
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', capNhatTienDoCuon)
   if (typeof window !== 'undefined' && boLangNgheTheme) {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     if (mediaQuery.removeEventListener) {
@@ -101,27 +89,16 @@ function dangXuat() {
 </script>
 
 <template>
-  <!-- Thanh tiến trình cuộn trang với hình ảnh Emoji Shipper ôm thùng hàng chạy theo -->
-  <div class="thanh-cuon-chua-shipper">
-    <div class="thanh-tien-do-trang" :style="{ width: tienDoCuon + '%' }"></div>
-    <div
-      class="shipper-chay-theo"
-      :style="{ left: `calc(${tienDoCuon}% - 14px)` }"
-      title="NutriDaLat Giao Hàng Toàn Quốc 🛵📦"
-    >
-      <span class="emoji-shipper">🏃‍♂️📦</span>
-    </div>
-  </div>
-
   <header class="dau-trang border-bottom sticky-top">
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <!-- Logo thương hiệu (chỉ để lại logo và tên NutriDaLat) -->
+        <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo -->
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <span class="bieu-tuong-logo d-flex align-items-center justify-content-center" aria-hidden="true">
-            <Leaf :size="22" />
-          </span>
-          <strong class="ten-thuong-hieu fs-4">NutriDaLat</strong>
+          <img
+            src="/logo-nutridalat.jpg"
+            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
+            class="logo-thuong-hieu-anh"
+          />
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -136,8 +113,14 @@ function dangXuat() {
           </RouterLink>
         </nav>
 
-        <!-- Khối Tìm kiếm & Giỏ hàng & Điều khiển -->
+        <!-- Khối Tìm kiếm & Shipper Emoji & Giỏ hàng & Điều khiển -->
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <!-- Hiệu ứng Shipper Emoji chạy riêng biệt tại Header -->
+          <div class="shipper-header-badge d-none d-sm-flex align-items-center gap-2 py-1 px-3 rounded-pill" title="NutriDaLat Giao Hàng Toàn Quốc">
+            <span class="emoji-shipper-header">🏃‍♂️📦</span>
+            <span class="chu-ship-nho">Giao nhanh COD</span>
+          </div>
+
           <!-- Thanh tìm kiếm (Tìm sản phẩm) trên Desktop -->
           <form @submit.prevent="xuLyTimKiem" class="d-none d-md-flex align-items-center khung-tim-kiem">
             <div class="input-group input-group-sm">
@@ -255,45 +238,46 @@ function dangXuat() {
 </template>
 
 <style scoped>
-/* Thanh cuộn có Shipper chạy theo trên đỉnh trang */
-.thanh-cuon-chua-shipper {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: rgba(0, 0, 0, 0.05);
-  z-index: 1050;
-  pointer-events: none;
+/* Logo thương hiệu từ bản demo */
+.logo-thuong-hieu-anh {
+  height: 48px;
+  max-width: 170px;
+  object-fit: contain;
+  border-radius: 4px;
+  mix-blend-mode: multiply;
+  transition: transform 0.25s ease;
 }
 
-.thanh-tien-do-trang {
-  height: 100%;
-  background: linear-gradient(90deg, #A97A48 0%, #E5A93C 50%, #244F38 100%);
-  transition: width 0.1s ease-out;
+.logo-thuong-hieu-anh:hover {
+  transform: scale(1.03);
 }
 
-.shipper-chay-theo {
-  position: absolute;
-  top: -10px;
-  width: 28px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: left 0.1s ease-out;
+/* Hiệu ứng Shipper Emoji chạy riêng biệt tại Header */
+.shipper-header-badge {
+  background: rgba(36, 79, 56, 0.08);
+  border: 1px dashed rgba(36, 79, 56, 0.3);
+  color: var(--mau-xanh-thong);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.25s ease;
 }
 
-.emoji-shipper {
+.shipper-header-badge:hover {
+  background: rgba(36, 79, 56, 0.15);
+  border-color: var(--mau-xanh-thong);
+}
+
+.emoji-shipper-header {
   font-size: 1.15rem;
   display: inline-block;
-  animation: chayNhay 0.5s infinite alternate ease-in-out;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  animation: chayNhayHeader 0.55s infinite alternate ease-in-out;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
 }
 
-@keyframes chayNhay {
-  0% { transform: translateY(0) rotate(-3deg); }
-  100% { transform: translateY(-4px) rotate(4deg); }
+@keyframes chayNhayHeader {
+  0% { transform: translateX(0) translateY(0) rotate(-4deg); }
+  100% { transform: translateX(4px) translateY(-3px) rotate(4deg); }
 }
 
 /* Header */

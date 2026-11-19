@@ -15,29 +15,17 @@ import {
 
 <template>
   <footer class="chan-trang mt-auto position-relative overflow-hidden">
-    <!-- Dải Shipper Chạy Ở Cuối Trang (Footer Delivery Marquee) -->
-    <div class="dai-shipper-cuoi-trang py-2 px-3 text-white small d-flex align-items-center justify-content-between">
-      <div class="d-flex align-items-center gap-2">
-        <span class="emoji-shipper-chan">🏃‍♂️📦</span>
-        <span class="fw-semibold">NutriDaLat Giao Hàng Siêu Tốc:</span>
-        <span class="text-white-50 d-none d-md-inline">
-          Đóng thùng xốp vô trùng • Giao COD toàn quốc • Đồng kiểm trước thanh toán
-        </span>
-      </div>
-      <div class="d-flex align-items-center gap-1 font-monospace extra-small text-warning">
-        <span>Hotline: 0388.880.701</span>
-      </div>
-    </div>
-
     <div class="container py-5">
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
         <div class="col-12 col-md-6 col-lg-4">
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <span class="badge bg-success p-2 rounded-circle">
-              <Leaf :size="20" class="text-warning" />
-            </span>
-            <h2 class="h5 fw-bold mb-0 text-white">NutriDaLat</h2>
+          <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo -->
+          <div class="mb-3">
+            <img
+              src="/logo-nutridalat.jpg"
+              alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
+              class="logo-chan-trang-anh"
+            />
           </div>
 
           <h3 class="h6 fw-bold text-warning text-uppercase mb-3" style="letter-spacing: 0.5px;">
@@ -82,6 +70,15 @@ import {
               <Mail :size="16" class="text-warning flex-shrink-0" />
               <div>
                 <strong>Email:</strong> contact@nutridalat.vn
+              </div>
+            </div>
+
+            <!-- Hiệu ứng Shipper Emoji chạy riêng biệt tại Footer -->
+            <div class="shipper-footer-box d-flex align-items-center gap-2 p-2 rounded-3 mt-2">
+              <span class="emoji-shipper-footer">🏃‍♂️📦</span>
+              <div>
+                <strong class="d-block text-warning extra-small">Giao COD Toàn Quốc</strong>
+                <span class="text-white-50 extra-small">Đồng kiểm hàng trước khi thanh toán</span>
               </div>
             </div>
           </div>
@@ -203,21 +200,31 @@ import {
   color: var(--mau-kem-sang);
 }
 
-/* Dải Shipper Chạy Ở Cuối Trang */
-.dai-shipper-cuoi-trang {
-  background: linear-gradient(90deg, #102419 0%, #193B29 50%, #244F38 100%);
-  border-bottom: 1px solid rgba(229, 169, 60, 0.25);
+/* Logo chân trang từ bản demo */
+.logo-chan-trang-anh {
+  height: 58px;
+  max-width: 190px;
+  object-fit: contain;
+  background-color: #f8f5ec;
+  padding: 4px 8px;
+  border-radius: 8px;
 }
 
-.emoji-shipper-chan {
-  font-size: 1.3rem;
+/* Hiệu ứng Shipper Emoji chạy riêng biệt tại Footer */
+.shipper-footer-box {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px dashed rgba(229, 169, 60, 0.4);
+}
+
+.emoji-shipper-footer {
+  font-size: 1.4rem;
   display: inline-block;
-  animation: chayNhayShipper 0.6s infinite alternate ease-in-out;
+  animation: buocChayFooter 0.65s infinite alternate ease-in-out;
 }
 
-@keyframes chayNhayShipper {
-  0% { transform: translateY(0) scaleX(1); }
-  100% { transform: translateY(-3px) scaleX(1.05); }
+@keyframes buocChayFooter {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-4px) scale(1.05); }
 }
 
 .mo-ta-chan {
