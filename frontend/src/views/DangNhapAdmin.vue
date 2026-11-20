@@ -1,12 +1,10 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Lock,
   User,
-  Mail,
   AlertCircle,
-  CheckCircle2,
   ArrowRight,
   Eye,
   EyeOff,
@@ -17,10 +15,10 @@ import { useXacThucStore } from '@/stores/xacThuc'
 const router = useRouter()
 const xacThucStore = useXacThucStore()
 
-// Trạng thái chuyển đổi Animation giữa Đăng Nhập (Login) và Đăng Ký (Register)
-const laDangKy = ref(false)
+// Trạng thái kích hoạt hiệu ứng xuất hiện so le khi vào trang (Staggered Blur & Slide Animation)
+const daTaiTrang = ref(false)
 
-// Dữ liệu Form Đăng Nhập
+// Dữ liệu Form Đăng Nhập (Nội dung cũ chuẩn nhận diện NutriDaLat)
 const tenDangNhap = ref('')
 const matKhau = ref('')
 const hienMatKhau = ref(false)
@@ -28,13 +26,6 @@ const ghiNhoDangNhap = ref(true)
 const thongBaoLoi = ref('')
 const dangXuLy = ref(false)
 const coLoi = ref(false)
-
-// Dữ liệu Form Đăng Ký Đại Lý / Đối Tác
-const hoTenMoi = ref('')
-const lienHeMoi = ref('')
-const matKhauMoi = ref('')
-const hienMatKhauMoi = ref(false)
-const thongBaoDangKyThanhCong = ref(false)
 
 async function xuLyDangNhap() {
   thongBaoLoi.value = ''
@@ -61,21 +52,6 @@ async function xuLyDangNhap() {
   }
 }
 
-function xuLyDangKy() {
-  thongBaoLoi.value = ''
-  if (!hoTenMoi.value.trim() || !lienHeMoi.value.trim() || !matKhauMoi.value) {
-    kichHoatBaoLoi('Vui lòng điền đầy đủ họ tên, liên hệ và mật khẩu.')
-    return
-  }
-
-  thongBaoDangKyThanhCong.value = true
-  setTimeout(() => {
-    thongBaoDangKyThanhCong.value = false
-    laDangKy.value = false
-    tenDangNhap.value = lienHeMoi.value.trim()
-  }, 2200)
-}
-
 function kichHoatBaoLoi(thongDiep) {
   thongBaoLoi.value = thongDiep
   coLoi.value = true
@@ -88,53 +64,63 @@ function dienTaiKhoanMau(user, pass) {
   tenDangNhap.value = user
   matKhau.value = pass
 }
+
+onMounted(() => {
+  setTimeout(() => {
+    daTaiTrang.value = true
+  }, 50)
+})
 </script>
 
 <template>
   <main class="trang-dang-nhap-animation min-vh-100 d-flex align-items-center justify-content-center p-3">
-    <!-- Hiệu ứng vầng sáng cao nguyên sương mù đằng sau -->
+    <!-- Hiệu ứng vầng sáng cao nguyên sương mù (Tông màu xanh thông & vàng Dã Quỳ) -->
     <div class="quang-sang-nen-1"></div>
     <div class="quang-sang-nen-2"></div>
 
-    <!-- Khối Container Animation Trượt & Uốn Lượn Xoay Nền (Phong cách Paulcodes/Codehal) -->
+    <!-- Khối Card Đăng Nhập với hiệu ứng của link: Viền Neon Glow, Mảng uốn lượn, Staggered Slide & Blur -->
     <div
-      class="khung-chuyen-dong-chinh"
-      :class="{ active: laDangKy, 'rung-lac-loi': coLoi }"
+      class="khung-dang-nhap-hieu-ung position-relative"
+      :class="{ 'da-xuat-hien': daTaiTrang, 'rung-lac-loi': coLoi }"
     >
-      <!-- Hai mảng hình uốn lượn xoay nền tạo hiệu ứng quét màu điện ảnh -->
-      <div class="curved-shape"></div>
-      <div class="curved-shape2"></div>
+      <!-- Mảng hình uốn lượn phong cách animation theo màu nhận diện thương hiệu NutriDaLat -->
+      <div class="curved-shape-thuong-hieu"></div>
+      <div class="curved-shape-thuong-hieu-2"></div>
 
-      <!-- ================= 1. FORM ĐĂNG NHẬP (LOGIN) ================= -->
-      <div class="form-box Login">
+      <!-- Nội dung đăng nhập (Nội dung cũ chuẩn nhận diện NutriDaLat, không có đăng ký đại lý) -->
+      <div class="noi-dung-dang-nhap position-relative z-3 p-4 p-md-5">
         <!-- Logo thương hiệu NutriDaLat nền trong suốt -->
-        <div class="text-center mb-2 animation" style="--li: 0;">
+        <div class="text-center mb-3 animation" style="--li: 0;">
           <img
             src="/logo-nutridalat.png"
-            alt="NutriDaLat"
-            class="logo-animation-anh"
+            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
+            class="logo-login-anh"
           />
         </div>
 
-        <h2 class="tieu-de-form animation" style="--li: 1;">
-          Đăng Nhập
-        </h2>
+        <div class="text-center mb-4 animation" style="--li: 1;">
+          <h1 class="tieu-de-dang-nhap mb-1">Đăng Nhập Quản Trị</h1>
+          <p class="phu-de-dang-nhap mb-0">
+            Chào mừng trở lại! Vui lòng đăng nhập để tiếp tục quản trị.
+          </p>
+        </div>
 
-        <!-- Thông báo lỗi khi đăng nhập sai -->
+        <!-- Thông báo lỗi khi xác thực thất bại -->
         <Transition name="fade">
           <div
-            v-if="thongBaoLoi && !laDangKy"
+            v-if="thongBaoLoi"
             class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 rounded-3 extra-small animation"
             style="--li: 2;"
             role="alert"
           >
             <AlertCircle :size="16" class="flex-shrink-0 text-danger" />
-            <span>{{ thongBaoLoi }}</span>
+            <div>{{ thongBaoLoi }}</div>
           </div>
         </Transition>
 
+        <!-- Form nhập thông tin -->
         <form @submit.prevent="xuLyDangNhap">
-          <!-- Ô nhập tài khoản -->
+          <!-- Ô nhập Tên đăng nhập (Hiệu ứng underline & floating label) -->
           <div class="input-box animation" style="--li: 2;">
             <input
               id="tenDangNhap"
@@ -148,7 +134,7 @@ function dienTaiKhoanMau(user, pass) {
             <User :size="18" class="icon-input" />
           </div>
 
-          <!-- Ô nhập mật khẩu -->
+          <!-- Ô nhập Mật khẩu kèm nút con mắt ẩn/hiện -->
           <div class="input-box animation" style="--li: 3;">
             <input
               id="matKhau"
@@ -171,37 +157,39 @@ function dienTaiKhoanMau(user, pass) {
           </div>
 
           <!-- Ghi nhớ phiên làm việc -->
-          <div class="d-flex align-items-center justify-content-between mb-3 animation" style="--li: 4;">
+          <div class="d-flex align-items-center justify-content-between mb-4 animation" style="--li: 4;">
             <label class="form-check-label extra-small text-white-50 d-inline-flex align-items-center gap-2 cursor-pointer">
               <input
                 v-model="ghiNhoDangNhap"
                 type="checkbox"
                 class="form-check-input mt-0"
               />
-              <span>Ghi nhớ phiên</span>
+              <span>Ghi nhớ phiên làm việc</span>
             </label>
-            <span class="extra-small text-warning">Bảo mật JWT</span>
+            <span class="extra-small text-warning fw-semibold">Bảo mật JWT</span>
           </div>
 
-          <!-- Nút Đăng nhập -->
+          <!-- Nút Đăng nhập với hiệu ứng quét sáng (Scanlight) & Gradient Vàng Dã Quỳ -->
           <div class="animation" style="--li: 5;">
             <button
               type="submit"
-              class="btn-submit-chinh w-100 d-flex align-items-center justify-content-center gap-2"
+              class="btn-submit-thuong-hieu w-100 d-flex align-items-center justify-content-center gap-2"
               :disabled="dangXuLy"
             >
               <span v-if="dangXuLy" class="spinner-border spinner-border-sm" role="status"></span>
               <span v-else class="d-flex align-items-center gap-2">
                 <span>ĐĂNG NHẬP</span>
-                <ArrowRight :size="16" />
+                <ArrowRight :size="18" />
               </span>
             </button>
           </div>
 
-          <!-- Nút bấm chọn nhanh tài khoản Demo hỗ trợ kiểm thử -->
-          <div class="khung-demo-test mt-3 pt-2 border-top border-white border-opacity-10 text-center animation" style="--li: 6;">
-            <div class="extra-small text-white-50 mb-1">Tài khoản demo:</div>
-            <div class="d-flex justify-content-center gap-1 flex-wrap">
+          <!-- Khối nút bấm nhanh tài khoản Demo (Hỗ trợ chấm đồ án & test nhanh) -->
+          <div class="khung-demo-test mt-4 pt-3 border-top border-white border-opacity-10 text-center animation" style="--li: 6;">
+            <div class="extra-small text-white-50 mb-2 text-uppercase fw-semibold" style="letter-spacing: 0.5px;">
+              Tài khoản kiểm thử nhanh:
+            </div>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
               <button
                 type="button"
                 class="btn-demo"
@@ -228,171 +216,21 @@ function dienTaiKhoanMau(user, pass) {
               </button>
             </div>
           </div>
-
-          <!-- Link chuyển sang Đăng ký -->
-          <div class="link-chuyen-doi animation" style="--li: 7;">
-            <span>Chưa có tài khoản?</span>
-            <button type="button" class="nut-chuyen-tab ms-1" @click="laDangKy = true">
-              Đăng ký Đại lý & CTV
-            </button>
-          </div>
         </form>
-      </div>
-
-      <!-- ================= 2. BẢNG THÔNG ĐIEP CHÀO MỪNG (LOGIN SIDE) ================= -->
-      <div class="info-content Login">
-        <h2 class="tieu-de-chao animation" style="--li: 0;">
-          WELCOME<br />BACK!
-        </h2>
-        <p class="mo-ta-chao animation" style="--li: 1;">
-          NutriDaLat — Tinh hoa đặc sản Đà Lạt trong từng món quà. Hệ thống quản trị và điều phối đơn hàng COD toàn quốc.
-        </p>
-        <div class="animation" style="--li: 2;">
-          <button type="button" class="nut-vien-trang" @click="laDangKy = true">
-            <span>ĐĂNG KÝ ĐẠI LÝ</span>
-            <ArrowRight :size="16" />
-          </button>
-        </div>
-      </div>
-
-      <!-- ================= 3. FORM ĐĂNG KÝ (REGISTER) ================= -->
-      <div class="form-box Register">
-        <!-- Logo thương hiệu NutriDaLat nền trong suốt -->
-        <div class="text-center mb-2 animation" style="--li: 0;">
-          <img
-            src="/logo-nutridalat.png"
-            alt="NutriDaLat"
-            class="logo-animation-anh"
-          />
-        </div>
-
-        <h2 class="tieu-de-form animation" style="--li: 1;">
-          Đăng Ký
-        </h2>
-
-        <!-- Thông báo đăng ký thành công -->
-        <Transition name="fade">
-          <div
-            v-if="thongBaoDangKyThanhCong"
-            class="alert alert-success d-flex align-items-center gap-2 py-2 px-3 mb-3 rounded-3 extra-small"
-          >
-            <CheckCircle2 :size="16" class="text-success flex-shrink-0" />
-            <span>Đăng ký thành công! Đang chuyển về đăng nhập...</span>
-          </div>
-        </Transition>
-
-        <!-- Thông báo lỗi khi đăng ký thiếu -->
-        <Transition name="fade">
-          <div
-            v-if="thongBaoLoi && laDangKy"
-            class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 rounded-3 extra-small"
-            role="alert"
-          >
-            <AlertCircle :size="16" class="flex-shrink-0 text-danger" />
-            <span>{{ thongBaoLoi }}</span>
-          </div>
-        </Transition>
-
-        <form @submit.prevent="xuLyDangKy">
-          <!-- Họ và tên -->
-          <div class="input-box animation" style="--li: 2;">
-            <input
-              id="hoTenMoi"
-              v-model="hoTenMoi"
-              type="text"
-              placeholder=" "
-              autocomplete="name"
-              required
-            />
-            <label for="hoTenMoi">Họ và tên đối tác</label>
-            <User :size="18" class="icon-input" />
-          </div>
-
-          <!-- Email hoặc Số điện thoại -->
-          <div class="input-box animation" style="--li: 3;">
-            <input
-              id="lienHeMoi"
-              v-model="lienHeMoi"
-              type="text"
-              placeholder=" "
-              autocomplete="email"
-              required
-            />
-            <label for="lienHeMoi">Số điện thoại hoặc Email</label>
-            <Mail :size="18" class="icon-input" />
-          </div>
-
-          <!-- Mật khẩu mong muốn -->
-          <div class="input-box animation" style="--li: 4;">
-            <input
-              id="matKhauMoi"
-              v-model="matKhauMoi"
-              :type="hienMatKhauMoi ? 'text' : 'password'"
-              placeholder=" "
-              autocomplete="new-password"
-              required
-            />
-            <label for="matKhauMoi">Mật khẩu mong muốn</label>
-            <button
-              type="button"
-              class="nut-icon-eye"
-              :title="hienMatKhauMoi ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-              @click="hienMatKhauMoi = !hienMatKhauMoi"
-            >
-              <EyeOff v-if="hienMatKhauMoi" :size="18" />
-              <Eye v-else :size="18" />
-            </button>
-          </div>
-
-          <!-- Nút Gửi đăng ký -->
-          <div class="animation mt-3" style="--li: 5;">
-            <button
-              type="submit"
-              class="btn-submit-chinh w-100 d-flex align-items-center justify-content-center gap-2"
-            >
-              <span>GỬI ĐĂNG KÝ HỢP TÁC</span>
-              <Sparkles :size="16" />
-            </button>
-          </div>
-
-          <!-- Link chuyển lại sang Đăng nhập -->
-          <div class="link-chuyen-doi animation mt-3" style="--li: 6;">
-            <span>Đã có tài khoản?</span>
-            <button type="button" class="nut-chuyen-tab ms-1" @click="laDangKy = false">
-              Đăng nhập ngay
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- ================= 4. BẢNG THÔNG ĐIỆP CHÀO MỪNG (REGISTER SIDE) ================= -->
-      <div class="info-content Register">
-        <h2 class="tieu-de-chao animation" style="--li: 0;">
-          WELCOME!
-        </h2>
-        <p class="mo-ta-chao animation" style="--li: 1;">
-          Cùng NutriDaLat phát triển thị trường nông sản OCOP và đặc sản cao nguyên Đà Lạt với chiết khấu hấp dẫn lên tới 35% và chính sách Dropship hỗ trợ vốn.
-        </p>
-        <div class="animation" style="--li: 2;">
-          <button type="button" class="nut-vien-trang" @click="laDangKy = false">
-            <span>ĐÃ CÓ TÀI KHOẢN</span>
-            <ArrowRight :size="16" />
-          </button>
-        </div>
       </div>
     </div>
   </main>
 </template>
 
 <style scoped>
-/* Nền trang đăng nhập toàn màn hình */
+/* Nền trang đăng nhập toàn màn hình (Màu Xanh Rừng Già LangBiang nhận diện) */
 .trang-dang-nhap-animation {
-  background: radial-gradient(circle at 50% 20%, #15241b 0%, #0a130e 100%);
+  background: radial-gradient(circle at 50% 25%, #193B29 0%, #0F2318 100%);
   position: relative;
   overflow: hidden;
 }
 
-/* Hiệu ứng vầng sáng cao nguyên sương mù đằng sau */
+/* Hiệu ứng vầng sáng cao nguyên sương mù (Tông xanh thông & vàng Dã Quỳ) */
 .quang-sang-nen-1 {
   position: absolute;
   top: -150px;
@@ -416,13 +254,14 @@ function dienTaiKhoanMau(user, pass) {
 }
 
 /* ============================================================
-   KHỐI CONTAINER CHÍNH — KHUNG VIỀN NEON GLOW VÀNG DÃ QUỲ
+   KHỐI CARD ĐĂNG NHẬP VỚI HIỆU ỨNG CỦA LINK
+   - Viền Neon phát sáng Vàng Dã Quỳ
+   - Nền Xanh Thông Đêm cao cấp
    ============================================================ */
-.khung-chuyen-dong-chinh {
-  position: relative;
-  width: 860px;
-  min-height: 550px;
-  background: #132018;
+.khung-dang-nhap-hieu-ung {
+  width: 100%;
+  max-width: 480px;
+  background: #14241b;
   border: 2px solid #e5a93c;
   box-shadow: 0 0 35px rgba(229, 169, 60, 0.45), inset 0 0 15px rgba(229, 169, 60, 0.15);
   border-radius: 24px;
@@ -431,108 +270,87 @@ function dienTaiKhoanMau(user, pass) {
 }
 
 /* ============================================================
-   HAI MẢNG NỀN UỐN LƯỢN XOAY (CURVED SHAPES) THEO VIDEO
+   MẢNG NỀN UỐN LƯỢN (CURVED SHAPE) CHUẨN MÀU BỘ NHẬN DIỆN
    ============================================================ */
-.curved-shape {
+.curved-shape-thuong-hieu {
   position: absolute;
-  right: 0;
-  top: -5px;
-  width: 860px;
-  height: 620px;
-  background: linear-gradient(135deg, #e5a93c 0%, #c84b31 100%);
-  transform: rotate(10deg) skewY(40deg);
-  transform-origin: bottom right;
-  transition: 1.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  transition-delay: 1.0s;
+  right: -100px;
+  top: -60px;
+  width: 380px;
+  height: 380px;
+  background: linear-gradient(135deg, rgba(36, 79, 56, 0.75) 0%, rgba(229, 169, 60, 0.2) 100%);
+  transform: rotate(25deg);
+  border-radius: 60px;
+  pointer-events: none;
+  filter: blur(2px);
   z-index: 1;
-  pointer-events: none;
 }
 
-.khung-chuyen-dong-chinh.active .curved-shape {
-  transform: rotate(0deg) skewY(0deg);
-  transition-delay: 0.3s;
-}
-
-.curved-shape2 {
+.curved-shape-thuong-hieu-2 {
   position: absolute;
-  left: 260px;
-  top: 100%;
-  width: 860px;
-  height: 720px;
-  background: #132018;
-  border-top: 3px solid #e5a93c;
-  transform: rotate(0deg) skewY(0deg);
-  transform-origin: bottom left;
-  transition: 1.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  transition-delay: 0.3s;
+  left: -120px;
+  bottom: -80px;
+  width: 320px;
+  height: 320px;
+  background: linear-gradient(135deg, rgba(25, 59, 41, 0.9) 0%, rgba(36, 79, 56, 0.5) 100%);
+  transform: rotate(-20deg);
+  border-radius: 50px;
+  pointer-events: none;
+  border-top: 1.5px solid rgba(229, 169, 60, 0.3);
   z-index: 2;
-  pointer-events: none;
 }
 
-.khung-chuyen-dong-chinh.active .curved-shape2 {
-  transform: rotate(-11deg) skewY(-41deg);
-  transition-delay: 1.0s;
-}
-
-/* ============================================================
-   CỘT FORM (LOGIN & REGISTER)
-   ============================================================ */
-.form-box {
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 24px 44px;
-  z-index: 3;
-}
-
-.form-box.Login {
-  left: 0;
-  pointer-events: auto;
-}
-
-.khung-chuyen-dong-chinh.active .form-box.Login {
-  pointer-events: none;
-}
-
-.form-box.Register {
-  right: 0;
-  pointer-events: none;
-}
-
-.khung-chuyen-dong-chinh.active .form-box.Register {
-  pointer-events: auto;
-}
-
-.logo-animation-anh {
-  height: 48px;
-  max-width: 170px;
+/* Logo hình ảnh từ bản demo (file PNG trong suốt) */
+.logo-login-anh {
+  height: 76px;
+  max-width: 220px;
   object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) brightness(1.3) contrast(1.1);
   transition: transform 0.25s ease;
 }
 
-.logo-animation-anh:hover {
+.logo-login-anh:hover {
   transform: scale(1.03);
 }
 
-.tieu-de-form {
-  font-size: 26px;
-  color: #ffffff;
-  text-align: center;
-  margin-bottom: 20px;
+.tieu-de-dang-nhap {
+  font-size: 24px;
   font-weight: 700;
+  color: #ffffff;
   letter-spacing: -0.3px;
 }
 
-/* Ô nhập liệu phong cách underline tinh tế */
+.phu-de-dang-nhap {
+  color: rgba(248, 245, 236, 0.75);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+/* ============================================================
+   HIỆU ỨNG TRƯỢT & LÀM MỜ SO LE (STAGGERED SLIDE & BLUR) TỪ LINK
+   ============================================================ */
+.animation {
+  transform: translateY(22px);
+  opacity: 0;
+  filter: blur(8px);
+  transition: all 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+  transition-delay: calc(0.08s * var(--li, 0));
+}
+
+.da-xuat-hien .animation {
+  transform: translateY(0);
+  opacity: 1;
+  filter: blur(0);
+}
+
+/* ============================================================
+   Ô NHẬP LIỆU PHONG CÁCH UNDERLINE & FLOATING LABEL TỪ LINK
+   ============================================================ */
 .input-box {
   position: relative;
   width: 100%;
-  height: 46px;
-  margin-bottom: 18px;
+  height: 48px;
+  margin-bottom: 20px;
 }
 
 .input-box input {
@@ -542,7 +360,7 @@ function dienTaiKhoanMau(user, pass) {
   border: none;
   outline: none;
   border-bottom: 2px solid rgba(255, 255, 255, 0.3);
-  font-size: 14.5px;
+  font-size: 15px;
   color: #ffffff;
   font-weight: 500;
   padding-right: 32px;
@@ -558,7 +376,7 @@ function dienTaiKhoanMau(user, pass) {
   top: 50%;
   left: 0;
   transform: translateY(-50%);
-  font-size: 14px;
+  font-size: 14.5px;
   color: rgba(255, 255, 255, 0.65);
   pointer-events: none;
   transition: 0.3s ease;
@@ -600,39 +418,69 @@ function dienTaiKhoanMau(user, pass) {
   color: #e5a93c;
 }
 
-/* Nút Submit kiểu dã quỳ gradient */
-.btn-submit-chinh {
-  height: 44px;
-  background: linear-gradient(135deg, #e5a93c 0%, #c84b31 100%);
+/* ============================================================
+   NÚT SUBMIT GRADIENT NHẬN DIỆN THƯƠNG HIỆU & SCANLIGHT BEAM
+   ============================================================ */
+.btn-submit-thuong-hieu {
+  height: 46px;
+  background: linear-gradient(135deg, #e5a93c 0%, #d48b28 100%);
   border: none;
   outline: none;
   border-radius: 40px;
-  box-shadow: 0 4px 16px rgba(229, 169, 60, 0.35);
+  box-shadow: 0 4px 18px rgba(229, 169, 60, 0.4);
   cursor: pointer;
-  font-size: 14px;
-  color: #ffffff;
-  font-weight: 700;
+  font-size: 14.5px;
+  color: #142119;
+  font-weight: 800;
   letter-spacing: 0.5px;
+  position: relative;
+  overflow: hidden;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-submit-chinh:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(229, 169, 60, 0.55);
+.btn-submit-thuong-hieu::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: rotate(25deg);
+  animation: quetSangNut 3.2s infinite;
 }
 
-.btn-submit-chinh:disabled {
+@keyframes quetSangNut {
+  0% { left: -60%; }
+  30% { left: 120%; }
+  100% { left: 120%; }
+}
+
+.btn-submit-thuong-hieu:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(229, 169, 60, 0.6);
+  color: #0b130e;
+}
+
+.btn-submit-thuong-hieu:disabled {
   opacity: 0.7;
   cursor: not-allowed;
 }
 
-/* Các nút bấm tài khoản demo */
+/* ============================================================
+   CÁC NÚT TÀI KHOẢN DEMO KIỂM THỬ NHANH
+   ============================================================ */
 .btn-demo {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: rgba(255, 255, 255, 0.85);
-  font-size: 0.74rem;
-  padding: 2px 8px;
+  font-size: 0.76rem;
+  padding: 3px 10px;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -645,186 +493,16 @@ function dienTaiKhoanMau(user, pass) {
   color: #e5a93c;
 }
 
-/* Link chuyển đổi */
-.link-chuyen-doi {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.65);
-  text-align: center;
-  margin-top: 14px;
-}
-
-.nut-chuyen-tab {
-  background: transparent;
-  border: none;
-  color: #e5a93c;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 0.2s ease;
-}
-
-.nut-chuyen-tab:hover {
-  color: #ffd884;
-}
-
-/* ============================================================
-   BẢNG THÔNG ĐIỆP CHÀO MỪNG (INFO CONTENT)
-   ============================================================ */
-.info-content {
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0 44px;
-  color: #ffffff;
-  z-index: 3;
-}
-
-.info-content.Login {
-  right: 0;
-  text-align: right;
-  pointer-events: auto;
-}
-
-.khung-chuyen-dong-chinh.active .info-content.Login {
-  pointer-events: none;
-}
-
-.info-content.Register {
-  left: 0;
-  text-align: left;
-  pointer-events: none;
-}
-
-.khung-chuyen-dong-chinh.active .info-content.Register {
-  pointer-events: auto;
-}
-
-.tieu-de-chao {
-  font-size: 32px;
-  font-weight: 900;
-  line-height: 1.15;
-  text-transform: uppercase;
-  margin-bottom: 14px;
-  letter-spacing: -0.5px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-}
-
-.mo-ta-chao {
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
-  margin-bottom: 22px;
-  max-width: 320px;
-}
-
-.info-content.Login .mo-ta-chao {
-  margin-left: auto;
-}
-
-.nut-vien-trang {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 24px;
-  background: transparent;
-  border: 2px solid #ffffff;
-  border-radius: 40px;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
-}
-
-.nut-vien-trang:hover {
-  background: #ffffff;
-  color: #132018;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
-}
-
-/* ============================================================
-   HIỆU ỨNG TRƯỢT VÀ LÀM MỜ SO LE (STAGGERED SLIDE & BLUR)
-   THEO ĐÚNG MÃ NGUỒN CỦA PAULCODES / CODEHAL
-   ============================================================ */
-.form-box.Login .animation {
-  transform: translateX(0);
-  opacity: 1;
-  filter: blur(0);
-  transition: 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-  transition-delay: calc(0.08s * var(--li, 0));
-}
-
-.khung-chuyen-dong-chinh.active .form-box.Login .animation {
-  transform: translateX(-120%);
-  opacity: 0;
-  filter: blur(10px);
-  transition-delay: calc(0.06s * var(--li, 0));
-}
-
-.info-content.Login .animation {
-  transform: translateX(0);
-  opacity: 1;
-  filter: blur(0);
-  transition: 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-  transition-delay: calc(0.08s * var(--li, 0));
-}
-
-.khung-chuyen-dong-chinh.active .info-content.Login .animation {
-  transform: translateX(120%);
-  opacity: 0;
-  filter: blur(10px);
-  transition-delay: calc(0.06s * var(--li, 0));
-}
-
-.form-box.Register .animation {
-  transform: translateX(120%);
-  opacity: 0;
-  filter: blur(10px);
-  transition: 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-  transition-delay: calc(0.06s * var(--li, 0));
-}
-
-.khung-chuyen-dong-chinh.active .form-box.Register .animation {
-  transform: translateX(0);
-  opacity: 1;
-  filter: blur(0);
-  transition-delay: calc(0.08s * var(--li, 0));
-}
-
-.info-content.Register .animation {
-  transform: translateX(-120%);
-  opacity: 0;
-  filter: blur(10px);
-  transition: 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-  transition-delay: calc(0.06s * var(--li, 0));
-}
-
-.khung-chuyen-dong-chinh.active .info-content.Register .animation {
-  transform: translateX(0);
-  opacity: 1;
-  filter: blur(0);
-  transition-delay: calc(0.08s * var(--li, 0));
-}
-
 /* Rung lắc khi có lỗi */
 .rung-lac-loi {
   animation: rung-lac 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes rung-lac {
-  10%, 90% { transform: translate3d(-1px, 0, 0); }
-  20%, 80% { transform: translate3d(2px, 0, 0); }
-  30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-  40%, 60% { transform: translate3d(4px, 0, 0); }
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(3px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+  40%, 60% { transform: translate3d(5px, 0, 0); }
 }
 
 .extra-small {
@@ -833,49 +511,5 @@ function dienTaiKhoanMau(user, pass) {
 
 .cursor-pointer {
   cursor: pointer;
-}
-
-/* ============================================================
-   RESPONSIVE CHO MÀN HÌNH NHỎ & THIẾT BỊ DI ĐỘNG (< 860px)
-   ============================================================ */
-@media (max-width: 859px) {
-  .khung-chuyen-dong-chinh {
-    width: 95vw;
-    max-width: 440px;
-    min-height: 520px;
-    padding: 20px;
-  }
-
-  .form-box {
-    width: 100%;
-    padding: 15px;
-  }
-
-  .info-content {
-    display: none;
-  }
-
-  .curved-shape,
-  .curved-shape2 {
-    display: none;
-  }
-
-  .form-box.Login {
-    display: flex;
-  }
-
-  .khung-chuyen-dong-chinh.active .form-box.Login {
-    display: none;
-  }
-
-  .form-box.Register {
-    display: none;
-  }
-
-  .khung-chuyen-dong-chinh.active .form-box.Register {
-    display: flex;
-    left: 0;
-    right: 0;
-  }
 }
 </style>
