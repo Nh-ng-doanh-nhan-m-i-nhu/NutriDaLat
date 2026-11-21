@@ -1,45 +1,49 @@
 <template>
   <div class="quan-ly-phan-quyen">
     <!-- 1. Header & Quick Overview -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-      <div>
-        <div class="d-flex align-items-center gap-2">
-          <h2 class="h4 fw-bold mb-0 text-pine d-flex align-items-center gap-2">
-            <Shield :size="24" class="text-accent" />
-            <span>Ma Trận Phân Quyền RBAC</span>
-          </h2>
-          <span class="badge bg-pine text-white px-2.5 py-1 rounded-pill small">
-            33 Quyền Nguyên Tử
-          </span>
+    <div class="admin-card p-3 p-md-4 mb-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="header-icon-box">
+            <Shield :size="24" />
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Ma Trận Phân Quyền RBAC</h5>
+              <span class="admin-badge admin-badge-success">
+                33 Quyền Nguyên Tử
+              </span>
+            </div>
+            <div class="text-muted small mt-1">
+              Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege)
+            </div>
+          </div>
         </div>
-        <p class="text-muted small mb-0 mt-1">
-          Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege).
-        </p>
-      </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <button
-          @click="taiDuLieu"
-          class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3 py-2"
-          :disabled="dangTai"
-          title="Tải lại ma trận quyền"
-        >
-          <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
-          <span class="d-none d-sm-inline">Làm mới</span>
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            @click="taiDuLieu"
+            class="admin-btn-ghost"
+            :disabled="dangTai"
+            title="Tải lại ma trận quyền"
+          >
+            <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
+            <span class="d-none d-sm-inline">Làm mới</span>
+          </button>
 
-        <button
-          @click="luuPhanQuyen"
-          class="btn btn-nutridalat btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3.5 py-2 fw-semibold"
-          :disabled="dangLuu || !coThayDoi"
-        >
-          <span v-if="dangLuu" class="spinner-border spinner-border-sm"></span>
-          <Save v-else :size="16" />
-          <span>Lưu Ma Trận Quyền</span>
-          <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill x-small">
-            Đã sửa
-          </span>
-        </button>
+          <button
+            @click="luuPhanQuyen"
+            class="admin-btn-primary"
+            :disabled="dangLuu || !coThayDoi"
+          >
+            <span v-if="dangLuu" class="spinner-border spinner-border-sm"></span>
+            <Save v-else :size="16" />
+            <span>Lưu Ma Trận Quyền</span>
+            <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill x-small">
+              Đã sửa
+            </span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -85,70 +89,67 @@
     </div>
 
     <!-- 3. Thanh Công Cụ & Bộ Lọc Phân Hệ -->
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-      <div class="card-body p-3">
-        <!-- Phân hệ Pills -->
-        <div class="d-flex flex-wrap gap-1.5 pb-2.5 mb-2.5 border-bottom">
-          <button
-            class="btn btn-sm rounded-pill px-3 py-1 fw-medium"
-            :class="phanHeDangChon === '' ? 'btn-pine text-white' : 'btn-light text-muted'"
-            @click="phanHeDangChon = ''"
-          >
-            Tất cả phân hệ ({{ danhSachTatCaQuyen.length }})
-          </button>
-          <button
-            v-for="ph in danhSachPhanHe"
-            :key="ph"
-            class="btn btn-sm rounded-pill px-3 py-1 fw-medium"
-            :class="phanHeDangChon === ph ? 'btn-pine text-white' : 'btn-light text-muted'"
-            @click="phanHeDangChon = ph"
-          >
-            {{ ph }} ({{ demSoQuyenTheoPhanHe(ph) }})
-          </button>
+    <div class="admin-card p-3 mb-4">
+      <!-- Phân hệ Pills -->
+      <div class="d-flex flex-wrap gap-1.5 pb-2.5 mb-2.5 border-bottom">
+        <button
+          class="admin-btn-pill"
+          :class="{ active: phanHeDangChon === '' }"
+          @click="phanHeDangChon = ''"
+        >
+          Tất cả phân hệ ({{ danhSachTatCaQuyen.length }})
+        </button>
+        <button
+          v-for="ph in danhSachPhanHe"
+          :key="ph"
+          class="admin-btn-pill"
+          :class="{ active: phanHeDangChon === ph }"
+          @click="phanHeDangChon = ph"
+        >
+          {{ ph }} ({{ demSoQuyenTheoPhanHe(ph) }})
+        </button>
+      </div>
+
+      <!-- Tìm kiếm & Thao tác nhanh -->
+      <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-6">
+          <div class="position-relative">
+            <Search :size="15" class="position-absolute text-muted" style="left: 12px; top: 12px;" />
+            <input
+              v-model="tuKhoaTimKiem"
+              type="text"
+              class="admin-input ps-5"
+              placeholder="Tìm kiếm theo mã quyền hoặc tên chức năng..."
+            />
+            <button
+              v-if="tuKhoaTimKiem"
+              @click="tuKhoaTimKiem = ''"
+              class="btn btn-sm btn-link position-absolute text-muted p-0 text-decoration-none"
+              style="right: 12px; top: 10px;"
+              type="button"
+            >
+              <X :size="14" />
+            </button>
+          </div>
         </div>
 
-        <!-- Tìm kiếm & Thao tác nhanh -->
-        <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-6">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-light border-end-0 text-muted">
-                <Search :size="15" />
-              </span>
-              <input
-                v-model="tuKhoaTimKiem"
-                type="text"
-                class="form-control bg-light border-start-0"
-                placeholder="Tìm kiếm theo mã quyền hoặc tên chức năng..."
-              />
-              <button
-                v-if="tuKhoaTimKiem"
-                @click="tuKhoaTimKiem = ''"
-                class="btn btn-light border"
-                type="button"
-              >
-                <X :size="14" />
-              </button>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6 d-flex justify-content-md-end gap-2">
-            <button
-              @click="chonTatCaTrongPhanHe"
-              class="btn btn-outline-primary btn-sm rounded-3 px-2.5 py-1.5 d-flex align-items-center gap-1 x-small fw-semibold"
-              :disabled="vaiTroDangChon?.ma === 'ADMIN'"
-            >
-              <CheckSquare :size="14" />
-              <span>Bật tất cả mục hiển thị</span>
-            </button>
-            <button
-              @click="boChonTatCaTrongPhanHe"
-              class="btn btn-outline-danger btn-sm rounded-3 px-2.5 py-1.5 d-flex align-items-center gap-1 x-small fw-semibold"
-              :disabled="vaiTroDangChon?.ma === 'ADMIN'"
-            >
-              <Square :size="14" />
-              <span>Bỏ chọn tất cả mục hiển thị</span>
-            </button>
-          </div>
+        <div class="col-12 col-md-6 d-flex justify-content-md-end gap-2">
+          <button
+            @click="chonTatCaTrongPhanHe"
+            class="admin-btn-ghost btn-sm x-small fw-semibold"
+            :disabled="vaiTroDangChon?.ma === 'ADMIN'"
+          >
+            <CheckSquare :size="14" />
+            <span>Bật tất cả mục hiển thị</span>
+          </button>
+          <button
+            @click="boChonTatCaTrongPhanHe"
+            class="admin-btn-ghost btn-sm x-small fw-semibold text-danger"
+            :disabled="vaiTroDangChon?.ma === 'ADMIN'"
+          >
+            <Square :size="14" />
+            <span>Bỏ chọn tất cả mục hiển thị</span>
+          </button>
         </div>
       </div>
     </div>
@@ -164,14 +165,14 @@
     </div>
 
     <!-- 5. Bảng Ma Trận Phân Quyền Chi Tiết -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-      <div class="card-header bg-white border-bottom p-3.5 d-flex align-items-center justify-content-between">
+    <div class="admin-card overflow-hidden mb-4">
+      <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
         <div class="d-flex align-items-center gap-2">
-          <Sliders :size="18" class="text-pine" />
-          <span class="fw-bold text-pine">
-            Cấu hình quyền cho vai trò: <strong class="text-accent">{{ vaiTroDangChon?.ten }}</strong>
+          <Sliders :size="18" style="color: var(--ad-primary);" />
+          <span class="fw-bold" style="color: var(--ad-text-primary);">
+            Cấu hình quyền cho vai trò: <strong style="color: var(--ad-primary);">{{ vaiTroDangChon?.ten }}</strong>
           </span>
-          <span class="badge bg-light text-secondary border font-monospace x-small">
+          <span class="admin-badge admin-badge-neutral font-monospace">
             {{ vaiTroDangChon?.ma }}
           </span>
         </div>
@@ -180,14 +181,14 @@
         </div>
       </div>
 
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="bg-light text-muted small text-uppercase">
+      <div class="admin-table-container border-0 rounded-0">
+        <table class="admin-table">
+          <thead>
             <tr>
-              <th scope="col" class="ps-3 py-3" style="width: 180px;">Phân Hệ</th>
-              <th scope="col" class="py-3" style="width: 260px;">Quyền Nguyên Tử</th>
-              <th scope="col" class="py-3">Mô Tả & Quy Tắc An Ninh</th>
-              <th scope="col" class="pe-3 py-3 text-center" style="width: 140px;">Cấp Quyền</th>
+              <th scope="col" style="width: 180px;">Phân Hệ</th>
+              <th scope="col" style="width: 260px;">Quyền Nguyên Tử</th>
+              <th scope="col">Mô Tả & Quy Tắc An Ninh</th>
+              <th scope="col" class="text-center" style="width: 140px;">Cấp Quyền</th>
             </tr>
           </thead>
           <tbody>
@@ -616,6 +617,18 @@ onMounted(() => {
   to {
     transform: rotate(360deg);
   }
+}
+
+.header-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: var(--ad-primary-light);
+  color: var(--ad-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .x-small {

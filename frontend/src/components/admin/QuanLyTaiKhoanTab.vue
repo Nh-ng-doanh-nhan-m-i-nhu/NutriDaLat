@@ -1,140 +1,141 @@
 <template>
   <div class="quan-ly-tai-khoan">
     <!-- 1. Header & Actions -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-      <div>
-        <div class="d-flex align-items-center gap-2">
-          <h2 class="h4 fw-bold mb-0 text-pine d-flex align-items-center gap-2">
-            <Users :size="24" class="text-accent" />
-            <span>Quản Lý Tài Khoản Nhân Sự</span>
-          </h2>
-          <span class="badge bg-pine-subtle text-pine px-2 py-1 rounded-pill small">
-            {{ danhSachTaiKhoan.length }} tài khoản
-          </span>
+    <div class="admin-card p-3 p-md-4 mb-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="header-icon-box">
+            <Users :size="24" />
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Quản Lý Tài Khoản Nhân Sự</h5>
+              <span class="admin-badge admin-badge-success">
+                {{ danhSachTaiKhoan.length }} nhân sự
+              </span>
+            </div>
+            <div class="text-muted small mt-1">
+              Kiểm soát truy cập, phân bổ vai trò và bảo mật đăng nhập cho nhân sự nội bộ NutriDaLat (AUTH-015 / FR-034)
+            </div>
+          </div>
         </div>
-        <p class="text-muted small mb-0 mt-1">
-          Kiểm soát truy cập, phân bổ vai trò và bảo mật đăng nhập cho nhân sự nội bộ NutriDaLat (AUTH-015 / FR-034).
-        </p>
-      </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <button
-          @click="taiDuLieuTaiKhoan"
-          class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3 py-2"
-          :disabled="dangTai"
-          title="Tải lại dữ liệu"
-        >
-          <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
-          <span class="d-none d-sm-inline">Làm mới</span>
-        </button>
-        <button
-          @click="moModalTaoTaiKhoan"
-          class="btn btn-nutridalat btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3 py-2 fw-semibold"
-        >
-          <UserPlus :size="16" />
-          <span>Thêm Nhân Sự Mới</span>
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            @click="taiDuLieuTaiKhoan"
+            class="admin-btn-ghost"
+            :disabled="dangTai"
+            title="Tải lại dữ liệu"
+          >
+            <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
+            <span class="d-none d-sm-inline">Làm mới</span>
+          </button>
+          <button
+            @click="moModalTaoTaiKhoan"
+            class="admin-btn-primary"
+          >
+            <UserPlus :size="16" />
+            <span>Thêm Nhân Sự Mới</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- 2. Thống kê nhanh Metric Cards -->
     <div class="row g-3 mb-4">
       <div class="col-6 col-lg-3">
-        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+        <div class="admin-kpi-card h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Tổng Nhân Sự</span>
-            <div class="kpi-icon bg-primary-subtle text-primary rounded-circle p-2">
+            <span class="text-muted small fw-semibold">TỔNG NHÂN SỰ</span>
+            <div class="admin-kpi-icon icon-blue">
               <Users :size="18" />
             </div>
           </div>
-          <div class="h3 fw-bold mb-0 text-pine">{{ danhSachTaiKhoan.length }}</div>
-          <div class="text-muted x-small mt-1">Hệ thống nội bộ NutriDaLat</div>
+          <div class="admin-kpi-value">{{ danhSachTaiKhoan.length }}</div>
+          <div class="text-muted small mt-1">Hệ thống nội bộ NutriDaLat</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
-        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+        <div class="admin-kpi-card h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Đang Hoạt Động</span>
-            <div class="kpi-icon bg-success-subtle text-success rounded-circle p-2">
+            <span class="text-muted small fw-semibold">ĐANG HOẠT ĐỘNG</span>
+            <div class="admin-kpi-icon icon-emerald">
               <UserCheck :size="18" />
             </div>
           </div>
-          <div class="h3 fw-bold mb-0 text-success">{{ soTaiKhoanHoatDong }}</div>
-          <div class="text-muted x-small mt-1">Sẵn sàng nhận nhiệm vụ</div>
+          <div class="admin-kpi-value text-success">{{ soTaiKhoanHoatDong }}</div>
+          <div class="text-muted small mt-1">Sẵn sàng nhận nhiệm vụ</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
-        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+        <div class="admin-kpi-card h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Tài Khoản Tạm Khóa</span>
-            <div class="kpi-icon bg-danger-subtle text-danger rounded-circle p-2">
+            <span class="text-muted small fw-semibold">TÀI KHOẢN TẠM KHÓA</span>
+            <div class="admin-kpi-icon icon-red">
               <UserX :size="18" />
             </div>
           </div>
-          <div class="h3 fw-bold mb-0 text-danger">{{ soTaiKhoanBiKhoa }}</div>
-          <div class="text-muted x-small mt-1">Bị đình chỉ đăng nhập</div>
+          <div class="admin-kpi-value text-danger">{{ soTaiKhoanBiKhoa }}</div>
+          <div class="text-muted small mt-1">Bị đình chỉ đăng nhập</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
-        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+        <div class="admin-kpi-card h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Quản Trị Viên</span>
-            <div class="kpi-icon bg-warning-subtle text-warning rounded-circle p-2">
+            <span class="text-muted small fw-semibold">QUẢN TRỊ VIÊN</span>
+            <div class="admin-kpi-icon icon-amber">
               <ShieldAlert :size="18" />
             </div>
           </div>
-          <div class="h3 fw-bold mb-0 text-warning">{{ soQuanTriVien }}</div>
-          <div class="text-muted x-small mt-1">Có thẩm quyền cao nhất</div>
+          <div class="admin-kpi-value text-warning">{{ soQuanTriVien }}</div>
+          <div class="text-muted small mt-1">Có thẩm quyền cao nhất</div>
         </div>
       </div>
     </div>
 
     <!-- 3. Bộ lọc & Tìm kiếm -->
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-      <div class="card-body p-3">
-        <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-5">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-light border-end-0 text-muted">
-                <Search :size="15" />
-              </span>
-              <input
-                v-model="boLoc.tuKhoa"
-                type="text"
-                class="form-control bg-light border-start-0"
-                placeholder="Tìm theo tên đăng nhập, họ tên, email, SĐT..."
-              />
-              <button
-                v-if="boLoc.tuKhoa"
-                @click="boLoc.tuKhoa = ''"
-                class="btn btn-light border"
-                type="button"
-              >
-                <X :size="14" />
-              </button>
-            </div>
+    <div class="admin-card p-3 mb-4">
+      <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+          <div class="position-relative">
+            <Search :size="15" class="position-absolute text-muted" style="left: 12px; top: 12px;" />
+            <input
+              v-model="boLoc.tuKhoa"
+              type="text"
+              class="admin-input ps-5"
+              placeholder="Tìm theo tên đăng nhập, họ tên, email, SĐT..."
+            />
+            <button
+              v-if="boLoc.tuKhoa"
+              @click="boLoc.tuKhoa = ''"
+              class="btn btn-sm btn-link position-absolute text-muted p-0 text-decoration-none"
+              style="right: 12px; top: 10px;"
+              type="button"
+            >
+              <X :size="14" />
+            </button>
           </div>
+        </div>
 
-          <div class="col-6 col-md-3">
-            <select v-model="boLoc.vaiTro" class="form-select form-select-sm bg-light">
-              <option value="">-- Tất cả vai trò --</option>
-              <option v-for="vt in danhSachVaiTro" :key="vt.id" :value="vt.ma">
-                {{ vt.ten }} ({{ vt.ma }})
-              </option>
-            </select>
-          </div>
+        <div class="col-6 col-md-3">
+          <select v-model="boLoc.vaiTro" class="admin-input">
+            <option value="">-- Tất cả vai trò --</option>
+            <option v-for="vt in danhSachVaiTro" :key="vt.id" :value="vt.ma">
+              {{ vt.ten }} ({{ vt.ma }})
+            </option>
+          </select>
+        </div>
 
-          <div class="col-6 col-md-2">
-            <select v-model="boLoc.trangThai" class="form-select form-select-sm bg-light">
-              <option value="ALL">-- Tất cả trạng thái --</option>
-              <option value="ACTIVE">Đang hoạt động</option>
-              <option value="LOCKED">Đã khóa</option>
-            </select>
-          </div>
+        <div class="col-6 col-md-2">
+          <select v-model="boLoc.trangThai" class="admin-input">
+            <option value="ALL">-- Tất cả trạng thái --</option>
+            <option value="ACTIVE">Đang hoạt động</option>
+            <option value="LOCKED">Đã khóa</option>
+          </select>
+        </div>
 
-          <div class="col-12 col-md-2 text-md-end text-muted small">
-            <span>Hiển thị <strong>{{ danhSachDaLoc.length }}</strong> / {{ danhSachTaiKhoan.length }}</span>
-          </div>
+        <div class="col-12 col-md-2 text-md-end text-muted small">
+          <span>Hiển thị <strong>{{ danhSachDaLoc.length }}</strong> / {{ danhSachTaiKhoan.length }}</span>
         </div>
       </div>
     </div>
@@ -150,20 +151,19 @@
     </div>
 
     <!-- 5. Bảng Dữ Liệu Nhân Sự -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="bg-light text-muted small text-uppercase">
-            <tr>
-              <th scope="col" class="ps-3 py-3" style="width: 50px;">#</th>
-              <th scope="col" class="py-3">Nhân Sự</th>
-              <th scope="col" class="py-3">Thông Tin Liên Hệ</th>
-              <th scope="col" class="py-3">Vai Trò Đảm Nhiệm</th>
-              <th scope="col" class="py-3">Đăng Nhập Gần Nhất</th>
-              <th scope="col" class="py-3 text-center" style="width: 140px;">Trạng Thái</th>
-              <th scope="col" class="pe-3 py-3 text-end" style="width: 140px;">Thao Tác</th>
-            </tr>
-          </thead>
+    <div class="admin-table-container mb-4">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 50px;">#</th>
+            <th scope="col">Nhân Sự</th>
+            <th scope="col">Thông Tin Liên Hệ</th>
+            <th scope="col">Vai Trò Đảm Nhiệm</th>
+            <th scope="col">Đăng Nhập Gần Nhất</th>
+            <th scope="col" class="text-center" style="width: 140px;">Trạng Thái</th>
+            <th scope="col" class="text-end" style="width: 140px;">Thao Tác</th>
+          </tr>
+        </thead>
           <tbody>
             <!-- Loading Skeleton -->
             <tr v-if="dangTai" v-for="n in 4" :key="n">
@@ -308,7 +308,6 @@
             </tr>
           </tbody>
         </table>
-      </div>
     </div>
 
     <!-- 6. Modal Thêm Nhân Sự Mới -->
@@ -959,6 +958,18 @@ onMounted(() => {
 
 .text-amber {
   color: #B45309 !important;
+}
+
+.header-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: var(--ad-primary-light);
+  color: var(--ad-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .btn-nutridalat {

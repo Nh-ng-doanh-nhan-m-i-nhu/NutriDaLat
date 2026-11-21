@@ -9,6 +9,8 @@ import {
   Clock,
   Sparkles,
   Headphones,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-vue-next'
 import { goiApi } from '@/services/apiClient'
 import { useXacThucStore } from '@/stores/xacThuc'
@@ -23,6 +25,7 @@ const dangTaiTinNhan = ref(false)
 const dangGui = ref(false)
 const noiDungTraLoi = ref('')
 const thongBaoLoi = ref('')
+const thongBaoLoiChat = ref('')
 const hopTinNhanRef = ref(null)
 
 async function cuonXuongCuoi() {
@@ -51,12 +54,13 @@ async function taiDanhSachPhienChat() {
 async function chonPhien(phienId) {
   phienDuocChon.value = phienId
   dangTaiTinNhan.value = true
+  thongBaoLoiChat.value = ''
   try {
     const res = await goiApi(`/cong-khai/chat/lich-su?phienChatId=${phienId}`)
     danhSachTinNhan.value = res?.duLieu || []
     cuonXuongCuoi()
   } catch (err) {
-    alert(err.message || 'Lỗi khi tải lịch sử tin nhắn')
+    thongBaoLoiChat.value = err.message || 'Lỗi khi tải lịch sử tin nhắn'
   } finally {
     dangTaiTinNhan.value = false
   }
@@ -65,6 +69,7 @@ async function chonPhien(phienId) {
 async function guiTraLoi() {
   if (!noiDungTraLoi.value.trim() || !phienDuocChon.value || dangGui.value) return
   dangGui.value = true
+  thongBaoLoiChat.value = ''
 
   const tenNhanVien = xacThucStore.nguoiDung?.hoTen || 'Tư vấn viên NutriDaLat'
 
@@ -83,7 +88,7 @@ async function guiTraLoi() {
       cuonXuongCuoi()
     }
   } catch (err) {
-    alert(err.message || 'Lỗi gửi tin nhắn trả lời')
+    thongBaoLoiChat.value = err.message || 'Lỗi gửi tin nhắn trả lời'
   } finally {
     dangGui.value = false
   }
@@ -107,126 +112,152 @@ onMounted(() => {
 <template>
   <div class="ho-tro-chat-admin">
     <!-- Header -->
-    <div class="card border-0 shadow-sm p-3 mb-4 rounded-3 bg-white">
+    <div class="admin-card p-3 p-md-4 mb-4">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-2">
-          <Headphones :size="22" class="text-success" />
+        <div class="d-flex align-items-center gap-3">
+          <div class="chat-icon-header">
+            <Headphones :size="24" />
+          </div>
           <div>
-            <h5 class="fw-bold mb-0 text-success">Trung Tâm Chăm Sóc Khách Hàng Trực Tuyến</h5>
-            <small class="text-muted">Theo dõi phiên chat, trợ lý ảo tự động và nhân viên phản hồi trực tiếp</small>
+            <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Trung Tâm Chăm Sóc Khách Hàng Trực Tuyến</h5>
+            <div class="text-muted small">Quản lý phiên hội thoại thời gian thực, trợ lý ảo AI và tư vấn viên trực tiếp</div>
           </div>
         </div>
 
         <button
           type="button"
-          class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+          class="admin-btn-ghost"
           :disabled="dangTaiPhien"
           @click="taiDanhSachPhienChat"
+          title="Làm mới danh sách phiên"
         >
           <RefreshCw :size="15" :class="{ 'spin-animation': dangTaiPhien }" />
-          <span>Làm mới danh sách</span>
+          <span class="d-none d-sm-inline">Làm mới danh sách</span>
         </button>
       </div>
     </div>
 
     <!-- Error alert -->
-    <div v-if="thongBaoLoi" class="alert alert-danger mb-3">
-      {{ thongBaoLoi }}
+    <div v-if="thongBaoLoi" class="alert alert-danger d-flex align-items-center gap-2 mb-4 border-0 shadow-sm rounded-3">
+      <AlertCircle :size="18" class="text-danger flex-shrink-0" />
+      <span class="small fw-semibold">{{ thongBaoLoi }}</span>
     </div>
 
     <div class="row g-3">
       <!-- Cột trái: Danh sách phiên chat -->
-      <div class="col-12 col-md-4 col-xl-3">
-        <div class="card border-0 shadow-sm rounded-3 bg-white h-100 overflow-hidden">
-          <div class="p-3 border-bottom bg-light d-flex align-items-center justify-content-between">
-            <span class="fw-bold small text-muted">DANH SÁCH CUỘC TRÒ CHUYỆN</span>
-            <span class="badge bg-success">{{ danhSachPhienChat.length }}</span>
+      <div class="col-12 col-md-5 col-xl-4">
+        <div class="admin-card overflow-hidden h-100 d-flex flex-column" style="min-height: 580px;">
+          <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
+            <div class="d-flex align-items-center gap-2">
+              <MessageSquare :size="16" class="text-muted" />
+              <span class="fw-bold small" style="color: var(--ad-text-primary);">CUỘC TRÒ CHUYỆN</span>
+            </div>
+            <span class="admin-badge admin-badge-success">
+              {{ danhSachPhienChat.length }} phiên
+            </span>
           </div>
 
-          <div class="danh-sach-phien-chat list-group list-group-flush overflow-auto">
+          <div class="danh-sach-phien-chat overflow-auto flex-grow-1">
             <button
               v-for="phien in danhSachPhienChat"
               :key="phien"
               type="button"
-              class="list-group-item list-group-item-action p-3 d-flex align-items-center gap-2 border-0 border-bottom"
-              :class="{ 'active-session': phienDuocChon === phien }"
+              class="item-phien-chat w-100 text-start border-0 border-bottom p-3 d-flex align-items-center gap-3 transition-all"
+              :class="{ 'item-phien-active': phienDuocChon === phien }"
               @click="chonPhien(phien)"
             >
-              <div class="avatar-phien rounded-circle d-flex align-items-center justify-content-center">
+              <div class="avatar-phien-chat">
                 <User :size="16" />
               </div>
-              <div class="text-truncate flex-grow-1 text-start">
-                <div class="fw-bold text-dark font-monospace small">{{ phien }}</div>
-                <div class="extra-small text-muted">Khách vãng lai tư vấn</div>
+              <div class="text-truncate flex-grow-1">
+                <div class="fw-bold font-monospace small" :style="{ color: phienDuocChon === phien ? 'var(--ad-primary)' : 'var(--ad-text-primary)' }">
+                  {{ phien }}
+                </div>
+                <div class="extra-small text-muted mt-0.5">Khách vãng lai quan tâm sản phẩm</div>
               </div>
+              <div v-if="phienDuocChon === phien" class="active-dot"></div>
             </button>
 
-            <div v-if="danhSachPhienChat.length === 0 && !dangTaiPhien" class="p-4 text-center text-muted small">
-              Chưa có phiên chat nào từ khách hàng
+            <div v-if="danhSachPhienChat.length === 0 && !dangTaiPhien" class="p-5 text-center text-muted small">
+              <MessageSquare :size="32" class="opacity-50 mb-2" />
+              <div>Chưa có phiên chat nào từ khách hàng</div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Cột phải: Khung hội thoại & Phản hồi -->
-      <div class="col-12 col-md-8 col-xl-9">
-        <div class="card border-0 shadow-sm rounded-3 bg-white h-100 d-flex flex-column" style="min-height: 540px;">
+      <div class="col-12 col-md-7 col-xl-8">
+        <div class="admin-card overflow-hidden h-100 d-flex flex-column" style="min-height: 580px;">
           <!-- Đầu hội thoại -->
-          <div class="p-3 border-bottom bg-light d-flex align-items-center justify-content-between">
+          <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
             <div class="d-flex align-items-center gap-2" v-if="phienDuocChon">
-              <span class="badge bg-primary-subtle text-primary font-monospace fs-6 px-2 py-1">
-                {{ phienDuocChon }}
-              </span>
-              <span class="small text-muted">Tổng số tin nhắn: {{ danhSachTinNhan.length }}</span>
+              <div class="d-flex align-items-center gap-2">
+                <span class="status-dot status-dot-success"></span>
+                <span class="fw-bold font-monospace small" style="color: var(--ad-text-primary);">
+                  Phiên: {{ phienDuocChon }}
+                </span>
+              </div>
+              <span class="text-muted small">• {{ danhSachTinNhan.length }} tin nhắn</span>
             </div>
             <div v-else class="text-muted small">Chọn một phiên chat bên trái</div>
 
             <button
               v-if="phienDuocChon"
               type="button"
-              class="btn btn-sm btn-outline-secondary"
+              class="admin-btn-ghost btn-sm p-1.5"
               :disabled="dangTaiTinNhan"
               @click="chonPhien(phienDuocChon)"
+              title="Tải lại nội dung trò chuyện"
             >
               <RefreshCw :size="14" :class="{ 'spin-animation': dangTaiTinNhan }" />
             </button>
           </div>
 
+          <!-- Lỗi tin nhắn nếu có -->
+          <div v-if="thongBaoLoiChat" class="alert alert-warning py-2 px-3 m-3 mb-0 small rounded-3">
+            {{ thongBaoLoiChat }}
+          </div>
+
           <!-- Nội dung tin nhắn -->
-          <div ref="hopTinNhanRef" class="khung-tin-nhan p-3 flex-grow-1 overflow-auto bg-light">
-            <div v-if="!phienDuocChon" class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
-              <MessageSquare :size="48" class="text-muted mb-2 opacity-50" />
-              <p>Chọn phiên chat để xem toàn bộ nội dung trao đổi</p>
+          <div ref="hopTinNhanRef" class="khung-tin-nhan p-3 p-md-4 flex-grow-1 overflow-auto">
+            <div v-if="!phienDuocChon" class="h-100 d-flex flex-column align-items-center justify-content-center text-muted py-5">
+              <MessageSquare :size="48" class="text-muted opacity-40 mb-3" />
+              <div class="fw-semibold">Chọn một phiên chat bên trái</div>
+              <div class="extra-small text-muted mt-1">Toàn bộ lịch sử trò chuyện và tư vấn sẽ hiển thị tại đây</div>
             </div>
 
-            <div v-else>
+            <div v-else class="d-flex flex-column gap-3">
               <div
                 v-for="tin in danhSachTinNhan"
                 :key="tin.id"
-                class="tin-nhan-dong mb-3"
+                class="dong-tin-nhan"
                 :class="{
-                  'tin-nhan-khach': tin.vaiTroNguoiGui === 'KHACH_HANG',
-                  'tin-nhan-troly': tin.vaiTroNguoiGui === 'TRO_LY_AO',
-                  'tin-nhan-nhanvien': tin.vaiTroNguoiGui === 'NHAN_VIEN' || tin.vaiTroNguoiGui === 'ADMIN',
+                  'dong-khach': tin.vaiTroNguoiGui === 'KHACH_HANG',
+                  'dong-troly': tin.vaiTroNguoiGui === 'TRO_LY_AO',
+                  'dong-nhanvien': tin.vaiTroNguoiGui === 'NHAN_VIEN' || tin.vaiTroNguoiGui === 'ADMIN',
                 }"
               >
                 <!-- Tiêu đề người gửi -->
-                <div class="d-flex align-items-center gap-1 mb-1 small text-muted">
+                <div class="d-flex align-items-center gap-1.5 mb-1 extra-small text-muted">
                   <span
-                    class="badge"
+                    class="sender-badge"
                     :class="{
-                      'bg-secondary': tin.vaiTroNguoiGui === 'KHACH_HANG',
-                      'bg-success-subtle text-success': tin.vaiTroNguoiGui === 'TRO_LY_AO',
-                      'bg-primary text-white': tin.vaiTroNguoiGui === 'NHAN_VIEN' || tin.vaiTroNguoiGui === 'ADMIN',
+                      'sender-khach': tin.vaiTroNguoiGui === 'KHACH_HANG',
+                      'sender-troly': tin.vaiTroNguoiGui === 'TRO_LY_AO',
+                      'sender-nhanvien': tin.vaiTroNguoiGui === 'NHAN_VIEN' || tin.vaiTroNguoiGui === 'ADMIN',
                     }"
                   >
-                    {{ tin.vaiTroNguoiGui === 'KHACH_HANG' ? 'Khách hàng' : tin.vaiTroNguoiGui === 'TRO_LY_AO' ? 'Trợ lý ảo' : 'Tư vấn viên (' + tin.tenNguoiGui + ')' }}
+                    <User v-if="tin.vaiTroNguoiGui === 'KHACH_HANG'" :size="11" />
+                    <Sparkles v-else-if="tin.vaiTroNguoiGui === 'TRO_LY_AO'" :size="11" />
+                    <Headphones v-else :size="11" />
+                    <span>{{ tin.vaiTroNguoiGui === 'KHACH_HANG' ? 'Khách hàng' : tin.vaiTroNguoiGui === 'TRO_LY_AO' ? 'Trợ lý AI' : 'Tư vấn viên (' + tin.tenNguoiGui + ')' }}</span>
                   </span>
-                  <span class="extra-small">{{ dinhDangThoiGian(tin.createdAt) }}</span>
+                  <span>{{ dinhDangThoiGian(tin.createdAt) }}</span>
                 </div>
 
-                <!-- Khối nội dung -->
-                <div class="noi-dung-hop shadow-sm">
+                <!-- Khối nội dung bong bóng chat -->
+                <div class="bong-bong-chat">
                   {{ tin.noiDung }}
                 </div>
               </div>
@@ -235,27 +266,28 @@ onMounted(() => {
 
           <!-- Ô nhập tin nhắn phản hồi của nhân viên -->
           <div class="p-3 border-top bg-white" v-if="phienDuocChon">
-            <div class="input-group">
+            <div class="d-flex align-items-center gap-2">
               <input
                 v-model="noiDungTraLoi"
                 type="text"
-                class="form-control"
+                class="admin-input flex-grow-1"
                 placeholder="Nhập câu trả lời tư vấn cho khách hàng..."
                 :disabled="dangGui"
                 @keyup.enter="guiTraLoi"
               />
               <button
                 type="button"
-                class="btn btn-success d-inline-flex align-items-center gap-1 px-4"
+                class="admin-btn-primary px-3 py-2 flex-shrink-0"
                 :disabled="!noiDungTraLoi.trim() || dangGui"
                 @click="guiTraLoi"
               >
-                <Send :size="16" />
-                <span>Trả lời</span>
+                <span v-if="dangGui" class="spinner-border spinner-border-sm me-1"></span>
+                <Send v-else :size="15" />
+                <span class="d-none d-sm-inline">Gửi</span>
               </button>
             </div>
-            <div class="extra-small text-muted mt-1">
-              Phản hồi sẽ được gửi ngay đến khách hàng trong khung chat trực tuyến.
+            <div class="extra-small text-muted mt-1.5">
+              Tin nhắn sẽ được đẩy trực tiếp đến cửa sổ chat của khách hàng trên website.
             </div>
           </div>
         </div>
@@ -265,71 +297,136 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.danh-sach-phien-chat {
-  max-height: 480px;
-}
-
-.avatar-phien {
-  width: 34px;
-  height: 34px;
-  background-color: #e9ecef;
-  color: #495057;
+.chat-icon-header {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: var(--ad-primary-light);
+  color: var(--ad-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-.active-session {
-  background-color: #e8f5e9 !important;
-  border-left: 3px solid #244f38 !important;
+.danh-sach-phien-chat {
+  max-height: 520px;
+}
+
+.item-phien-chat {
+  background-color: var(--ad-surface);
+  cursor: pointer;
+}
+
+.item-phien-chat:hover {
+  background-color: var(--ad-bg);
+}
+
+.item-phien-active {
+  background-color: var(--ad-primary-light) !important;
+  border-left: 3px solid var(--ad-primary) !important;
+}
+
+.avatar-phien-chat {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--ad-bg);
+  color: var(--ad-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--ad-border);
+}
+
+.active-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--ad-primary);
+  flex-shrink: 0;
 }
 
 .khung-tin-nhan {
-  max-height: 400px;
-  min-height: 360px;
-  background-color: #f8f9fa;
+  background-color: var(--ad-bg);
+  min-height: 400px;
 }
 
-.tin-nhan-dong {
+.dong-tin-nhan {
   display: flex;
   flex-direction: column;
-  max-width: 80%;
+  max-width: 78%;
 }
 
-.tin-nhan-khach {
+.dong-khach {
   align-self: flex-start;
 }
 
-.tin-nhan-troly {
+.dong-troly {
   align-self: flex-start;
 }
 
-.tin-nhan-nhanvien {
+.dong-nhanvien {
   align-self: flex-end;
   align-items: flex-end;
 }
 
-.noi-dung-hop {
+.sender-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.7rem;
+}
+
+.sender-khach {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.sender-troly {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.sender-nhanvien {
+  background-color: var(--ad-primary-light);
+  color: var(--ad-primary);
+}
+
+.bong-bong-chat {
   padding: 10px 14px;
   border-radius: 12px;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-size: 0.88rem;
+  line-height: 1.5;
   white-space: pre-wrap;
+  word-break: break-word;
 }
 
-.tin-nhan-khach .noi-dung-hop {
-  background-color: #ffffff;
-  color: #212529;
-  border-left: 3px solid #6c757d;
+.dong-khach .bong-bong-chat {
+  background-color: var(--ad-surface);
+  color: var(--ad-text-primary);
+  border: 1px solid var(--ad-border);
+  border-top-left-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-.tin-nhan-troly .noi-dung-hop {
-  background-color: #ffffff;
-  color: #193b29;
-  border-left: 3px solid #2ecc71;
+.dong-troly .bong-bong-chat {
+  background-color: #ecfdf5;
+  color: #064e3b;
+  border: 1px solid #a7f3d0;
+  border-top-left-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-.tin-nhan-nhanvien .noi-dung-hop {
-  background: linear-gradient(135deg, #244f38, #193b29);
+.dong-nhanvien .bong-bong-chat {
+  background-color: var(--ad-primary);
   color: #ffffff;
+  border-top-right-radius: 2px;
+  box-shadow: 0 2px 5px rgba(21, 38, 29, 0.15);
 }
 
 .extra-small {

@@ -16,6 +16,8 @@ import {
   AlertCircle,
   Eye,
   Sliders,
+  Check,
+  X,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useXacThucStore } from '@/stores/xacThuc'
@@ -24,8 +26,6 @@ const xacThucStore = useXacThucStore()
 
 const danhSachTonKho = ref([])
 const tongSoBienThe = ref(0)
-const trangHienTai = ref(0)
-const kichThuocTrang = ref(25)
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
 const thongBaoThanhCong = ref('')
@@ -103,75 +103,74 @@ async function taiDanhSachTonKho() {
   dangTai.value = true
   thongBaoLoi.value = ''
   try {
-    const res = await goiApi(`/quan-tri/ton-kho?trang=${trangHienTai.value}&kichThuoc=${kichThuocTrang.value}`)
+    const res = await goiApi('/quan-tri/ton-kho?page=0&size=100')
     danhSachTonKho.value = res?.duLieu?.content || []
-    tongSoBienThe.value = res?.duLieu?.totalElements || 0
+    tongSoBienThe.value = res?.duLieu?.totalElements || danhSachTonKho.value.length
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không thể tải bảng theo dõi tồn kho'
+    thongBaoLoi.value = err.message || 'Không thể tải sổ cái tồn kho.'
   } finally {
     dangTai.value = false
   }
 }
 
 const danhSachHienThi = computed(() => {
-  let list = [...danhSachTonKho.value]
+  let kq = danhSachTonKho.value
 
   if (tuKhoa.value.trim()) {
     const kw = tuKhoa.value.trim().toLowerCase()
-    list = list.filter((bt) => {
-      const sku = bt.sku?.toLowerCase() || ''
-      const ten = bt.tenBienThe?.toLowerCase() || ''
-      const quyCach = bt.quyCach?.toLowerCase() || ''
-      return sku.includes(kw) || ten.includes(kw) || quyCach.includes(kw)
-    })
+    kq = kq.filter(
+      (b) =>
+        b.sku?.toLowerCase().includes(kw) ||
+        b.tenBienThe?.toLowerCase().includes(kw) ||
+        b.quyCach?.toLowerCase().includes(kw)
+    )
   }
 
-  if (boLocTrangThai.value === 'het-hang') {
-    list = list.filter((bt) => bt.soLuongTon <= 0)
-  } else if (boLocTrangThai.value === 'sap-het') {
-    list = list.filter((bt) => bt.soLuongTon > 0 && bt.soLuongTon <= 10)
+  if (boLocTrangThai.value === 'sap-het') {
+    kq = kq.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10)
+  } else if (boLocTrangThai.value === 'het-hang') {
+    kq = kq.filter((b) => b.soLuongTon <= 0)
   } else if (boLocTrangThai.value === 'con-hang') {
-    list = list.filter((bt) => bt.soLuongTon > 10)
+    kq = kq.filter((b) => b.soLuongTon > 10)
   }
 
-  return list
+  return kq
 })
 
-function moDialogDieuChinh(bt) {
-  bienTheDuocChon.value = bt
+function moDialogDieuChinh(bienThe) {
+  bienTheDuocChon.value = bienThe
   soLuongThayDoi.value = 10
   loaiBienDong.value = 'NHAP_KHO'
-  lyDoDieuChinh.value = 'Nhập bổ sung lô hàng mới đóng gói từ Đà Lạt'
+  lyDoDieuChinh.value = 'Nhập bổ sung lô mới từ xưởng chế biến Đà Lạt'
   moModalDieuChinh.value = true
 }
 
 async function thucHienDieuChinhTonKho() {
   if (!bienTheDuocChon.value) return
-  if (!soLuongThayDoi.value || Number(soLuongThayDoi.value) === 0) {
-    alert('Số lượng thay đổi phải khác 0')
+  if (soLuongThayDoi.value === 0) {
+    thongBaoLoi.value = 'Số lượng thay đổi phải khác 0'
     return
   }
   if (!lyDoDieuChinh.value.trim()) {
-    alert('Vui lòng ghi rõ lý do điều chỉnh để lưu nhật ký kiểm toán')
+    thongBaoLoi.value = 'Vui lòng ghi rõ lý do điều chỉnh để lưu nhật ký kiểm toán'
     return
   }
 
   dangLuuDieuChinh.value = true
   try {
-    await goiApi('/quan-tri/ton-kho/dieu-chinh', {
+    await goiApi(`/quan-tri/ton-kho/${bienTheDuocChon.value.id}/dieu-chinh`, {
       method: 'POST',
       body: JSON.stringify({
-        bienTheId: bienTheDuocChon.value.id,
-        soLuongThayDoi: Number(soLuongThayDoi.value),
+        soLuongThayDoi: soLuongThayDoi.value,
         loaiBienDong: loaiBienDong.value,
         lyDo: lyDoDieuChinh.value.trim(),
       }),
     })
-    baoThanhCong(`Đã điều chỉnh tồn kho cho SKU ${bienTheDuocChon.value.sku} thành công!`)
+    baoThanhCong(`Điều chỉnh tồn kho cho [${bienTheDuocChon.value.sku}] thành công! Đã ghi sổ cái BR-011.`)
     moModalDieuChinh.value = false
     taiDanhSachTonKho()
   } catch (err) {
-    alert(err.message || 'Lỗi khi điều chỉnh tồn kho')
+    thongBaoLoi.value = err.message || 'Lỗi khi điều chỉnh tồn kho'
   } finally {
     dangLuuDieuChinh.value = false
   }
@@ -179,25 +178,20 @@ async function thucHienDieuChinhTonKho() {
 
 async function thucHienTaoSanPham() {
   if (!formSanPham.value.ten || !formSanPham.value.slug) {
-    alert('Vui lòng nhập tên và slug sản phẩm')
+    thongBaoLoi.value = 'Vui lòng nhập tên và slug sản phẩm'
     return
   }
-
   dangTaoSanPham.value = true
   try {
     const res = await goiApi('/quan-tri/san-pham', {
       method: 'POST',
       body: JSON.stringify(formSanPham.value),
     })
-    baoThanhCong(`Đã tạo sản phẩm "${res.duLieu.ten}" thành công!`)
+    baoThanhCong(`Tạo sản phẩm [${res?.duLieu?.ten}] thành công!`)
     moModalTaoSanPham.value = false
-    formSanPham.value.ten = ''
-    formSanPham.value.slug = ''
-    formSanPham.value.moTaNgan = ''
-    formSanPham.value.moTa = ''
     taiDanhSachTonKho()
   } catch (err) {
-    alert(err.message || 'Lỗi tạo sản phẩm')
+    thongBaoLoi.value = err.message || 'Lỗi tạo sản phẩm'
   } finally {
     dangTaoSanPham.value = false
   }
@@ -211,202 +205,242 @@ onMounted(() => {
 
 <template>
   <div class="quan-ly-kho-san-pham">
-    <!-- Banner cảnh báo & thông báo -->
-    <div v-if="thongBaoThanhCong" class="alert alert-success d-flex align-items-center gap-2 mb-3 shadow-sm">
-      <CheckCircle2 :size="18" />
-      <div>{{ thongBaoThanhCong }}</div>
+    <!-- Banner thông báo -->
+    <div v-if="thongBaoThanhCong" class="alert alert-success d-flex align-items-center justify-content-between p-3 rounded-3 shadow-sm mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <CheckCircle2 :size="18" class="text-success" />
+        <span class="small fw-medium">{{ thongBaoThanhCong }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-sm" @click="thongBaoThanhCong = ''"></button>
     </div>
 
-    <div v-if="thongBaoLoi" class="alert alert-danger d-flex align-items-center gap-2 mb-3 shadow-sm">
-      <AlertCircle :size="18" />
-      <div>{{ thongBaoLoi }}</div>
+    <div v-if="thongBaoLoi" class="alert alert-danger d-flex align-items-center justify-content-between p-3 rounded-3 shadow-sm mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <AlertCircle :size="18" class="text-danger" />
+        <span class="small">{{ thongBaoLoi }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-sm" @click="thongBaoLoi = ''"></button>
     </div>
 
     <!-- Thanh chỉ số tổng quan kho nhanh -->
     <div class="row g-3 mb-4">
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm p-3 card-bo-goc h-100 bg-white">
-          <div class="d-flex align-items-center justify-content-between mb-1">
+        <div class="admin-kpi-card h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-muted small fw-medium">Tổng Quy Cách / SKU</span>
-            <div class="p-2 rounded-3 bg-success-subtle text-success">
+            <div class="admin-kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
               <Package :size="20" />
             </div>
           </div>
-          <div class="h4 fw-bold text-dark mb-0">{{ tongSoBienThe }}</div>
-          <small class="text-muted extra-small">Các quy cách đóng gói đặc sản</small>
+          <div class="h3 fw-bold text-heading mb-1">{{ tongSoBienThe }}</div>
+          <span class="text-muted extra-small">Quy cách đóng gói đặc sản Đà Lạt</span>
         </div>
       </div>
 
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm p-3 card-bo-goc h-100 bg-white">
-          <div class="d-flex align-items-center justify-content-between mb-1">
+        <div class="admin-kpi-card h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-muted small fw-medium">Đủ Tồn Kho An Toàn</span>
-            <div class="p-2 rounded-3 bg-primary-subtle text-primary">
+            <div class="admin-kpi-icon" style="background-color: var(--ad-info-bg); color: var(--ad-info-text);">
               <CheckCircle2 :size="20" />
             </div>
           </div>
-          <div class="h4 fw-bold text-success mb-0">
+          <div class="h3 fw-bold mb-1" style="color: var(--ad-success-text);">
             {{ danhSachTonKho.filter((b) => b.soLuongTon > 10).length }}
           </div>
-          <small class="text-muted extra-small">Tồn > 10 gói sẵn sàng xuất kho</small>
+          <span class="text-muted extra-small">Tồn > 10 gói, sẵn sàng xuất kho</span>
         </div>
       </div>
 
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm p-3 card-bo-goc h-100 bg-white">
-          <div class="d-flex align-items-center justify-content-between mb-1">
+        <div class="admin-kpi-card h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-muted small fw-medium">Cảnh Báo Sắp Hết Hàng</span>
-            <div class="p-2 rounded-3 bg-warning-subtle text-warning-emphasis">
+            <div class="admin-kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
               <AlertTriangle :size="20" />
             </div>
           </div>
-          <div class="h4 fw-bold text-warning mb-0">
+          <div class="h3 fw-bold mb-1" style="color: var(--ad-warning-text);">
             {{ danhSachTonKho.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10).length }}
           </div>
-          <small class="text-muted extra-small">Tồn từ 1 - 10 gói, cần đóng gói thêm</small>
+          <span class="text-muted extra-small">Tồn từ 1 - 10 gói, cần đóng gói thêm</span>
         </div>
       </div>
 
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm p-3 card-bo-goc h-100 bg-white">
-          <div class="d-flex align-items-center justify-content-between mb-1">
+        <div class="admin-kpi-card h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-muted small fw-medium">Hết Hàng Trong Kho</span>
-            <div class="p-2 rounded-3 bg-danger-subtle text-danger">
+            <div class="admin-kpi-icon" style="background-color: var(--ad-danger-bg); color: var(--ad-danger-text);">
               <Archive :size="20" />
             </div>
           </div>
-          <div class="h4 fw-bold text-danger mb-0">
+          <div class="h3 fw-bold mb-1" style="color: var(--ad-danger-text);">
             {{ danhSachTonKho.filter((b) => b.soLuongTon <= 0).length }}
           </div>
-          <small class="text-muted extra-small">Tồn = 0 (Website tự hiện Tạm hết)</small>
+          <span class="text-muted extra-small">Tồn = 0 (Website tự hiện Tạm hết)</span>
         </div>
       </div>
     </div>
 
     <!-- Thanh công cụ tìm kiếm & tác vụ kho -->
-    <div class="card border-0 shadow-sm card-bo-goc p-3 mb-4 bg-white">
+    <div class="admin-card p-3 mb-4">
       <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 480px;">
-          <div class="input-group">
-            <span class="input-group-text bg-white text-muted">
-              <Search :size="16" />
-            </span>
+          <div class="position-relative w-100">
             <input
               v-model="tuKhoa"
               type="text"
-              class="form-control"
+              class="admin-input ps-5"
               placeholder="Tìm theo SKU, tên sản phẩm, quy cách..."
             />
+            <Search :size="16" class="position-absolute text-muted" style="left: 14px; top: 50%; transform: translateY(-50%);" />
+            <button
+              v-if="tuKhoa"
+              type="button"
+              class="btn btn-sm btn-link text-muted position-absolute p-0"
+              style="right: 12px; top: 50%; transform: translateY(-50%);"
+              @click="tuKhoa = ''"
+            >
+              <X :size="14" />
+            </button>
           </div>
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <!-- Lọc trạng thái tồn kho -->
-          <select v-model="boLocTrangThai" class="form-select form-select-sm w-auto">
-            <option value="tat-ca">Tất cả tồn kho</option>
-            <option value="con-hang">Còn hàng dồi dào (>10)</option>
-            <option value="sap-het">Sắp hết hàng (1-10)</option>
-            <option value="het-hang">Đã hết hàng (=0)</option>
-          </select>
+          <!-- Filter pills -->
+          <div class="btn-group btn-group-sm" role="group">
+            <button
+              type="button"
+              class="admin-btn admin-btn-sm"
+              :class="boLocTrangThai === 'tat-ca' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              @click="boLocTrangThai = 'tat-ca'"
+            >
+              Tất cả ({{ danhSachTonKho.length }})
+            </button>
+            <button
+              type="button"
+              class="admin-btn admin-btn-sm"
+              :class="boLocTrangThai === 'sap-het' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              @click="boLocTrangThai = 'sap-het'"
+            >
+              Sắp hết ({{ danhSachTonKho.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10).length }})
+            </button>
+            <button
+              type="button"
+              class="admin-btn admin-btn-sm"
+              :class="boLocTrangThai === 'het-hang' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              @click="boLocTrangThai = 'het-hang'"
+            >
+              Hết hàng ({{ danhSachTonKho.filter((b) => b.soLuongTon <= 0).length }})
+            </button>
+          </div>
 
           <button
             type="button"
-            class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-            title="Làm mới bảng tồn kho"
+            class="admin-btn admin-btn-secondary admin-btn-sm"
+            :disabled="dangTai"
+            title="Tải lại số dư kho"
             @click="taiDanhSachTonKho"
           >
-            <RefreshCw :size="15" :class="{ 'spin-anim': dangTai }" />
-            <span>Làm mới</span>
+            <RefreshCw :size="14" :class="{ 'spin-anim': dangTai }" />
+            <span>Tải lại</span>
           </button>
 
-          <!-- Nút thêm sản phẩm mới (chỉ Admin) -->
           <button
-            v-if="xacThucStore.laAdmin"
+            v-if="xacThucStore.coQuyen('SAN_PHAM_TAO')"
             type="button"
-            class="btn nut-chinh btn-sm d-inline-flex align-items-center gap-1"
+            class="admin-btn admin-btn-primary admin-btn-sm"
             @click="moModalTaoSanPham = true"
           >
-            <Plus :size="16" />
-            <span>Thêm sản phẩm</span>
+            <Plus :size="15" />
+            <span>Thêm sản phẩm mới</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Bảng Dữ Liệu Tồn Kho Thực Tế (BR-011 Bảo Mật Nội Bộ) -->
-    <div class="card border-0 shadow-sm card-bo-goc overflow-hidden bg-white">
+    <!-- Bảng danh sách tồn kho & SKU -->
+    <div class="admin-table-container">
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light small">
+        <table class="admin-table">
+          <thead>
             <tr>
               <th style="width: 130px;">Mã SKU</th>
-              <th>Tên sản phẩm / Biến thể</th>
-              <th>Quy cách đóng gói</th>
-              <th class="text-end">Giá bán niêm yết</th>
-              <th class="text-center" style="width: 140px;">Tồn kho thực tế</th>
-              <th class="text-center">Trạng thái web</th>
-              <th class="text-center" style="width: 140px;">Thao tác kho</th>
+              <th>Tên Biến Thể & Sản Phẩm</th>
+              <th style="width: 140px;">Quy Cách</th>
+              <th class="text-end" style="width: 130px;">Giá Bán</th>
+              <th class="text-center" style="width: 130px;">Số Dư Kho</th>
+              <th class="text-center" style="width: 140px;">Trạng Thái</th>
+              <th class="text-center" style="width: 140px;">Tác Vụ Kho</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="dangTai">
-              <td colspan="7" class="text-center py-5">
+              <td colspan="7" class="text-center py-5 text-muted">
                 <div class="spinner-border spinner-border-sm text-success" role="status"></div>
-                <span class="ms-2 small text-muted">Đang truy vấn số dư kho an toàn...</span>
+                <span class="ms-2 small">Đang truy vấn số dư sổ cái kho an toàn...</span>
               </td>
             </tr>
             <tr v-else-if="danhSachHienThi.length === 0">
               <td colspan="7" class="text-center py-5 text-muted">
-                Không tìm thấy dữ liệu quy cách sản phẩm phù hợp.
+                <Package :size="36" class="text-secondary opacity-50 mb-2 d-block mx-auto" />
+                <div class="fw-medium text-heading">Không tìm thấy dữ liệu quy cách sản phẩm phù hợp</div>
+                <p class="extra-small text-muted mb-0">Thử thay đổi từ khóa hoặc bộ lọc trạng thái kho</p>
               </td>
             </tr>
             <tr v-for="bt in danhSachHienThi" :key="bt.id">
               <td>
-                <span class="font-monospace fw-bold text-dark px-2 py-1 rounded bg-light border">
+                <span class="font-monospace fw-semibold text-heading small px-2 py-1 rounded" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
                   {{ bt.sku }}
                 </span>
               </td>
               <td>
-                <strong class="d-block text-dark">{{ bt.tenBienThe }}</strong>
-                <small class="text-muted">ID biến thể: #{{ bt.id }}</small>
+                <strong class="d-block text-heading small">{{ bt.tenBienThe }}</strong>
+                <span class="extra-small text-muted">ID biến thể: #{{ bt.id }}</span>
               </td>
               <td>
-                <span class="badge bg-secondary-subtle text-dark border">
+                <span class="admin-badge admin-badge-neutral">
                   {{ bt.quyCach || 'Tiêu chuẩn' }}
                 </span>
               </td>
-              <td class="text-end fw-bold text-success">
+              <td class="text-end fw-bold text-success small">
                 {{ dinhDangTienVnd(bt.giaBan) }}
               </td>
               <td class="text-center">
                 <span
-                  class="badge px-3 py-2 rounded-pill fs-6"
+                  class="admin-badge fw-bold"
                   :class="{
-                    'bg-danger text-white': bt.soLuongTon <= 0,
-                    'bg-warning text-dark': bt.soLuongTon > 0 && bt.soLuongTon <= 10,
-                    'bg-success text-white': bt.soLuongTon > 10,
+                    'admin-badge-danger': bt.soLuongTon <= 0,
+                    'admin-badge-warning': bt.soLuongTon > 0 && bt.soLuongTon <= 10,
+                    'admin-badge-success': bt.soLuongTon > 10,
                   }"
                 >
                   {{ bt.soLuongTon }} gói
                 </span>
               </td>
               <td class="text-center">
-                <span v-if="bt.soLuongTon > 0" class="badge bg-success-subtle text-success">
-                  Còn hàng
+                <span v-if="bt.soLuongTon > 10" class="admin-badge admin-badge-success">
+                  <span class="admin-dot bg-success"></span>
+                  <span>Sẵn sàng xuất</span>
                 </span>
-                <span v-else class="badge bg-warning-subtle text-warning-emphasis">
-                  Tạm hết hàng
+                <span v-else-if="bt.soLuongTon > 0" class="admin-badge admin-badge-warning">
+                  <span class="admin-dot bg-warning"></span>
+                  <span>Sắp hết</span>
+                </span>
+                <span v-else class="admin-badge admin-badge-danger">
+                  <span class="admin-dot bg-danger"></span>
+                  <span>Tạm hết</span>
                 </span>
               </td>
               <td class="text-center">
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 py-1 px-2"
-                  style="font-size: 0.75rem;"
-                  title="Điều chỉnh số lượng tồn kho"
+                  class="admin-btn admin-btn-secondary admin-btn-sm"
+                  title="Điều chỉnh số lượng tồn kho (BR-011)"
                   @click="moDialogDieuChinh(bt)"
                 >
-                  <Sliders :size="14" />
+                  <Sliders :size="13" />
                   <span>Chỉnh kho</span>
                 </button>
               </td>
@@ -417,31 +451,29 @@ onMounted(() => {
     </div>
 
     <!-- Modal Điều Chỉnh Tồn Kho (DB-T01 Bi-quan Lock & Audit) -->
-    <div
-      v-if="moModalDieuChinh"
-      class="modal fade show d-block"
-      tabindex="-1"
-      style="background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content card-bo-goc p-4 border-0 shadow-2xl">
-          <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
-            <h3 class="h5 fw-bold text-success mb-0 d-flex align-items-center gap-2">
-              <Sliders :size="20" />
-              <span>Điều chỉnh số lượng tồn kho</span>
-            </h3>
-            <button type="button" class="btn-close" @click="moModalDieuChinh = false"></button>
+    <div v-if="moModalDieuChinh" class="admin-modal-backdrop">
+      <div class="admin-modal-card" style="max-width: 520px;">
+        <div class="admin-modal-header">
+          <div class="d-flex align-items-center gap-2">
+            <Sliders :size="18" class="text-success" />
+            <h5 class="h6 fw-bold text-heading mb-0">Điều chỉnh số lượng tồn kho</h5>
           </div>
+          <button type="button" class="btn-close" @click="moModalDieuChinh = false"></button>
+        </div>
 
-          <div v-if="bienTheDuocChon" class="p-3 bg-light rounded-3 mb-3 small">
+        <div class="admin-modal-body">
+          <div v-if="bienTheDuocChon" class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
             <div><strong>Sản phẩm:</strong> {{ bienTheDuocChon.tenBienThe }} ({{ bienTheDuocChon.quyCach }})</div>
             <div><strong>SKU:</strong> <span class="font-monospace">{{ bienTheDuocChon.sku }}</span></div>
-            <div><strong>Tồn hiện tại:</strong> <span class="fw-bold text-success fs-6">{{ bienTheDuocChon.soLuongTon }}</span> gói</div>
+            <div class="mt-1">
+              <strong>Tồn hiện tại:</strong>
+              <span class="fw-bold text-success fs-6 ms-1">{{ bienTheDuocChon.soLuongTon }}</span> gói
+            </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Loại nghiệp vụ biến động:</label>
-            <select v-model="loaiBienDong" class="form-select">
+            <label class="admin-label">Loại nghiệp vụ biến động:</label>
+            <select v-model="loaiBienDong" class="admin-select">
               <option value="NHAP_KHO">Nhập kho lô mới từ xưởng Đà Lạt</option>
               <option value="XUAT_KHO">Xuất kho bán sỉ / trưng bày showroom</option>
               <option value="KIEM_KE">Điều chỉnh sau kiểm kê định kỳ</option>
@@ -450,123 +482,131 @@ onMounted(() => {
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">
-              Số lượng thay đổi (dương để tăng, âm để giảm): *
+            <label class="admin-label">
+              Số lượng biến động (+ tăng thêm, - giảm bớt): <span class="text-danger">*</span>
             </label>
             <input
               v-model.number="soLuongThayDoi"
               type="number"
-              class="form-control fw-bold"
-              placeholder="VD: +20 hoặc -5"
-              required
+              class="admin-input font-monospace fw-bold"
+              placeholder="VD: 10 hoặc -5"
             />
-            <small class="text-muted extra-small">
-              Tồn kho sau điều chỉnh: <strong>{{ (bienTheDuocChon?.soLuongTon || 0) + Number(soLuongThayDoi || 0) }}</strong> gói.
-            </small>
+            <div class="form-text extra-small text-muted mt-1">
+              Số tồn mới sau ghi sổ:
+              <strong>{{ (bienTheDuocChon?.soLuongTon || 0) + Number(soLuongThayDoi || 0) }}</strong> gói
+            </div>
           </div>
 
-          <div class="mb-4">
-            <label class="form-label small fw-bold text-muted">Lý do điều chỉnh (Audit Log bắt buộc): *</label>
-            <input
+          <div class="mb-2">
+            <label class="admin-label">Lý do điều chỉnh (Lưu sổ kiểm toán BR-011): <span class="text-danger">*</span></label>
+            <textarea
               v-model="lyDoDieuChinh"
-              type="text"
-              class="form-control"
-              placeholder="Ghi rõ số biên bản / lý do thực tế..."
-              required
-            />
+              class="admin-input"
+              rows="2"
+              placeholder="VD: Nhập thêm 50 hộp từ xưởng chế biến Ga Đà Lạt..."
+            ></textarea>
           </div>
+        </div>
 
-          <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-outline-secondary" @click="moModalDieuChinh = false">
-              Hủy
-            </button>
-            <button
-              type="button"
-              class="btn nut-chinh px-4"
-              :disabled="dangLuuDieuChinh"
-              @click="thucHienDieuChinhTonKho"
-            >
-              <span v-if="dangLuuDieuChinh" class="spinner-border spinner-border-sm me-1"></span>
-              <span>Lưu sổ cái kho</span>
-            </button>
-          </div>
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" @click="moModalDieuChinh = false">Hủy</button>
+          <button
+            type="button"
+            class="admin-btn admin-btn-primary admin-btn-sm"
+            :disabled="dangLuuDieuChinh"
+            @click="thucHienDieuChinhTonKho"
+          >
+            <span v-if="dangLuuDieuChinh" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Ghi sổ kho</span>
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Modal Tạo Sản Phẩm Mới (FR-028) -->
-    <div
-      v-if="moModalTaoSanPham"
-      class="modal fade show d-block"
-      tabindex="-1"
-      style="background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content card-bo-goc p-4 border-0 shadow-2xl">
-          <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
-            <h3 class="h5 fw-bold text-success mb-0 d-flex align-items-center gap-2">
-              <Plus :size="20" />
-              <span>Thêm sản phẩm đặc sản mới</span>
-            </h3>
-            <button type="button" class="btn-close" @click="moModalTaoSanPham = false"></button>
+    <div v-if="moModalTaoSanPham" class="admin-modal-backdrop">
+      <div class="admin-modal-card" style="max-width: 600px;">
+        <div class="admin-modal-header">
+          <div class="d-flex align-items-center gap-2">
+            <Package :size="18" class="text-success" />
+            <h5 class="h6 fw-bold text-heading mb-0">Thêm sản phẩm đặc sản mới</h5>
           </div>
+          <button type="button" class="btn-close" @click="moModalTaoSanPham = false"></button>
+        </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Danh mục phân loại: *</label>
-            <select v-model="formSanPham.danhMucId" class="form-select">
-              <option v-for="dm in danhSachDanhMuc" :key="dm.id" :value="dm.id">
-                {{ dm.ten }}
-              </option>
-            </select>
-          </div>
+        <div class="admin-modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="admin-label">Danh mục đặc sản <span class="text-danger">*</span></label>
+              <select v-model="formSanPham.danhMucId" class="admin-select">
+                <option v-for="dm in danhSachDanhMuc" :key="dm.id" :value="dm.id">
+                  {{ dm.ten }}
+                </option>
+              </select>
+            </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Tên sản phẩm: *</label>
-            <input
-              v-model="formSanPham.ten"
-              type="text"
-              class="form-control"
-              placeholder="VD: Cà phê Arabica Cầu Đất túi lọc..."
-              @input="tuDongTaoSlug"
-              required
-            />
-          </div>
+            <div class="col-12 col-md-6">
+              <label class="admin-label">Trạng thái phát hành</label>
+              <select v-model="formSanPham.trangThai" class="admin-select">
+                <option value="CONG_KHAI">Công khai trên website</option>
+                <option value="AN">Ẩn nội bộ (nháp)</option>
+              </select>
+            </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Đường dẫn tĩnh (Slug): *</label>
-            <input
-              v-model="formSanPham.slug"
-              type="text"
-              class="form-control font-monospace"
-              placeholder="ca-phe-arabica-cau-dat-tui-loc"
-              required
-            />
-          </div>
+            <div class="col-12">
+              <label class="admin-label">Tên sản phẩm đặc sản <span class="text-danger">*</span></label>
+              <input
+                v-model="formSanPham.ten"
+                type="text"
+                class="admin-input"
+                placeholder="VD: Cà Phê Arabica Cầu Đất Rang Mộc"
+                @input="tuDongTaoSlug"
+              />
+            </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Mô tả ngắn:</label>
-            <textarea
-              v-model="formSanPham.moTaNgan"
-              class="form-control"
-              rows="2"
-              placeholder="Mô tả tóm tắt 1-2 câu về vị hương và nguồn gốc..."
-            ></textarea>
-          </div>
+            <div class="col-12">
+              <label class="admin-label">Đường dẫn thân thiện (Slug) <span class="text-danger">*</span></label>
+              <input
+                v-model="formSanPham.slug"
+                type="text"
+                class="admin-input font-monospace extra-small"
+                placeholder="ca-phe-arabica-cau-dat-rang-moc"
+              />
+            </div>
 
-          <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-outline-secondary" @click="moModalTaoSanPham = false">
-              Hủy
-            </button>
-            <button
-              type="button"
-              class="btn nut-chinh px-4"
-              :disabled="dangTaoSanPham"
-              @click="thucHienTaoSanPham"
-            >
-              <span v-if="dangTaoSanPham" class="spinner-border spinner-border-sm me-1"></span>
-              <span>Tạo sản phẩm</span>
-            </button>
+            <div class="col-12">
+              <label class="admin-label">Mô tả ngắn</label>
+              <input
+                v-model="formSanPham.moTaNgan"
+                type="text"
+                class="admin-input"
+                placeholder="VD: Cà phê đặc sản Cầu Đất hái chín 100%, rang mộc nguyên chất..."
+              />
+            </div>
+
+            <div class="col-12">
+              <label class="admin-label">Chi tiết câu chuyện sản phẩm</label>
+              <textarea
+                v-model="formSanPham.moTa"
+                class="admin-input"
+                rows="3"
+                placeholder="Nguồn gốc từ nông trại độ cao 1600m..."
+              ></textarea>
+            </div>
           </div>
+        </div>
+
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" @click="moModalTaoSanPham = false">Hủy bỏ</button>
+          <button
+            type="button"
+            class="admin-btn admin-btn-primary admin-btn-sm"
+            :disabled="dangTaoSanPham"
+            @click="thucHienTaoSanPham"
+          >
+            <span v-if="dangTaoSanPham" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Tạo sản phẩm</span>
+          </button>
         </div>
       </div>
     </div>
@@ -574,23 +614,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.card-bo-goc {
-  border-radius: var(--bo-goc-vua);
-}
-
 .extra-small {
   font-size: 0.75rem;
-}
-
-.nut-chinh {
-  background-color: var(--mau-xanh-thong);
-  border-color: var(--mau-xanh-thong);
-  color: #ffffff;
-}
-
-.nut-chinh:hover:not(:disabled) {
-  background-color: var(--mau-xanh-dam);
-  color: #ffffff;
 }
 
 .spin-anim {
@@ -600,60 +625,5 @@ onMounted(() => {
 @keyframes xoayVong {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
-}
-
-/* ==========================================================================
-   DARK MODE ADAPTATION (BẢO VỆ TƯƠNG PHẢN & TRẢI NGHIỆM NGƯỜI DÙNG)
-   ========================================================================== */
-:global([data-theme='dark']) .text-pine,
-:global(.che-do-toi) .text-pine {
-  color: #e2e8f0 !important;
-}
-
-:global([data-theme='dark']) .card,
-:global(.che-do-toi) .card {
-  background-color: #172a1f !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  color: #f1f5f9 !important;
-}
-
-:global([data-theme='dark']) .table,
-:global(.che-do-toi) .table {
-  color: #e2e8f0 !important;
-}
-
-:global([data-theme='dark']) .table thead th,
-:global(.che-do-toi) .table thead th {
-  background-color: #111d15 !important;
-  color: #94a3b8 !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-:global([data-theme='dark']) .table tbody td,
-:global(.che-do-toi) .table tbody td {
-  border-bottom-color: rgba(255, 255, 255, 0.05) !important;
-  color: #e2e8f0 !important;
-}
-
-:global([data-theme='dark']) .form-control,
-:global([data-theme='dark']) .form-select,
-:global(.che-do-toi) .form-control,
-:global(.che-do-toi) .form-select {
-  background-color: #111d15 !important;
-  border-color: #244f38 !important;
-  color: #f8fafc !important;
-}
-
-:global([data-theme='dark']) .bg-light,
-:global(.che-do-toi) .bg-light {
-  background-color: #111d15 !important;
-  color: #e2e8f0 !important;
-}
-
-:global([data-theme='dark']) .modal-content,
-:global(.che-do-toi) .modal-content {
-  background-color: #172a1f !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 </style>
