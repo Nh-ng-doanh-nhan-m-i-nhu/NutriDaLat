@@ -97,6 +97,9 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         VaiTroEntity vtBanHang = taoVaiTro("NHAN_VIEN_BAN_HANG", "Nhân viên xử lý bán hàng");
         VaiTroEntity vtKho = taoVaiTro("NHAN_VIEN_KHO", "Nhân viên thủ kho");
 
+        vtAdmin.setQuyens(new HashSet<>(quyenRepository.findAll()));
+        vaiTroRepository.save(vtAdmin);
+
         vtBanHang.setQuyens(new HashSet<>(List.of(qXemDon, qXacNhan, qBanGiao, qGiaoThanhCong, qHuyDon, qGiaoThatBai)));
         vaiTroRepository.save(vtBanHang);
 
@@ -454,16 +457,14 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
     }
 
     private void taoTaiKhoan(String user, String pass, String hoTen, String email, Set<VaiTroEntity> vaiTros) {
-        if (taiKhoanRepository.findByTenDangNhap(user).isEmpty()) {
-            TaiKhoanNoiBoEntity tk = new TaiKhoanNoiBoEntity();
-            tk.setTenDangNhap(user);
-            tk.setMatKhauHash(passwordEncoder.encode(pass));
-            tk.setHoTen(hoTen);
-            tk.setEmail(email);
-            tk.setDangHoatDong(true);
-            tk.setVaiTros(new HashSet<>(vaiTros));
-            taiKhoanRepository.save(tk);
-        }
+        TaiKhoanNoiBoEntity tk = taiKhoanRepository.findByTenDangNhap(user).orElseGet(TaiKhoanNoiBoEntity::new);
+        tk.setTenDangNhap(user);
+        tk.setMatKhauHash(passwordEncoder.encode(pass));
+        tk.setHoTen(hoTen);
+        tk.setEmail(email);
+        tk.setDangHoatDong(true);
+        tk.setVaiTros(new HashSet<>(vaiTros));
+        taiKhoanRepository.save(tk);
     }
 
     private TinhThanhEntity taoTinh(String ma, String ten) {

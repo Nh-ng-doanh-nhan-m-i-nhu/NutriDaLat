@@ -22,6 +22,7 @@ import {
   Printer,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
+import { useChuyenCanhStore } from '@/stores/chuyenCanh'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
 import QuanLyVoucherTab from '@/components/admin/QuanLyVoucherTab.vue'
@@ -30,6 +31,9 @@ import HoTroChatAdminTab from '@/components/admin/HoTroChatAdminTab.vue'
 const router = useRouter()
 const route = useRoute()
 const xacThucStore = useXacThucStore()
+const chuyenCanhStore = useChuyenCanhStore()
+
+const vuaChuyenVao = computed(() => chuyenCanhStore.vuaChuyenVao)
 
 const laKenhAdmin = computed(() => {
   return route.path.startsWith('/admin') || xacThucStore.laAdmin
@@ -268,7 +272,11 @@ onMounted(async () => {
   <main class="quan-tri-don-hang py-4 bg-light min-vh-100">
     <div class="container-fluid px-4">
       <!-- Header bàn làm việc -->
-      <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+      <div
+        class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3"
+        :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
+        style="--thu-tu: 0;"
+      >
         <div>
           <div class="d-flex align-items-center gap-2 mb-1">
             <h1 class="h3 fw-bold text-success mb-0">
@@ -306,7 +314,11 @@ onMounted(async () => {
       </div>
 
       <!-- Navigation Tabs: Đơn hàng / Báo cáo Thống kê / Voucher / CSKH Live Chat -->
-      <div class="mb-4 d-print-none">
+      <div
+        class="mb-4 d-print-none"
+        :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
+        style="--thu-tu: 1;"
+      >
         <ul class="nav nav-pills p-1 bg-white rounded-3 shadow-sm d-inline-flex flex-wrap gap-1">
           <li class="nav-item">
             <button
@@ -356,7 +368,11 @@ onMounted(async () => {
       <div v-if="tabHienTai === 'don-hang'">
 
       <!-- Thanh công cụ tìm kiếm và lọc trạng thái -->
-      <div class="card border-0 shadow-sm card-bo-goc p-3 mb-4">
+      <div
+        class="card border-0 shadow-sm card-bo-goc p-3 mb-4"
+        :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
+        style="--thu-tu: 2;"
+      >
         <div class="row g-3 align-items-center">
           <div class="col-12 col-md-5">
             <div class="input-group">
@@ -392,7 +408,11 @@ onMounted(async () => {
       </div>
 
       <!-- Bảng danh sách đơn hàng -->
-      <div class="card border-0 shadow-sm card-bo-goc overflow-hidden">
+      <div
+        class="card border-0 shadow-sm card-bo-goc overflow-hidden"
+        :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
+        style="--thu-tu: 3;"
+      >
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light small">
@@ -873,6 +893,28 @@ onMounted(async () => {
 
 .max-h-160 {
   max-height: 160px;
+}
+
+/* ============================================================
+   HIỆU ỨNG TRƯỢT VÀO SO LE KHI CHUYỂN CẢNH ĐĂNG NHẬP THÀNH CÔNG
+   Tiêu đề xuất hiện trước, các thành phần bên dưới theo sau một nhịp nhỏ
+   ============================================================ */
+.chuyen-canh-hien-ra {
+  animation: truotVaoSoLe 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.12s * var(--thu-tu, 0));
+}
+
+@keyframes truotVaoSoLe {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
 }
 
 @media print {

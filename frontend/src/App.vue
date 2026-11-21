@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router'
 import DauTrang from '@/components/DauTrang.vue'
 import ChanTrang from '@/components/ChanTrang.vue'
 import HoTroChatWidget from '@/components/HoTroChatWidget.vue'
+import ChuyenCanhDangNhap from '@/components/ChuyenCanhDangNhap.vue'
 
 const route = useRoute()
 
@@ -15,7 +16,10 @@ const anDauChanTrang = computed(() => {
 </script>
 
 <template>
-  <div class="d-flex flex-column min-vh-100">
+  <div class="d-flex flex-column min-vh-100 position-relative">
+    <!-- Hiệu ứng chuyển cảnh điện ảnh toàn màn hình sau khi đăng nhập thành công -->
+    <ChuyenCanhDangNhap />
+
     <DauTrang v-if="!anDauChanTrang" />
     <main class="flex-grow-1">
       <RouterView />

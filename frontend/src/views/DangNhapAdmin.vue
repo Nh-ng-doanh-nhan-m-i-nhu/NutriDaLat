@@ -11,12 +11,17 @@ import {
   Sparkles,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
+import { useChuyenCanhStore } from '@/stores/chuyenCanh'
 
 const router = useRouter()
 const xacThucStore = useXacThucStore()
+const chuyenCanhStore = useChuyenCanhStore()
 
 // Trạng thái kích hoạt hiệu ứng xuất hiện so le khi vào trang (Staggered Blur & Slide Animation)
 const daTaiTrang = ref(false)
+
+// Trạng thái kích hoạt hiệu ứng trượt mờ thoát khi xác thực thành công (Exit Slide & Blur Animation)
+const dangThoat = ref(false)
 
 // Dữ liệu Form Đăng Nhập (Nội dung cũ chuẩn nhận diện NutriDaLat)
 const tenDangNhap = ref('')
@@ -40,11 +45,13 @@ async function xuLyDangNhap() {
   try {
     const res = await xacThucStore.dangNhap(tenDangNhap.value.trim(), matKhau.value)
     const vaiTros = res?.vaiTros || []
-    if (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) {
-      router.push('/admin')
-    } else {
-      router.push('/nv')
-    }
+    const dichDen = (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) ? '/admin' : '/nv'
+
+    // Bước 1: Kích hoạt hiệu ứng trượt mờ thoát so le cho các thành phần form
+    dangThoat.value = true
+
+    // Bước 2: Kích hoạt chuỗi chuyển cảnh quét nền điện ảnh và chuyển route tại điểm phủ kín
+    await chuyenCanhStore.kichHoatChuyenCanh(dichDen)
   } catch (err) {
     kichHoatBaoLoi(err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.')
   } finally {
@@ -81,7 +88,7 @@ onMounted(() => {
     <!-- Khối Card Đăng Nhập với hiệu ứng của link: Viền Neon Glow, Mảng uốn lượn, Staggered Slide & Blur -->
     <div
       class="khung-dang-nhap-hieu-ung position-relative"
-      :class="{ 'da-xuat-hien': daTaiTrang, 'rung-lac-loi': coLoi }"
+      :class="{ 'da-xuat-hien': daTaiTrang && !dangThoat, 'dang-thoat': dangThoat, 'rung-lac-loi': coLoi }"
     >
       <!-- Mảng hình uốn lượn phong cách animation theo màu nhận diện thương hiệu NutriDaLat -->
       <div class="curved-shape-thuong-hieu"></div>
@@ -202,7 +209,7 @@ onMounted(() => {
                 type="button"
                 class="btn-demo"
                 :class="{ active: tenDangNhap === 'nv_banhang' }"
-                @click="dienTaiKhoanMau('nv_banhang', 'NhanVien@123456')"
+                @click="dienTaiKhoanMau('nv_banhang', 'BanHang@123456')"
               >
                 NV Bán hàng
               </button>
@@ -210,7 +217,7 @@ onMounted(() => {
                 type="button"
                 class="btn-demo"
                 :class="{ active: tenDangNhap === 'nv_kho' }"
-                @click="dienTaiKhoanMau('nv_kho', 'NhanVien@123456')"
+                @click="dienTaiKhoanMau('nv_kho', 'KhoHang@123456')"
               >
                 Thủ kho
               </button>
@@ -341,6 +348,15 @@ onMounted(() => {
   transform: translateY(0);
   opacity: 1;
   filter: blur(0);
+}
+
+/* Hiệu ứng trượt ngang sang trái và mờ dần so le khi xác thực thành công */
+.dang-thoat .animation {
+  transform: translateX(-120px) !important;
+  opacity: 0 !important;
+  filter: blur(12px) !important;
+  transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition-delay: calc(0.04s * var(--li, 0)) !important;
 }
 
 /* ============================================================
