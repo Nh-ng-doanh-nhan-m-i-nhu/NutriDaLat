@@ -188,21 +188,7 @@ async function xacNhanDatHang() {
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
 
-      if (phuongThucThanhToan.value === 'VNPAY') {
-        try {
-          const vnpayRes = await goiApi('/cong-khai/thanh-toan/vnpay/tao-url', {
-            method: 'POST',
-            body: JSON.stringify({ maDonHang }),
-          })
-          if (vnpayRes?.duLieu?.paymentUrl) {
-            window.location.href = vnpayRes.duLieu.paymentUrl
-            return
-          }
-        } catch (vnpayErr) {
-          console.error('Lỗi chuyển cổng VNPay:', vnpayErr)
-        }
-      }
-
+      // Dự án mặc định 100% COD đồng kiểm
       router.push({
         path: '/tra-cuu-don-hang',
         query: {
@@ -388,64 +374,44 @@ onMounted(() => {
             </form>
           </div>
 
-          <!-- Phương thức thanh toán (COD & VNPay Sandbox từ Fitfood) -->
+          <!-- Phương thức thanh toán (Mặc định COD 100% đồng kiểm) -->
           <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
             <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
-              <CreditCard :size="18" class="text-success" />
-              <span>Phương thức thanh toán</span>
+              <Truck :size="18" class="text-success" />
+              <span>Phương thức thanh toán & Giao nhận</span>
             </h2>
 
-            <div class="d-flex flex-column gap-3">
-              <!-- Lựa chọn 1: COD -->
-              <div
-                :class="['p-3 border rounded-3 cursor-pointer transition-all', phuongThucThanhToan === 'COD' ? 'border-success bg-white shadow-sm' : 'bg-light']"
-                @click="phuongThucThanhToan = 'COD'"
-              >
-                <div class="d-flex align-items-start gap-3">
-                  <input
-                    type="radio"
-                    name="pttt"
-                    id="cod"
-                    value="COD"
-                    v-model="phuongThucThanhToan"
-                    class="form-check-input mt-1"
-                  />
-                  <label for="cod" class="form-check-label w-100 cursor-pointer">
-                    <div class="d-flex align-items-center justify-content-between">
-                      <span class="fw-bold">Thanh toán tiền mặt khi nhận hàng (COD)</span>
-                      <span class="badge bg-success">Phổ biến</span>
-                    </div>
-                    <small class="text-muted d-block mt-1">
-                      Quý khách thanh toán tiền mặt trực tiếp cho bưu tá khi nhận và đồng kiểm kiện hàng đặc sản NutriDaLat.
-                    </small>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Lựa chọn 2: VNPay Sandbox -->
-              <div
-                :class="['p-3 border rounded-3 cursor-pointer transition-all', phuongThucThanhToan === 'VNPAY' ? 'border-primary bg-white shadow-sm' : 'bg-light']"
-                @click="phuongThucThanhToan = 'VNPAY'"
-              >
-                <div class="d-flex align-items-start gap-3">
-                  <input
-                    type="radio"
-                    name="pttt"
-                    id="vnpay"
-                    value="VNPAY"
-                    v-model="phuongThucThanhToan"
-                    class="form-check-input mt-1"
-                  />
-                  <label for="vnpay" class="form-check-label w-100 cursor-pointer">
-                    <div class="d-flex align-items-center justify-content-between">
-                      <span class="fw-bold text-primary">Thanh toán Online qua VNPAY Sandbox</span>
-                      <span class="badge bg-primary">Khuyên dùng</span>
-                    </div>
-                    <small class="text-muted d-block mt-1">
-                      Thanh toán tức thì bảo mật qua quét mã VNPAY-QR, Thẻ ATM nội địa hoặc thẻ Quốc tế (Visa / Mastercard).
-                    </small>
-                  </label>
-                </div>
+            <div class="p-3 border border-success rounded-3 bg-white shadow-sm">
+              <div class="d-flex align-items-start gap-3">
+                <input
+                  type="radio"
+                  name="pttt"
+                  id="cod"
+                  value="COD"
+                  v-model="phuongThucThanhToan"
+                  class="form-check-input mt-1"
+                  checked
+                />
+                <label for="cod" class="form-check-label w-100 cursor-pointer">
+                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <span class="fw-bold text-success fs-6">Thanh toán tiền mặt khi nhận hàng (COD)</span>
+                    <span class="badge bg-success-subtle text-success border border-success">Đồng kiểm 100%</span>
+                  </div>
+                  <p class="text-muted small mb-2 mt-1">
+                    Quý khách nhận kiện hàng, được quyền mở kiểm tra đúng sản phẩm, tem niêm phong và hóa đơn trước khi thanh toán tiền mặt cho bưu tá shipper.
+                  </p>
+                  <div class="d-flex flex-wrap gap-3 pt-2 border-top border-light-subtle extra-small text-muted">
+                    <span class="d-inline-flex align-items-center gap-1 text-success fw-medium">
+                      <CheckCircle2 :size="14" /> Kiểm tra hàng trước khi trả tiền
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-1 text-success fw-medium">
+                      <CheckCircle2 :size="14" /> Đóng gói chống sốc tiêu chuẩn
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-1 text-success fw-medium">
+                      <CheckCircle2 :size="14" /> Đổi trả miễn phí nếu hư hỏng
+                    </span>
+                  </div>
+                </label>
               </div>
             </div>
           </div>
@@ -524,7 +490,7 @@ onMounted(() => {
 
             <!-- Tổng tiền thanh toán -->
             <div class="d-flex justify-content-between align-items-baseline mb-4">
-              <span class="fw-bold">{{ phuongThucThanhToan === 'VNPAY' ? 'Tổng thanh toán VNPay:' : 'Tổng tiền COD nhận hàng:' }}</span>
+              <span class="fw-bold">Tổng tiền COD nhận hàng:</span>
               <span class="h3 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(tongCod) }}
               </span>
@@ -533,15 +499,14 @@ onMounted(() => {
             <!-- Nút bấm chốt đơn -->
             <button
               type="button"
-              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow"
+              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow btn-shine"
               :disabled="dangGuiDon || dangTinhCuoc || !thongTinBaoGia"
               @click="xacNhanDatHang"
             >
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else-if="phuongThucThanhToan === 'VNPAY'">Thanh Toán VNPay ({{ dinhDangTienVnd(tongCod) }})</span>
-              <span v-else>Xác nhận Đặt Hàng COD</span>
+              <span v-else>Xác nhận Đặt Hàng COD (Đồng kiểm tận nơi)</span>
             </button>
 
             <div class="text-center mt-3">

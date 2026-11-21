@@ -346,8 +346,8 @@ function chuyenSangThanhToan() {
             <div class="d-flex gap-2 text-muted small p-2 rounded bg-white border">
               <ShieldAlert :size="24" class="text-warning flex-shrink-0" />
               <div style="font-size: 0.78rem; line-height: 1.4;">
-                Hệ thống Backend sẽ kiểm tra lại tồn kho, cước vận chuyển và mã voucher chuẩn xác trước khi chốt đơn.
-                Hỗ trợ cả COD nhận hàng trả tiền và VNPay quét mã online.
+                Hệ thống Backend sẽ kiểm tra tồn kho, cước vận chuyển và voucher chuẩn xác trước khi chốt đơn.
+                Phương thức thanh toán COD toàn quốc — quý khách được đồng kiểm 100% trước khi nhận hàng.
               </div>
             </div>
           </div>

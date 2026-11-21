@@ -28,7 +28,6 @@ const router = useRouter()
 const tokenTraCuu = ref(route.query.token || '')
 const maDonHangQuery = ref(route.query.maDonHang || '')
 const laDatThanhCong = ref(route.query.datThanhCong === 'true')
-const vnpayStatus = ref(route.query.vnpay || '')
 
 const donHang = ref(null)
 const dangTai = ref(false)
@@ -208,34 +207,20 @@ onMounted(() => {
 <template>
   <main class="tra-cuu-bill py-5">
     <div class="container" style="max-width: 900px;">
-      <!-- Banner chúc mừng nếu vừa đặt xong hoặc thanh toán VNPay -->
+      <!-- Banner chúc mừng nếu vừa đặt xong -->
       <div
-        v-if="laDatThanhCong || vnpayStatus === 'success'"
+        v-if="laDatThanhCong"
         class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
         role="alert"
       >
         <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
         <div>
           <h2 class="h5 fw-bold mb-1 text-success">
-            {{ vnpayStatus === 'success' ? 'Thanh toán trực tuyến VNPay thành công!' : 'Đặt hàng thành công!' }}
+            Đặt hàng thành công — Giao hàng & Đồng kiểm tận nơi (COD)!
           </h2>
           <p class="mb-0 small text-muted">
-            Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống
-            và sẽ sớm được đóng gói, chuyển phát từ kho Đà Lạt.
-          </p>
-        </div>
-      </div>
-
-      <div
-        v-else-if="vnpayStatus === 'failed'"
-        class="alert alert-warning d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
-        role="alert"
-      >
-        <AlertCircle :size="36" class="text-warning flex-shrink-0" />
-        <div>
-          <h2 class="h6 fw-bold mb-1 text-dark">Thanh toán qua cổng VNPay chưa hoàn tất</h2>
-          <p class="mb-0 small text-muted">
-            Giao dịch bị gián đoạn hoặc bị hủy. Đơn hàng vẫn được lưu lại để quý khách thanh toán COD khi nhận hàng hoặc thử lại.
+            Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống,
+            NutriDaLat sẽ đóng gói cẩn thận từ nông trại Đà Lạt và giao hàng tận nơi. Quý khách hoàn toàn được kiểm tra hàng trước khi thanh toán.
           </p>
         </div>
       </div>
@@ -482,9 +467,9 @@ onMounted(() => {
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Hình thức thanh toán:</span>
               <span class="fw-bold">
-                {{ donHang.phuongThucThanhToan === 'VNPAY' ? 'Thanh toán trực tuyến VNPay' : 'Thanh toán khi nhận hàng (COD)' }}
+                Thanh toán khi nhận hàng (COD - Đồng kiểm)
                 <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">Đã thanh toán</span>
-                <span v-else class="badge bg-secondary ms-1">Chưa thanh toán</span>
+                <span v-else class="badge bg-warning text-dark ms-1">Thu tiền khi nhận hàng</span>
               </span>
             </div>
 
