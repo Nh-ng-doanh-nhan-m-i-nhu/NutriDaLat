@@ -897,22 +897,22 @@ onMounted(async () => {
 
 /* ============================================================
    HIỆU ỨNG TRƯỢT VÀO SO LE KHI CHUYỂN CẢNH ĐĂNG NHẬP THÀNH CÔNG
-   Tiêu đề xuất hiện trước, các thành phần bên dưới theo sau một nhịp nhỏ
+   Chuẩn mẫu đã duyệt: translateX(65px), blur(7px) -> 0, cubic-bezier(.2,.7,.2,1)
    ============================================================ */
 .chuyen-canh-hien-ra {
-  animation: truotVaoSoLe 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(0.12s * var(--thu-tu, 0));
+  animation: truotVaoSoLe 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(170ms + 85ms * var(--thu-tu, 0));
 }
 
 @keyframes truotVaoSoLe {
   0% {
     opacity: 0;
-    transform: translateY(28px) scale(0.985);
-    filter: blur(8px);
+    transform: translateX(65px);
+    filter: blur(7px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(0);
     filter: blur(0);
   }
 }

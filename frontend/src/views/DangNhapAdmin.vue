@@ -1,14 +1,12 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  Lock,
   User,
-  AlertCircle,
-  ArrowRight,
   Eye,
   EyeOff,
-  Sparkles,
+  ShieldCheck,
+  AlertCircle,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
@@ -17,499 +15,923 @@ const router = useRouter()
 const xacThucStore = useXacThucStore()
 const chuyenCanhStore = useChuyenCanhStore()
 
-// Trạng thái kích hoạt hiệu ứng xuất hiện so le khi vào trang (Staggered Blur & Slide Animation)
-const daTaiTrang = ref(false)
-
-// Trạng thái kích hoạt hiệu ứng trượt mờ thoát khi xác thực thành công (Exit Slide & Blur Animation)
-const dangThoat = ref(false)
-
-// Dữ liệu Form Đăng Nhập (Nội dung cũ chuẩn nhận diện NutriDaLat)
-const tenDangNhap = ref('')
-const matKhau = ref('')
-const hienMatKhau = ref(false)
-const ghiNhoDangNhap = ref(true)
-const thongBaoLoi = ref('')
+// Trạng thái của stage: 'welcome' | 'login' | 'transition'
+const stageState = ref('welcome')
+const busy = ref(false)
 const dangXuLy = ref(false)
 const coLoi = ref(false)
+const thongBaoLoi = ref('')
 
+// Form state
+const tenDangNhap = ref('admin')
+const matKhau = ref('Admin@123456')
+const hienMatKhau = ref(false)
+const ghiNhoDangNhap = ref(true)
+const vaiTroChon = ref('admin')
+
+// Template refs
+const rootRef = ref(null)
+const stageRef = ref(null)
+const loginRef = ref(null)
+const planeRef = ref(null)
+const introRef = ref(null)
+const welcomeRef = ref(null)
+const topRef = ref(null)
+const bottomRef = ref(null)
+const formRef = ref(null)
+const liveText = ref('Chào mừng bạn đến với NutriDaLat.')
+
+// Web Animations tracking
+let activeAnimations = []
+
+const motion = (element, frames, options) => {
+  if (!element) return null
+  const animation = element.animate(frames, options)
+  activeAnimations.push(animation)
+  return animation
+}
+
+const clearAnimations = () => {
+  activeAnimations.forEach((a) => {
+    try {
+      a.cancel()
+    } catch (e) {}
+  })
+  activeAnimations = []
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const reduceMotion = () => {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const initialClip = () => {
+  if (typeof window !== 'undefined' && window.innerWidth <= 560) {
+    return 'polygon(82% 0%, 100% 0%, 100% 100%, 120% 100%)'
+  }
+  return 'polygon(52% 0%, 100% 0%, 100% 100%, 88% 100%)'
+}
+
+const offLeft = 'polygon(-50% 0%, -8% 0%, -50% 100%, -50% 100%)'
+const covered = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)'
+
+// ============================================================
+// HIỆU ỨNG VÀO TRANG LOGIN (QUÉT TỪ TRÁI SANG PHẢI)
+// ============================================================
+async function welcomeLogin() {
+  if (busy.value) return
+  busy.value = true
+  clearAnimations()
+
+  stageState.value = 'welcome'
+  liveText.value = 'Chào mừng bạn đến với NutriDaLat.'
+
+  if (!reduceMotion() && planeRef.value) {
+    const planeAnim = motion(
+      planeRef.value,
+      [
+        { clipPath: offLeft, offset: 0 },
+        { clipPath: 'polygon(0% 0%, 74% 0%, 26% 100%, 0% 100%)', offset: 0.18 },
+        { clipPath: 'polygon(0% 0%, 100% 0%, 100% 75%, 0% 100%)', offset: 0.30 },
+        { clipPath: covered, offset: 0.40 },
+        { clipPath: covered, offset: 0.60 },
+        { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 54% 100%)', offset: 0.79 },
+        { clipPath: initialClip(), offset: 1 }
+      ],
+      { duration: 2300, easing: 'linear', fill: 'forwards' }
+    )
+
+    if (introRef.value) {
+      motion(
+        introRef.value,
+        [
+          { opacity: 0, transform: 'translateX(-35px)', filter: 'blur(7px)', offset: 0 },
+          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)', offset: 0.25 },
+          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)', offset: 0.66 },
+          { opacity: 0, transform: 'translateX(35px)', filter: 'blur(7px)', offset: 1 }
+        ],
+        { duration: 920, delay: 660, easing: 'ease-in-out', fill: 'both' }
+      )
+    }
+
+    if (stageRef.value) {
+      const steps = stageRef.value.querySelectorAll('.nd-step')
+      steps.forEach((item, index) => {
+        motion(
+          item,
+          [
+            { opacity: 0, transform: 'translateX(-100px)', filter: 'blur(9px)' },
+            { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' }
+          ],
+          { duration: 440, delay: 1550 + index * 55, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' }
+        )
+      })
+    }
+
+    if (welcomeRef.value) {
+      motion(
+        welcomeRef.value,
+        [
+          { opacity: 0, transform: 'translateX(100px)', filter: 'blur(8px)' },
+          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' }
+        ],
+        { duration: 520, delay: 1700, easing: 'ease-out', fill: 'both' }
+      )
+    }
+
+    if (topRef.value) {
+      motion(
+        topRef.value,
+        [
+          { opacity: 0, transform: 'translateX(-30px)' },
+          { opacity: 1, transform: 'translateX(0)' }
+        ],
+        { duration: 450, delay: 1600, easing: 'ease-out', fill: 'both' }
+      )
+    }
+
+    if (bottomRef.value) {
+      motion(
+        bottomRef.value,
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 380, delay: 1820, fill: 'both' }
+      )
+    }
+
+    if (planeAnim) {
+      await planeAnim.finished
+    }
+  }
+
+  stageState.value = 'login'
+  clearAnimations()
+  if (planeRef.value) {
+    planeRef.value.style.clipPath = initialClip()
+  }
+  busy.value = false
+  liveText.value = 'Trang đăng nhập đã sẵn sàng.'
+}
+
+// ============================================================
+// CHỌN TÀI KHOẢN MẪU KIỂM THỬ NHANH
+// ============================================================
+function dienTaiKhoanMau(taiKhoan, matKhauMau) {
+  if (busy.value) return
+  tenDangNhap.value = taiKhoan
+  matKhau.value = matKhauMau
+  if (taiKhoan === 'admin') vaiTroChon.value = 'admin'
+  else if (taiKhoan === 'nv_banhang') vaiTroChon.value = 'sales'
+  else if (taiKhoan === 'nv_kho') vaiTroChon.value = 'warehouse'
+}
+
+// ============================================================
+// XỬ LÝ ĐĂNG NHẬP THẬT & HIỆU ỨNG CHUYỂN CẢNH (QUÉT TỪ PHẢI SANG TRÁI)
+// ============================================================
 async function xuLyDangNhap() {
+  if (busy.value || dangXuLy.value) return
   thongBaoLoi.value = ''
   coLoi.value = false
 
   if (!tenDangNhap.value.trim() || !matKhau.value) {
-    kichHoatBaoLoi('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.')
+    baoLoi('Vui lòng nhập đầy đủ tài khoản và mật khẩu.')
     return
   }
 
   dangXuLy.value = true
+  liveText.value = 'Đang xác thực thông tin đăng nhập…'
+
   try {
+    // 1. Gọi API xác thực thật của Spring Boot
     const res = await xacThucStore.dangNhap(tenDangNhap.value.trim(), matKhau.value)
     const vaiTros = res?.vaiTros || []
     const dichDen = (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) ? '/admin' : '/nv'
 
-    // Bước 1: Kích hoạt hiệu ứng trượt mờ thoát so le cho các thành phần form
-    dangThoat.value = true
+    // 2. Xác thực thành công -> Khóa tương tác và bắt đầu animation chuyển cảnh
+    busy.value = true
+    stageState.value = 'transition'
+    liveText.value = 'Đăng nhập thành công. Đang mở không gian làm việc…'
 
-    // Bước 2: Kích hoạt chuỗi chuyển cảnh quét nền điện ảnh và chuyển route tại điểm phủ kín
-    await chuyenCanhStore.kichHoatChuyenCanh(dichDen)
+    const reduced = reduceMotion()
+
+    if (!reduced) {
+      // Form trượt sang trái và mờ dần
+      if (stageRef.value) {
+        const steps = stageRef.value.querySelectorAll('.nd-step')
+        steps.forEach((item, index) => {
+          motion(
+            item,
+            [
+              { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
+              { opacity: 0, transform: 'translateX(-100px)', filter: 'blur(9px)' }
+            ],
+            { duration: 420, delay: index * 55, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }
+          )
+        })
+      }
+
+      // Lời chào bên phải trượt sang phải và mờ dần
+      if (welcomeRef.value) {
+        motion(
+          welcomeRef.value,
+          [
+            { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
+            { opacity: 0, transform: 'translateX(100px)', filter: 'blur(8px)' }
+          ],
+          { duration: 450, easing: 'ease-in', fill: 'forwards' }
+        )
+      }
+
+      // Top bar & bottom bar mờ dần
+      if (topRef.value) {
+        motion(topRef.value, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, delay: 180, fill: 'forwards' })
+      }
+      if (bottomRef.value) {
+        motion(bottomRef.value, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' })
+      }
+
+      // Mảng nền quét từ phải sang trái phủ kín viewport
+      if (planeRef.value) {
+        motion(
+          planeRef.value,
+          [
+            { clipPath: initialClip(), offset: 0 },
+            { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 54% 100%)', offset: 0.23 },
+            { clipPath: covered, offset: 0.44 },
+            { clipPath: covered, offset: 0.49 },
+            { clipPath: 'polygon(0% 0%, 100% 0%, 100% 75%, 0% 100%)', offset: 0.58 },
+            { clipPath: 'polygon(0% 0%, 74% 0%, 26% 100%, 0% 100%)', offset: 0.77 },
+            { clipPath: offLeft, offset: 1 }
+          ],
+          { duration: 2050, delay: 220, easing: 'linear', fill: 'forwards' }
+        )
+      }
+
+      // Chờ đến mốc 1190ms (thời điểm mảng nền đang phủ kín 100% viewport)
+      await wait(1190)
+    }
+
+    // 3. Tại thời điểm màn hình được che kín hoàn toàn:
+    // Chuyển sang lớp phủ liên tục ở App.vue và đổi route ngầm sang trang đích
+    await chuyenCanhStore.batDauQuetMo(dichDen)
+
   } catch (err) {
-    kichHoatBaoLoi(err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.')
+    baoLoi(err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.')
   } finally {
     dangXuLy.value = false
+    busy.value = false
   }
 }
 
-function kichHoatBaoLoi(thongDiep) {
+function baoLoi(thongDiep) {
   thongBaoLoi.value = thongDiep
   coLoi.value = true
+  liveText.value = thongDiep
   setTimeout(() => {
     coLoi.value = false
   }, 800)
 }
 
-function dienTaiKhoanMau(user, pass) {
-  tenDangNhap.value = user
-  matKhau.value = pass
+function onWindowResize() {
+  if (!busy.value && stageState.value === 'login' && planeRef.value) {
+    planeRef.value.style.clipPath = initialClip()
+  }
 }
 
 onMounted(() => {
-  setTimeout(() => {
-    daTaiTrang.value = true
-  }, 50)
+  window.addEventListener('resize', onWindowResize)
+  welcomeLogin()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onWindowResize)
+  clearAnimations()
 })
 </script>
 
 <template>
-  <main class="trang-dang-nhap-animation min-vh-100 d-flex align-items-center justify-content-center p-3">
-    <!-- Hiệu ứng vầng sáng cao nguyên sương mù (Tông màu xanh thông & vàng Dã Quỳ) -->
-    <div class="quang-sang-nen-1"></div>
-    <div class="quang-sang-nen-2"></div>
-
-    <!-- Khối Card Đăng Nhập với hiệu ứng của link: Viền Neon Glow, Mảng uốn lượn, Staggered Slide & Blur -->
+  <div id="nd-login-app" ref="rootRef">
     <div
-      class="khung-dang-nhap-hieu-ung position-relative"
-      :class="{ 'da-xuat-hien': daTaiTrang && !dangThoat, 'dang-thoat': dangThoat, 'rung-lac-loi': coLoi }"
+      ref="stageRef"
+      class="nd-stage"
+      :data-state="stageState"
+      :class="{ 'rung-lac-loi': coLoi }"
     >
-      <!-- Mảng hình uốn lượn phong cách animation theo màu nhận diện thương hiệu NutriDaLat -->
-      <div class="curved-shape-thuong-hieu"></div>
-      <div class="curved-shape-thuong-hieu-2"></div>
-
-      <!-- Nội dung đăng nhập (Nội dung cũ chuẩn nhận diện NutriDaLat, không có đăng ký đại lý) -->
-      <div class="noi-dung-dang-nhap position-relative z-3 p-4 p-md-5">
-        <!-- Logo thương hiệu NutriDaLat nền trong suốt -->
-        <div class="text-center mb-3 animation" style="--li: 0;">
-          <img
-            src="/logo-nutridalat.png"
-            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
-            class="logo-login-anh"
-          />
-        </div>
-
-        <div class="text-center mb-4 animation" style="--li: 1;">
-          <h1 class="tieu-de-dang-nhap mb-1">Đăng Nhập Quản Trị</h1>
-          <p class="phu-de-dang-nhap mb-0">
-            Chào mừng trở lại! Vui lòng đăng nhập để tiếp tục quản trị.
-          </p>
-        </div>
-
-        <!-- Thông báo lỗi khi xác thực thất bại -->
-        <Transition name="fade">
-          <div
-            v-if="thongBaoLoi"
-            class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 rounded-3 extra-small animation"
-            style="--li: 2;"
-            role="alert"
-          >
-            <AlertCircle :size="16" class="flex-shrink-0 text-danger" />
-            <div>{{ thongBaoLoi }}</div>
+      <!-- Màn hình Đăng nhập (Phủ đúng 100dvh ngay từ trạng thái đứng yên) -->
+      <section
+        ref="loginRef"
+        class="nd-screen nd-login"
+        aria-label="Đăng nhập NutriDaLat"
+        :inert="busy && stageState !== 'login'"
+      >
+        <!-- Header đầu trang -->
+        <header ref="topRef" class="nd-top">
+          <div class="nd-symbol" aria-hidden="true">
+            <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-top-that" />
           </div>
-        </Transition>
-
-        <!-- Form nhập thông tin -->
-        <form @submit.prevent="xuLyDangNhap">
-          <!-- Ô nhập Tên đăng nhập (Hiệu ứng underline & floating label) -->
-          <div class="input-box animation" style="--li: 2;">
-            <input
-              id="tenDangNhap"
-              v-model="tenDangNhap"
-              type="text"
-              placeholder=" "
-              autocomplete="username"
-              required
-            />
-            <label for="tenDangNhap">Tài khoản quản trị</label>
-            <User :size="18" class="icon-input" />
+          <div>
+            <div class="nd-brand">NutriDaLat</div>
+            <div class="nd-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
           </div>
+          <div class="nd-top-note">KHÔNG GIAN QUẢN TRỊ</div>
+        </header>
 
-          <!-- Ô nhập Mật khẩu kèm nút con mắt ẩn/hiện -->
-          <div class="input-box animation" style="--li: 3;">
-            <input
-              id="matKhau"
-              v-model="matKhau"
-              :type="hienMatKhau ? 'text' : 'password'"
-              placeholder=" "
-              autocomplete="current-password"
-              required
-            />
-            <label for="matKhau">Mật khẩu</label>
-            <button
-              type="button"
-              class="nut-icon-eye"
-              :title="hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-              @click="hienMatKhau = !hienMatKhau"
+        <!-- Bố cục đăng nhập 2 cột chuẩn tham chiếu -->
+        <div class="nd-login-layout">
+          <!-- Cột trái: Form xác thực -->
+          <form ref="formRef" class="nd-auth" @submit.prevent="xuLyDangNhap">
+            <div class="nd-step">
+              <h2>Đăng nhập quản trị</h2>
+              <p class="nd-sub">Chào mừng trở lại! Vui lòng đăng nhập để tiếp tục công việc.</p>
+            </div>
+
+            <!-- Báo lỗi xác thực -->
+            <div
+              v-if="thongBaoLoi"
+              class="alert-nd-loi nd-step d-flex align-items-center gap-2 mt-3 p-2 rounded-2"
+              role="alert"
             >
-              <EyeOff v-if="hienMatKhau" :size="18" />
-              <Eye v-else :size="18" />
-            </button>
-          </div>
+              <AlertCircle :size="16" class="text-danger flex-shrink-0" />
+              <span>{{ thongBaoLoi }}</span>
+            </div>
 
-          <!-- Ghi nhớ phiên làm việc -->
-          <div class="d-flex align-items-center justify-content-between mb-4 animation" style="--li: 4;">
-            <label class="form-check-label extra-small text-white-50 d-inline-flex align-items-center gap-2 cursor-pointer">
-              <input
-                v-model="ghiNhoDangNhap"
-                type="checkbox"
-                class="form-check-input mt-0"
-              />
-              <span>Ghi nhớ phiên làm việc</span>
-            </label>
-            <span class="extra-small text-warning fw-semibold">Bảo mật JWT</span>
-          </div>
+            <!-- Các ô nhập liệu -->
+            <div class="nd-fields">
+              <label class="nd-field nd-step">
+                <span>Tài khoản</span>
+                <input
+                  v-model="tenDangNhap"
+                  type="text"
+                  name="username"
+                  autocomplete="username"
+                  aria-label="Tài khoản"
+                  required
+                />
+                <User class="nd-icon-inside" :size="17" aria-hidden="true" />
+              </label>
 
-          <!-- Nút Đăng nhập với hiệu ứng quét sáng (Scanlight) & Gradient Vàng Dã Quỳ -->
-          <div class="animation" style="--li: 5;">
-            <button
-              type="submit"
-              class="btn-submit-thuong-hieu w-100 d-flex align-items-center justify-content-center gap-2"
-              :disabled="dangXuLy"
-            >
-              <span v-if="dangXuLy" class="spinner-border spinner-border-sm" role="status"></span>
-              <span v-else class="d-flex align-items-center gap-2">
-                <span>ĐĂNG NHẬP</span>
-                <ArrowRight :size="18" />
+              <label class="nd-field nd-step">
+                <span>Mật khẩu</span>
+                <input
+                  v-model="matKhau"
+                  :type="hienMatKhau ? 'text' : 'password'"
+                  name="password"
+                  autocomplete="current-password"
+                  aria-label="Mật khẩu"
+                  required
+                />
+                <button
+                  type="button"
+                  class="nd-eye"
+                  :aria-label="hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                  @click="hienMatKhau = !hienMatKhau"
+                >
+                  <EyeOff v-if="hienMatKhau" :size="17" />
+                  <Eye v-else :size="17" />
+                </button>
+              </label>
+            </div>
+
+            <!-- Ghi nhớ phiên và bảo mật -->
+            <div class="nd-options nd-step">
+              <label class="nd-remember">
+                <input v-model="ghiNhoDangNhap" type="checkbox" />
+                <span>Ghi nhớ phiên làm việc</span>
+              </label>
+              <span class="nd-secure">
+                <ShieldCheck :size="13" />
+                <span>Bảo mật JWT</span>
               </span>
-            </button>
-          </div>
+            </div>
 
-          <!-- Khối nút bấm nhanh tài khoản Demo (Hỗ trợ chấm đồ án & test nhanh) -->
-          <div class="khung-demo-test mt-4 pt-3 border-top border-white border-opacity-10 text-center animation" style="--li: 6;">
-            <div class="extra-small text-white-50 mb-2 text-uppercase fw-semibold" style="letter-spacing: 0.5px;">
-              Tài khoản kiểm thử nhanh:
-            </div>
-            <div class="d-flex flex-wrap justify-content-center gap-2">
+            <!-- Nút gửi -->
+            <div class="nd-step">
               <button
-                type="button"
-                class="btn-demo"
-                :class="{ active: tenDangNhap === 'admin' }"
-                @click="dienTaiKhoanMau('admin', 'Admin@123456')"
+                type="submit"
+                class="nd-submit"
+                :disabled="dangXuLy || busy"
               >
-                Admin
-              </button>
-              <button
-                type="button"
-                class="btn-demo"
-                :class="{ active: tenDangNhap === 'nv_banhang' }"
-                @click="dienTaiKhoanMau('nv_banhang', 'BanHang@123456')"
-              >
-                NV Bán hàng
-              </button>
-              <button
-                type="button"
-                class="btn-demo"
-                :class="{ active: tenDangNhap === 'nv_kho' }"
-                @click="dienTaiKhoanMau('nv_kho', 'KhoHang@123456')"
-              >
-                Thủ kho
+                <span v-if="dangXuLy">ĐANG XÁC THỰC…</span>
+                <span v-else>ĐĂNG NHẬP</span>
               </button>
             </div>
+
+            <!-- Khối tài khoản kiểm thử nhanh (chuẩn tài khoản thật) -->
+            <div class="nd-quick nd-step">
+              <div class="nd-quick-title">TÀI KHOẢN KIỂM THỬ NHANH</div>
+              <div class="nd-roles" role="group" aria-label="Chọn vai trò đăng nhập">
+                <button
+                  type="button"
+                  class="nd-role"
+                  :aria-pressed="vaiTroChon === 'admin'"
+                  @click="dienTaiKhoanMau('admin', 'Admin@123456')"
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  class="nd-role"
+                  :aria-pressed="vaiTroChon === 'sales'"
+                  @click="dienTaiKhoanMau('nv_banhang', 'BanHang@123456')"
+                >
+                  NV Bán hàng
+                </button>
+                <button
+                  type="button"
+                  class="nd-role"
+                  :aria-pressed="vaiTroChon === 'warehouse'"
+                  @click="dienTaiKhoanMau('nv_kho', 'KhoHang@123456')"
+                >
+                  Thủ kho
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Cột phải: Lời chào đón nhận diện thương hiệu -->
+          <div ref="welcomeRef" class="nd-welcome" aria-hidden="true">
+            <div class="nd-eyebrow">NUTRIDALAT</div>
+            <h3>Tinh hoa Đà Lạt<br>trong từng món quà.</h3>
+            <p>Chào mừng bạn trở lại với không gian làm việc NutriDaLat.</p>
+            <div class="nd-welcome-rule"></div>
           </div>
-        </form>
+        </div>
+
+        <!-- Chân trang -->
+        <div ref="bottomRef" class="nd-bottom">
+          NutriDaLat · Từ cao nguyên, gửi trọn yêu thương
+        </div>
+      </section>
+
+      <!-- Mảng nền gradient chéo (Wedge Plane) -->
+      <div ref="planeRef" class="nd-plane" aria-hidden="true"></div>
+
+      <!-- Màn hình chào mừng quét qua khi vừa vào trang (Center Intro) -->
+      <div ref="introRef" class="nd-intro" aria-hidden="true">
+        <div class="nd-intro-symbol">
+          <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-intro-that" />
+        </div>
+        <div class="nd-intro-kicker">CHÀO MỪNG BẠN ĐẾN VỚI</div>
+        <div class="nd-intro-brand">NutriDaLat</div>
+        <div class="nd-intro-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
       </div>
     </div>
-  </main>
+
+    <!-- Live announcer hỗ trợ trợ năng (Accessibility) -->
+    <span
+      class="nd-live"
+      aria-live="polite"
+      style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"
+    >
+      {{ liveText }}
+    </span>
+  </div>
 </template>
 
 <style scoped>
-/* Nền trang đăng nhập toàn màn hình (Màu Xanh Rừng Già LangBiang nhận diện) */
-.trang-dang-nhap-animation {
-  background: radial-gradient(circle at 50% 25%, #193B29 0%, #0F2318 100%);
-  position: relative;
-  overflow: hidden;
-}
-
-/* Hiệu ứng vầng sáng cao nguyên sương mù (Tông xanh thông & vàng Dã Quỳ) */
-.quang-sang-nen-1 {
-  position: absolute;
-  top: -150px;
-  right: -100px;
-  width: 550px;
-  height: 550px;
-  background: radial-gradient(circle, rgba(229, 169, 60, 0.22) 0%, transparent 70%);
-  filter: blur(60px);
-  pointer-events: none;
-}
-
-.quang-sang-nen-2 {
-  position: absolute;
-  bottom: -150px;
-  left: -100px;
-  width: 550px;
-  height: 550px;
-  background: radial-gradient(circle, rgba(36, 79, 56, 0.45) 0%, transparent 70%);
-  filter: blur(60px);
-  pointer-events: none;
-}
-
-/* ============================================================
-   KHỐI CARD ĐĂNG NHẬP VỚI HIỆU ỨNG CỦA LINK
-   - Viền Neon phát sáng Vàng Dã Quỳ
-   - Nền Xanh Thông Đêm cao cấp
-   ============================================================ */
-.khung-dang-nhap-hieu-ung {
+#nd-login-app {
+  --nd-bg: #0c2118;
+  --nd-ink: #f7f8ef;
+  --nd-muted: #adbaad;
+  color-scheme: dark;
+  color: var(--nd-ink);
+  font: 14px/1.55 'Be Vietnam Pro', Inter, Arial, sans-serif;
   width: 100%;
-  max-width: 480px;
-  background: #14241b;
-  border: 2px solid #e5a93c;
-  box-shadow: 0 0 35px rgba(229, 169, 60, 0.45), inset 0 0 15px rgba(229, 169, 60, 0.15);
-  border-radius: 24px;
-  overflow: hidden;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  isolation: isolate;
+  position: relative;
+  background: var(--nd-bg);
+}
+
+#nd-login-app * {
+  box-sizing: border-box;
+}
+
+#nd-login-app button,
+#nd-login-app input {
+  font: inherit;
+}
+
+#nd-login-app button {
+  color: inherit;
+  cursor: pointer;
+}
+
+#nd-login-app button:focus-visible,
+#nd-login-app input:focus-visible {
+  outline: 2px solid #f2cc72;
+  outline-offset: 4px;
 }
 
 /* ============================================================
-   MẢNG NỀN UỐN LƯỢN (CURVED SHAPE) CHUẨN MÀU BỘ NHẬN DIỆN
+   KHUNG STAGE PHỦ TOÀN VIEWPORT (100DVH) NGAY TỪ ĐẦU
    ============================================================ */
-.curved-shape-thuong-hieu {
-  position: absolute;
-  right: -100px;
-  top: -60px;
-  width: 380px;
-  height: 380px;
-  background: linear-gradient(135deg, rgba(36, 79, 56, 0.75) 0%, rgba(229, 169, 60, 0.2) 100%);
-  transform: rotate(25deg);
-  border-radius: 60px;
-  pointer-events: none;
-  filter: blur(2px);
-  z-index: 1;
+.nd-stage {
+  display: grid;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--nd-bg);
+  border: 1px solid #e8ac40;
+  overflow: hidden;
+  box-shadow: inset 0 0 36px rgba(193, 139, 37, 0.08);
 }
 
-.curved-shape-thuong-hieu-2 {
-  position: absolute;
-  left: -120px;
-  bottom: -80px;
-  width: 320px;
-  height: 320px;
-  background: linear-gradient(135deg, rgba(25, 59, 41, 0.9) 0%, rgba(36, 79, 56, 0.5) 100%);
-  transform: rotate(-20deg);
-  border-radius: 50px;
-  pointer-events: none;
-  border-top: 1.5px solid rgba(229, 169, 60, 0.3);
+.nd-screen {
+  grid-area: 1/1;
+  min-width: 0;
+  min-height: calc(100dvh - 2px);
+  position: relative;
+}
+
+.nd-login {
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 20% 100%, rgba(32, 92, 53, 0.2), transparent 55%);
 }
 
-/* Logo hình ảnh từ bản demo (file PNG trong suốt) */
-.logo-login-anh {
-  height: 76px;
-  max-width: 220px;
+/* Header */
+.nd-top {
+  padding: 28px 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nd-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(199, 166, 98, 0.4);
+  border-radius: 50%;
+  color: #d1bd80;
+  background: #1a3324;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.logo-top-that {
+  width: 32px;
+  height: 32px;
   object-fit: contain;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) brightness(1.3) contrast(1.1);
-  transition: transform 0.25s ease;
+  filter: brightness(1.2);
 }
 
-.logo-login-anh:hover {
-  transform: scale(1.03);
-}
-
-.tieu-de-dang-nhap {
-  font-size: 24px;
+.nd-brand {
+  font: 26px/1.1 'Be Vietnam Pro', Georgia, serif;
+  letter-spacing: -0.7px;
+  color: #d9c693;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.3px;
 }
 
-.phu-de-dang-nhap {
-  color: rgba(248, 245, 236, 0.75);
-  font-size: 0.88rem;
-  line-height: 1.4;
+.nd-tagline {
+  font-size: 10px;
+  margin-top: 4px;
+  letter-spacing: 0.3px;
+  color: #b9ba97;
 }
 
-/* ============================================================
-   HIỆU ỨNG TRƯỢT & LÀM MỜ SO LE (STAGGERED SLIDE & BLUR) TỪ LINK
-   ============================================================ */
-.animation {
-  transform: translateY(22px);
-  opacity: 0;
-  filter: blur(8px);
-  transition: all 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-  transition-delay: calc(0.08s * var(--li, 0));
-}
-
-.da-xuat-hien .animation {
-  transform: translateY(0);
-  opacity: 1;
-  filter: blur(0);
-}
-
-/* Hiệu ứng trượt ngang sang trái và mờ dần so le khi xác thực thành công */
-.dang-thoat .animation {
-  transform: translateX(-120px) !important;
-  opacity: 0 !important;
-  filter: blur(12px) !important;
-  transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  transition-delay: calc(0.04s * var(--li, 0)) !important;
-}
-
-/* ============================================================
-   Ô NHẬP LIỆU PHONG CÁCH UNDERLINE & FLOATING LABEL TỪ LINK
-   ============================================================ */
-.input-box {
-  position: relative;
-  width: 100%;
-  height: 48px;
-  margin-bottom: 20px;
-}
-
-.input-box input {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.3);
-  font-size: 15px;
-  color: #ffffff;
-  font-weight: 500;
-  padding-right: 32px;
-  transition: border-color 0.3s ease;
-}
-
-.input-box input:focus {
-  border-bottom-color: #e5a93c;
-}
-
-.input-box label {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.65);
-  pointer-events: none;
-  transition: 0.3s ease;
-}
-
-.input-box input:focus ~ label,
-.input-box input:not(:placeholder-shown) ~ label {
-  top: -6px;
-  font-size: 11.5px;
-  color: #e5a93c;
+.nd-top-note {
+  margin-left: auto;
+  margin-right: 40px;
+  color: #c4c7ae;
+  font-size: 10px;
+  letter-spacing: 2px;
   font-weight: 600;
 }
 
-.icon-input {
+/* Bố cục 2 cột Form + Lời chào */
+.nd-login-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 85px;
+  padding: 20px 7.5% 56px;
+}
+
+.nd-auth {
+  max-width: 365px;
+  width: 100%;
+}
+
+.nd-auth h2 {
+  font-size: 27px;
+  line-height: 1.25;
+  letter-spacing: -0.7px;
+  font-weight: 700;
+  margin: 0;
+  color: #ffffff;
+}
+
+.nd-sub {
+  margin-top: 10px;
+  color: var(--nd-muted);
+  font-size: 13px;
+  max-width: 340px;
+}
+
+.alert-nd-loi {
+  background: rgba(220, 53, 69, 0.15);
+  border: 1px solid rgba(220, 53, 69, 0.4);
+  color: #ff858d;
+  font-size: 12px;
+}
+
+.nd-fields {
+  margin-top: 26px;
+  display: grid;
+  gap: 21px;
+}
+
+.nd-field {
+  display: block;
+  border-bottom: 1px solid #8a988b;
+  position: relative;
+}
+
+.nd-field > span {
+  font-size: 11px;
+  color: #a8b7a6;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.nd-field input {
+  width: 100%;
+  padding: 7px 39px 9px 0;
+  background: transparent;
+  color: var(--nd-ink);
+  border: 0;
+  border-radius: 0;
+  font-size: 15px;
+  min-height: 35px;
+  outline: none;
+}
+
+.nd-field-icon,
+.nd-icon-inside {
   position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.5);
+  right: 4px;
+  bottom: 12px;
+  color: #b5bea9;
   pointer-events: none;
 }
 
-.nut-icon-eye {
+.nd-eye {
   position: absolute;
-  top: 50%;
   right: 0;
-  transform: translateY(-50%);
+  bottom: 2px;
+  border: 0;
   background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.6);
-  cursor: pointer;
-  padding: 0;
+  padding: 9px 4px;
+  display: grid;
+  place-items: center;
+  color: #b5bea9;
+}
+
+.nd-options {
   display: flex;
   align-items: center;
-  transition: color 0.2s ease;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #b8c2b4;
+  margin: 18px 0 23px;
 }
 
-.nut-icon-eye:hover {
-  color: #e5a93c;
+.nd-remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.nd-remember input {
+  accent-color: #dca433;
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+
+.nd-secure {
+  color: #dcb45f;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nd-submit {
+  width: 100%;
+  border: 1px solid #e4ad43;
+  border-radius: 24px;
+  padding: 12px 18px;
+  background: linear-gradient(110deg, #ecaf3b, #d58c24);
+  color: #17251b;
+  font-weight: 750;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 24px rgba(235, 178, 53, 0.16);
+  min-height: 45px;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+
+.nd-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.nd-submit:disabled {
+  opacity: 0.8;
+  cursor: wait;
+}
+
+.nd-quick {
+  margin-top: 25px;
+  padding-top: 19px;
+  border-top: 1px solid rgba(167, 176, 155, 0.16);
+}
+
+.nd-quick-title {
+  font-size: 10px;
+  letter-spacing: 0.9px;
+  color: #a2b09d;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.nd-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nd-role {
+  border: 1px solid rgba(161, 176, 156, 0.24);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #bdc8b7;
+  min-height: 32px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.nd-role[aria-pressed='true'] {
+  border-color: #e6b44f;
+  color: #f3c870;
+  background: rgba(209, 166, 59, 0.1);
+}
+
+/* Lời chào bên phải */
+.nd-welcome {
+  position: relative;
+  align-self: center;
+  text-align: right;
+  padding: 0 0 26px 10px;
+  z-index: 1;
+}
+
+.nd-eyebrow {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: #d7c897;
+  margin-bottom: 17px;
+}
+
+.nd-welcome h3 {
+  font: 38px/1.23 Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  text-wrap: balance;
+  margin: 0;
+  color: #ffffff;
+}
+
+.nd-welcome p {
+  font-size: 12px;
+  color: #ced0b1;
+  margin: 17px 0 0 auto;
+  max-width: 220px;
+}
+
+.nd-welcome-rule {
+  width: 45px;
+  height: 1px;
+  background: #d4b364;
+  margin: 25px 0 0 auto;
+}
+
+.nd-bottom {
+  position: absolute;
+  bottom: 17px;
+  left: 7.5%;
+  font-size: 10px;
+  color: #7e9680;
+  letter-spacing: 0.4px;
 }
 
 /* ============================================================
-   NÚT SUBMIT GRADIENT NHẬN DIỆN THƯƠNG HIỆU & SCANLIGHT BEAM
+   MẢNG NỀN CHÉO GRADIENT (ND-PLANE)
    ============================================================ */
-.btn-submit-thuong-hieu {
-  height: 46px;
-  background: linear-gradient(135deg, #e5a93c 0%, #d48b28 100%);
-  border: none;
-  outline: none;
-  border-radius: 40px;
-  box-shadow: 0 4px 18px rgba(229, 169, 60, 0.4);
-  cursor: pointer;
-  font-size: 14.5px;
-  color: #142119;
-  font-weight: 800;
-  letter-spacing: 0.5px;
+.nd-plane {
+  grid-area: 1/1;
   position: relative;
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+  pointer-events: none;
+  min-height: calc(100dvh - 2px);
+  background: linear-gradient(119deg, #103c2b 10%, #426139 52%, #8d7b35 100%);
+  clip-path: polygon(52% 0, 100% 0, 100% 100%, 88% 100%);
+  will-change: clip-path;
 }
 
-.btn-submit-thuong-hieu::after {
+.nd-plane::after {
   content: '';
   position: absolute;
-  top: -50%;
-  left: -60%;
-  width: 40%;
-  height: 200%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    transparent 100%
-  );
-  transform: rotate(25deg);
-  animation: quetSangNut 3.2s infinite;
-}
-
-@keyframes quetSangNut {
-  0% { left: -60%; }
-  30% { left: 120%; }
-  100% { left: 120%; }
-}
-
-.btn-submit-thuong-hieu:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 25px rgba(229, 169, 60, 0.6);
-  color: #0b130e;
-}
-
-.btn-submit-thuong-hieu:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+  inset: 0;
+  background: radial-gradient(ellipse at 95% 0, rgba(209, 173, 64, 0.2), transparent 65%);
 }
 
 /* ============================================================
-   CÁC NÚT TÀI KHOẢN DEMO KIỂM THỬ NHANH
+   MÀN HÌNH CHÀO MỪNG TRUNG TÂM (ND-INTRO)
    ============================================================ */
-.btn-demo {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.76rem;
-  padding: 3px 10px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.nd-intro {
+  position: relative;
+  grid-area: 1/1;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px 25px;
+  pointer-events: none;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
 }
 
-.btn-demo:hover,
-.btn-demo.active {
-  background: rgba(229, 169, 60, 0.25);
-  border-color: #e5a93c;
-  color: #e5a93c;
+.nd-intro-symbol {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(233, 210, 156, 0.45);
+  border-radius: 50%;
+  color: #e8d6a5;
+  margin-bottom: 6px;
+  background: #1a3324;
 }
 
-/* Rung lắc khi có lỗi */
+.logo-intro-that {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  filter: brightness(1.25);
+}
+
+.nd-intro-kicker {
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #e0d6ab;
+}
+
+.nd-intro-brand {
+  font: 48px/1.15 Georgia, serif;
+  color: #faf5df;
+  letter-spacing: -1px;
+}
+
+.nd-intro-tagline {
+  font-size: 12px;
+  color: #e0debc;
+}
+
+/* Trạng thái welcome */
+.nd-stage[data-state='welcome'] .nd-intro {
+  visibility: visible;
+}
+
+.nd-stage[data-state='welcome'] .nd-plane {
+  z-index: 5;
+  clip-path: polygon(-50% 0%, -8% 0%, -50% 100%, -50% 100%);
+}
+
+.nd-stage[data-state='welcome'] .nd-step,
+.nd-stage[data-state='welcome'] .nd-top,
+.nd-stage[data-state='welcome'] .nd-welcome,
+.nd-stage[data-state='welcome'] .nd-bottom {
+  opacity: 0;
+}
+
+.nd-stage[data-state='transition'] .nd-plane {
+  z-index: 5;
+}
+
+/* Hiệu ứng rung lắc khi có lỗi */
 .rung-lac-loi {
   animation: rung-lac 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
@@ -521,11 +943,60 @@ onMounted(() => {
   40%, 60% { transform: translate3d(5px, 0, 0); }
 }
 
-.extra-small {
-  font-size: 0.78rem;
+/* Responsive */
+@media (max-width: 750px) {
+  .nd-login-layout {
+    gap: 36px;
+    padding-left: 6%;
+    padding-right: 6%;
+  }
+  .nd-top {
+    padding: 26px 6%;
+  }
+  .nd-welcome h3 {
+    font-size: 30px;
+  }
+  .nd-top-note {
+    display: none;
+  }
 }
 
-.cursor-pointer {
-  cursor: pointer;
+@media (max-width: 560px) {
+  .nd-login-layout {
+    grid-template-columns: 1fr;
+    padding: 24px 7% 60px;
+    gap: 0;
+  }
+  .nd-auth {
+    max-width: none;
+  }
+  .nd-welcome {
+    display: none;
+  }
+  .nd-login,
+  .nd-stage,
+  .nd-plane,
+  .nd-screen {
+    min-height: max(660px, 100dvh);
+  }
+  .nd-auth h2 {
+    font-size: 25px;
+  }
+  .nd-top {
+    padding: 26px 7% 12px;
+  }
+  .nd-fields {
+    margin-top: 25px;
+  }
+  .nd-field input {
+    font-size: 16px;
+  }
+  .nd-bottom {
+    left: 7%;
+    font-size: 9px;
+  }
+  .nd-intro-brand {
+    font-size: 38px;
+  }
 }
 </style>
