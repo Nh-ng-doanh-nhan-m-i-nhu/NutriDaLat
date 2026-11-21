@@ -41,6 +41,7 @@ import {
   ArrowUpRight,
   FileText,
   Boxes,
+  Users,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
@@ -49,6 +50,8 @@ import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
 import QuanLyVoucherTab from '@/components/admin/QuanLyVoucherTab.vue'
 import HoTroChatAdminTab from '@/components/admin/HoTroChatAdminTab.vue'
 import QuanLyKhoSanPhamTab from '@/components/admin/QuanLyKhoSanPhamTab.vue'
+import QuanLyTaiKhoanTab from '@/components/admin/QuanLyTaiKhoanTab.vue'
+import QuanLyPhanQuyenTab from '@/components/admin/QuanLyPhanQuyenTab.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -84,7 +87,7 @@ function toggleTheme() {
 }
 
 // Menu Điều Hướng Sidebar
-const danhSachMenu = [
+const menuTatCa = [
   {
     ma: 'tong-quan',
     ten: 'Tổng Quan Vận Hành',
@@ -121,7 +124,28 @@ const danhSachMenu = [
     icon: MessageSquare,
     badge: null,
   },
+  {
+    ma: 'tai-khoan',
+    ten: 'Nhân Sự & Tài Khoản',
+    icon: Users,
+    badge: null,
+    chiAdmin: true,
+  },
+  {
+    ma: 'phan-quyen',
+    ten: 'Ma Trận Phân Quyền',
+    icon: ShieldCheck,
+    badge: null,
+    chiAdmin: true,
+  },
 ]
+
+const danhSachMenu = computed(() => {
+  return menuTatCa.filter((m) => {
+    if (m.chiAdmin && !xacThucStore.laAdmin) return false
+    return true
+  })
+})
 
 function chuyenTab(maTab) {
   tabHienTai.value = maTab
@@ -1112,6 +1136,20 @@ onMounted(async () => {
              ============================================================ -->
         <div v-else-if="tabHienTai === 'chat'" class="tab-chat">
           <HoTroChatAdminTab />
+        </div>
+
+        <!-- ============================================================
+             TAB 7: QUẢN LÝ TÀI KHOẢN NHÂN SỰ NỘI BỘ
+             ============================================================ -->
+        <div v-else-if="tabHienTai === 'tai-khoan'" class="tab-tai-khoan">
+          <QuanLyTaiKhoanTab />
+        </div>
+
+        <!-- ============================================================
+             TAB 8: MA TRẬN PHÂN QUYỀN RBAC (33 QUYỀN)
+             ============================================================ -->
+        <div v-else-if="tabHienTai === 'phan-quyen'" class="tab-phan-quyen">
+          <QuanLyPhanQuyenTab />
         </div>
       </main>
     </div>

@@ -82,34 +82,93 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
     public void run(String... args) {
         log.info("Dang khoi tao du lieu demo san sang cho profile 'local'...");
 
-        // 1. Quyền & Vai trò RBAC
-        QuyenEntity qXemDon = taoQuyen("DON_HANG_XEM", "Xem danh sách đơn");
-        QuyenEntity qXacNhan = taoQuyen("DON_HANG_XAC_NHAN", "Xác nhận đơn và trừ tồn kho");
-        QuyenEntity qBanGiao = taoQuyen("DON_HANG_CAP_NHAT_TRANG_THAI", "Cập nhật trạng thái đơn");
-        QuyenEntity qGiaoThanhCong = taoQuyen("DON_HANG_XAC_NHAN_GIAO", "Xác nhận giao hàng thành công");
-        QuyenEntity qHuyDon = taoQuyen("DON_HANG_HUY", "Hủy đơn hàng và hoàn tồn kho");
-        QuyenEntity qGiaoThatBai = taoQuyen("DON_HANG_XU_LY_GIAO_THAT_BAI", "Xử lý giao thất bại");
-        QuyenEntity qNhapHoan = taoQuyen("DON_HANG_XU_LY_HOAN", "Tiếp nhận hàng hoàn kho");
-        QuyenEntity qSpXem = taoQuyen("SAN_PHAM_XEM", "Xem sản phẩm nội bộ");
-        QuyenEntity qTonKhoXem = taoQuyen("TON_KHO_XEM", "Xem tồn kho");
+        // 1. Quyền & Vai trò RBAC (33 quyền nguyên tử theo V2__seed_rbac_and_initial_data.sql)
+        // Phân hệ Sản phẩm & Tồn kho
+        QuyenEntity qDmXem = taoQuyen("DANH_MUC_XEM", "Xem danh mục", "Xem danh sách và chi tiết danh mục sản phẩm");
+        QuyenEntity qDmTao = taoQuyen("DANH_MUC_TAO", "Tạo danh mục", "Tạo mới danh mục đặc sản");
+        QuyenEntity qDmSua = taoQuyen("DANH_MUC_SUA", "Sửa danh mục", "Cập nhật thông tin danh mục");
+        QuyenEntity qSpXem = taoQuyen("SAN_PHAM_XEM", "Xem sản phẩm", "Xem danh sách và chi tiết sản phẩm nội bộ");
+        QuyenEntity qSpTao = taoQuyen("SAN_PHAM_TAO", "Tạo sản phẩm", "Thêm mới sản phẩm đặc sản Đà Lạt");
+        QuyenEntity qSpSua = taoQuyen("SAN_PHAM_SUA", "Sửa sản phẩm", "Cập nhật thông tin chi tiết sản phẩm");
+        QuyenEntity qSpXoaMem = taoQuyen("SAN_PHAM_XOA_MEM", "Ngừng kinh doanh sản phẩm", "Xóa mềm sản phẩm (BR-016)");
+        QuyenEntity qBtQuanLy = taoQuyen("BIEN_THE_QUAN_LY", "Quản lý biến thể", "Thêm, sửa cấu hình biến thể, SKU và giá niêm yết");
+        QuyenEntity qTonKhoXem = taoQuyen("TON_KHO_XEM", "Xem tồn kho", "Tra cứu số dư và lịch sử biến động sổ cái kho");
+        QuyenEntity qTonKhoDieuChinh = taoQuyen("TON_KHO_DIEU_CHINH", "Điều chỉnh tồn kho", "Ghi sổ biến động kho thủ công");
 
+        // Phân hệ Đơn hàng
+        QuyenEntity qXemDon = taoQuyen("DON_HANG_XEM", "Xem danh sách đơn", "Tra cứu danh sách đơn hàng COD");
+        QuyenEntity qXemChiTietDon = taoQuyen("DON_HANG_XEM_CHI_TIET", "Xem chi tiết đơn", "Xem đầy đủ chi tiết đơn hàng nội bộ");
+        QuyenEntity qXacNhan = taoQuyen("DON_HANG_XAC_NHAN", "Xác nhận đơn", "Gọi điện xác nhận và thực hiện trừ tồn kho");
+        QuyenEntity qBanGiao = taoQuyen("DON_HANG_CAP_NHAT_TRANG_THAI", "Cập nhật trạng thái đơn", "Chuyển tiến độ chuẩn bị, giao hàng");
+        QuyenEntity qGiaoThanhCong = taoQuyen("DON_HANG_XAC_NHAN_GIAO", "Xác nhận giao hàng", "Ghi nhận kết quả giao thành công và mốc delivered_at");
+        QuyenEntity qChinhSuaDon = taoQuyen("DON_HANG_CHINH_SUA", "Chỉnh sửa đơn trước bàn giao", "Sửa địa chỉ, dòng hàng khi khách đồng ý (FR-047)");
+        QuyenEntity qHuyDon = taoQuyen("DON_HANG_HUY", "Hủy đơn hàng", "Hủy đơn và hoàn tồn kho theo quy tắc BR-018");
+        QuyenEntity qGiaoThatBai = taoQuyen("DON_HANG_XU_LY_GIAO_THAT_BAI", "Xử lý giao thất bại", "Lập lần giao lại hoặc chuyển chờ hoàn hàng 72h");
+        QuyenEntity qNhapHoan = taoQuyen("DON_HANG_XU_LY_HOAN", "Tiếp nhận hàng hoàn", "Tiếp nhận, kiểm tra phân loại và nhập lại kho hàng đạt chuẩn (D-06)");
+        QuyenEntity qGrantBill = taoQuyen("BILL_HO_TRO_TRUY_CAP", "Hỗ trợ truy cập Bill", "Cấp lại hoặc thu hồi liên kết xem Bill cho khách (FR-051)");
+
+        // Phân hệ Vận chuyển
+        QuyenEntity qPhiXem = taoQuyen("PHI_VAN_CHUYEN_XEM", "Xem cấu hình cước phí", "Tra cứu công thức cước km và biểu phí dự phòng");
+        QuyenEntity qPhiCauHinh = taoQuyen("PHI_VAN_CHUYEN_CAU_HINH", "Cấu hình bảng phí vận chuyển", "Chuyển đổi phiên bản công thức cước và biểu phí (AUTH-014)");
+
+        // Phân hệ Nội dung, Nhận xét & CSKH
+        QuyenEntity qBaiViet = taoQuyen("BAI_VIET_QUAN_LY", "Quản lý bài viết", "Tạo, sửa, xuất bản cẩm nang đặc sản Đà Lạt");
+        QuyenEntity qBanner = taoQuyen("BANNER_QUAN_LY", "Quản lý banner", "Cấu hình banner trang chủ và chiến dịch tiếp thị");
+        QuyenEntity qTrangChu = taoQuyen("TRANG_CHU_QUAN_LY", "Quản lý nội dung trang chủ", "Biên tập cấu hình layout trang chủ động theo version");
+        QuyenEntity qDanhGia = taoQuyen("DANH_GIA_KIEM_DUYET", "Kiểm duyệt nhận xét", "Phê duyệt hoặc từ chối nhận xét văn bản của người mua");
+        QuyenEntity qLienHeXem = taoQuyen("LIEN_HE_XEM", "Xem thông tin liên hệ", "Tra cứu yêu cầu hỗ trợ từ khách hàng");
+        QuyenEntity qLienHeXuLy = taoQuyen("LIEN_HE_XU_LY", "Xử lý yêu cầu liên hệ", "Ghi nhận biên bản giải quyết phản hồi thắc mắc");
+
+        // Phân hệ Quản trị hệ thống
+        QuyenEntity qTkQuanLy = taoQuyen("TAI_KHOAN_QUAN_LY", "Quản lý tài khoản", "Tạo, cập nhật, khóa tài khoản nhân sự nội bộ");
+        QuyenEntity qVtQuanLy = taoQuyen("VAI_TRO_QUAN_LY", "Quản lý vai trò", "Tạo và quản lý các chức danh trong hệ thống");
+        QuyenEntity qPqQuanLy = taoQuyen("PHAN_QUYEN_QUAN_LY", "Phân bổ quyền", "Gán quyền nghiệp vụ cho vai trò và tài khoản");
+        QuyenEntity qBaoCao = taoQuyen("BAO_CAO_XEM", "Xem báo cáo doanh thu", "Xem thống kê bán hàng và hiệu quả vận hành");
+        QuyenEntity qNhatKy = taoQuyen("NHAT_KY_XEM", "Xem nhật ký hoạt động", "Tra cứu audit log an ninh và thao tác hệ thống");
+
+        // Khởi tạo vai trò
         VaiTroEntity vtAdmin = taoVaiTro("ADMIN", "Quản trị viên toàn hệ thống");
-        VaiTroEntity vtBanHang = taoVaiTro("NHAN_VIEN_BAN_HANG", "Nhân viên xử lý bán hàng");
-        VaiTroEntity vtKho = taoVaiTro("NHAN_VIEN_KHO", "Nhân viên thủ kho");
+        vtAdmin.setMoTa("Toàn quyền cấu hình, quản trị người dùng, biểu phí và giám sát hệ thống");
+        VaiTroEntity vtBanHang = taoVaiTro("NHAN_VIEN_BAN_HANG", "Nhân viên bán hàng");
+        vtBanHang.setMoTa("Xác nhận đơn COD, tư vấn CSKH, xử lý liên hệ và nội dung sản phẩm");
+        VaiTroEntity vtKho = taoVaiTro("NHAN_VIEN_KHO", "Nhân viên kho vận");
+        vtKho.setMoTa("Đóng gói chuẩn bị đơn, xuất kho, điều phối tồn kho và xử lý hàng hoàn");
+        VaiTroEntity vtGiaoHang = taoVaiTro("NHAN_VIEN_GIAO_HANG", "Nhân viên giao nhận");
+        vtGiaoHang.setMoTa("Bàn giao vận chuyển, cập nhật giao thành công hoặc xử lý giao thất bại");
 
+        // Gán quyền cho ADMIN: Toàn bộ 33 quyền
         vtAdmin.setQuyens(new HashSet<>(quyenRepository.findAll()));
         vaiTroRepository.save(vtAdmin);
 
-        vtBanHang.setQuyens(new HashSet<>(List.of(qXemDon, qXacNhan, qBanGiao, qGiaoThanhCong, qHuyDon, qGiaoThatBai)));
+        // Gán quyền cho BÁN HÀNG
+        vtBanHang.setQuyens(new HashSet<>(List.of(
+                qDmXem, qSpXem, qTonKhoXem,
+                qXemDon, qXemChiTietDon, qXacNhan, qBanGiao, qChinhSuaDon, qHuyDon,
+                qGrantBill, qPhiXem,
+                qLienHeXem, qLienHeXuLy, qBaiViet, qBanner, qDanhGia
+        )));
         vaiTroRepository.save(vtBanHang);
 
-        vtKho.setQuyens(new HashSet<>(List.of(qXemDon, qNhapHoan, qTonKhoXem)));
+        // Gán quyền cho KHO VẬN
+        vtKho.setQuyens(new HashSet<>(List.of(
+                qSpXem, qBtQuanLy, qTonKhoXem, qTonKhoDieuChinh,
+                qXemDon, qXemChiTietDon, qBanGiao, qGiaoThanhCong, qGiaoThatBai, qNhapHoan,
+                qPhiXem
+        )));
         vaiTroRepository.save(vtKho);
 
-        // 2. Tài khoản nhân sự
+        // Gán quyền cho GIAO HÀNG
+        vtGiaoHang.setQuyens(new HashSet<>(List.of(
+                qXemDon, qXemChiTietDon, qBanGiao, qGiaoThanhCong, qGiaoThatBai,
+                qPhiXem
+        )));
+        vaiTroRepository.save(vtGiaoHang);
+
+        // 2. Tài khoản nhân sự mẫu
         taoTaiKhoan("admin", "Admin@123456", "Vũ Quốc Cường (Admin)", "admin@nutridalat.vn", Set.of(vtAdmin));
         taoTaiKhoan("nv_banhang", "BanHang@123456", "Vũ Minh Hiếu (NV Bán hàng)", "banhang@nutridalat.vn", Set.of(vtBanHang));
         taoTaiKhoan("nv_kho", "KhoHang@123456", "Vũ Minh Hoàng (NV Kho)", "kho@nutridalat.vn", Set.of(vtKho));
+        taoTaiKhoan("nv_giaohang", "GiaoHang@123456", "Trần Minh Quân (NV Giao hàng)", "giaohang@nutridalat.vn", Set.of(vtGiaoHang));
 
         // 3. Đơn vị hành chính & Biểu phí
         KhuVucVanChuyenEntity kvTayNguyen = new KhuVucVanChuyenEntity();
@@ -438,10 +497,15 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
     }
 
     private QuyenEntity taoQuyen(String ma, String ten) {
+        return taoQuyen(ma, ten, ten);
+    }
+
+    private QuyenEntity taoQuyen(String ma, String ten, String moTa) {
         return quyenRepository.findByMa(ma).orElseGet(() -> {
             QuyenEntity q = new QuyenEntity();
             q.setMa(ma);
             q.setTen(ten);
+            q.setMoTa(moTa);
             return quyenRepository.save(q);
         });
     }

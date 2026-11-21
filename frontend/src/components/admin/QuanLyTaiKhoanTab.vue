@@ -1,0 +1,1114 @@
+<template>
+  <div class="quan-ly-tai-khoan">
+    <!-- 1. Header & Actions -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <h2 class="h4 fw-bold mb-0 text-pine d-flex align-items-center gap-2">
+            <Users :size="24" class="text-accent" />
+            <span>Quản Lý Tài Khoản Nhân Sự</span>
+          </h2>
+          <span class="badge bg-pine-subtle text-pine px-2 py-1 rounded-pill small">
+            {{ danhSachTaiKhoan.length }} tài khoản
+          </span>
+        </div>
+        <p class="text-muted small mb-0 mt-1">
+          Kiểm soát truy cập, phân bổ vai trò và bảo mật đăng nhập cho nhân sự nội bộ NutriDaLat (AUTH-015 / FR-034).
+        </p>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button
+          @click="taiDuLieuTaiKhoan"
+          class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3 py-2"
+          :disabled="dangTai"
+          title="Tải lại dữ liệu"
+        >
+          <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
+          <span class="d-none d-sm-inline">Làm mới</span>
+        </button>
+        <button
+          @click="moModalTaoTaiKhoan"
+          class="btn btn-nutridalat btn-sm d-flex align-items-center gap-1.5 shadow-sm rounded-3 px-3 py-2 fw-semibold"
+        >
+          <UserPlus :size="16" />
+          <span>Thêm Nhân Sự Mới</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Thống kê nhanh Metric Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-muted small fw-medium">Tổng Nhân Sự</span>
+            <div class="kpi-icon bg-primary-subtle text-primary rounded-circle p-2">
+              <Users :size="18" />
+            </div>
+          </div>
+          <div class="h3 fw-bold mb-0 text-pine">{{ danhSachTaiKhoan.length }}</div>
+          <div class="text-muted x-small mt-1">Hệ thống nội bộ NutriDaLat</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-muted small fw-medium">Đang Hoạt Động</span>
+            <div class="kpi-icon bg-success-subtle text-success rounded-circle p-2">
+              <UserCheck :size="18" />
+            </div>
+          </div>
+          <div class="h3 fw-bold mb-0 text-success">{{ soTaiKhoanHoatDong }}</div>
+          <div class="text-muted x-small mt-1">Sẵn sàng nhận nhiệm vụ</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-muted small fw-medium">Tài Khoản Tạm Khóa</span>
+            <div class="kpi-icon bg-danger-subtle text-danger rounded-circle p-2">
+              <UserX :size="18" />
+            </div>
+          </div>
+          <div class="h3 fw-bold mb-0 text-danger">{{ soTaiKhoanBiKhoa }}</div>
+          <div class="text-muted x-small mt-1">Bị đình chỉ đăng nhập</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card card-kpi border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-muted small fw-medium">Quản Trị Viên</span>
+            <div class="kpi-icon bg-warning-subtle text-warning rounded-circle p-2">
+              <ShieldAlert :size="18" />
+            </div>
+          </div>
+          <div class="h3 fw-bold mb-0 text-warning">{{ soQuanTriVien }}</div>
+          <div class="text-muted x-small mt-1">Có thẩm quyền cao nhất</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Bộ lọc & Tìm kiếm -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body p-3">
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-5">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light border-end-0 text-muted">
+                <Search :size="15" />
+              </span>
+              <input
+                v-model="boLoc.tuKhoa"
+                type="text"
+                class="form-control bg-light border-start-0"
+                placeholder="Tìm theo tên đăng nhập, họ tên, email, SĐT..."
+              />
+              <button
+                v-if="boLoc.tuKhoa"
+                @click="boLoc.tuKhoa = ''"
+                class="btn btn-light border"
+                type="button"
+              >
+                <X :size="14" />
+              </button>
+            </div>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <select v-model="boLoc.vaiTro" class="form-select form-select-sm bg-light">
+              <option value="">-- Tất cả vai trò --</option>
+              <option v-for="vt in danhSachVaiTro" :key="vt.id" :value="vt.ma">
+                {{ vt.ten }} ({{ vt.ma }})
+              </option>
+            </select>
+          </div>
+
+          <div class="col-6 col-md-2">
+            <select v-model="boLoc.trangThai" class="form-select form-select-sm bg-light">
+              <option value="ALL">-- Tất cả trạng thái --</option>
+              <option value="ACTIVE">Đang hoạt động</option>
+              <option value="LOCKED">Đã khóa</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-2 text-md-end text-muted small">
+            <span>Hiển thị <strong>{{ danhSachDaLoc.length }}</strong> / {{ danhSachTaiKhoan.length }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Thông báo Toast / Feedback -->
+    <div v-if="thongBao.noiDung" class="alert alert-dismissible fade show rounded-3 p-3 mb-4 shadow-sm" :class="thongBao.loai === 'success' ? 'alert-success border-success' : 'alert-danger border-danger'">
+      <div class="d-flex align-items-center gap-2">
+        <CheckCircle2 v-if="thongBao.loai === 'success'" :size="18" />
+        <AlertTriangle v-else :size="18" />
+        <span>{{ thongBao.noiDung }}</span>
+      </div>
+      <button type="button" class="btn-close" @click="thongBao.noiDung = ''"></button>
+    </div>
+
+    <!-- 5. Bảng Dữ Liệu Nhân Sự -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light text-muted small text-uppercase">
+            <tr>
+              <th scope="col" class="ps-3 py-3" style="width: 50px;">#</th>
+              <th scope="col" class="py-3">Nhân Sự</th>
+              <th scope="col" class="py-3">Thông Tin Liên Hệ</th>
+              <th scope="col" class="py-3">Vai Trò Đảm Nhiệm</th>
+              <th scope="col" class="py-3">Đăng Nhập Gần Nhất</th>
+              <th scope="col" class="py-3 text-center" style="width: 140px;">Trạng Thái</th>
+              <th scope="col" class="pe-3 py-3 text-end" style="width: 140px;">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loading Skeleton -->
+            <tr v-if="dangTai" v-for="n in 4" :key="n">
+              <td colspan="7" class="py-4 text-center text-muted">
+                <div class="placeholder-glow">
+                  <span class="placeholder col-12 rounded"></span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Empty State -->
+            <tr v-else-if="danhSachDaLoc.length === 0">
+              <td colspan="7" class="py-5 text-center text-muted">
+                <Users :size="40" class="text-secondary opacity-50 mb-2" />
+                <p class="mb-1 fw-medium">Không tìm thấy tài khoản nhân sự phù hợp</p>
+                <p class="x-small text-secondary mb-0">Thử thay đổi từ khóa hoặc bộ lọc vai trò/trạng thái</p>
+              </td>
+            </tr>
+
+            <!-- Row Item -->
+            <tr v-else v-for="(tk, idx) in danhSachDaLoc" :key="tk.id">
+              <td class="ps-3 text-muted small fw-semibold">{{ idx + 1 }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2.5">
+                  <div
+                    class="avatar-circle rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-xs"
+                    :class="getAvatarClass(tk)"
+                  >
+                    {{ layChuCaiDau(tk.hoTen) }}
+                  </div>
+                  <div>
+                    <div class="fw-semibold text-pine text-truncate" style="max-width: 200px;">
+                      {{ tk.hoTen }}
+                    </div>
+                    <div class="d-flex align-items-center gap-1.5 mt-0.5">
+                      <span class="badge bg-light text-secondary border px-1.5 py-0.5 x-small font-monospace">
+                        @{{ tk.tenDangNhap }}
+                      </span>
+                      <span v-if="tk.doiMatKhauLanDau" class="badge bg-warning-subtle text-warning x-small" title="Cần đổi mật khẩu khi đăng nhập lần đầu">
+                        Mật khẩu tạm
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="small">
+                  <div class="text-dark d-flex align-items-center gap-1 text-truncate" style="max-width: 220px;">
+                    <Mail :size="13" class="text-muted" />
+                    <span>{{ tk.email || '—' }}</span>
+                  </div>
+                  <div class="text-muted d-flex align-items-center gap-1 mt-0.5">
+                    <Phone :size="13" class="text-muted" />
+                    <span>{{ tk.soDienThoai || '—' }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  <span
+                    v-for="vt in tk.vaiTros"
+                    :key="vt.id"
+                    class="badge rounded-pill px-2 py-1 x-small fw-semibold"
+                    :class="getBadgeRoleClass(vt.ma)"
+                  >
+                    {{ vt.ten }}
+                  </span>
+                  <span v-if="!tk.vaiTros || tk.vaiTros.length === 0" class="badge bg-secondary-subtle text-secondary x-small">
+                    Chưa gán vai trò
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="small">
+                  <div v-if="tk.lanDangNhapCuoi" class="text-dark">
+                    {{ dinhDangNgay(tk.lanDangNhapCuoi) }}
+                  </div>
+                  <div v-else class="text-muted fst-italic">
+                    Chưa từng đăng nhập
+                  </div>
+                  <div class="x-small text-muted mt-0.5">
+                    Tạo: {{ dinhDangNgayNgan(tk.createdAt) }}
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                <div class="form-check form-switch d-inline-block">
+                  <input
+                    class="form-check-input switch-status"
+                    type="checkbox"
+                    role="switch"
+                    :checked="tk.dangHoatDong"
+                    :disabled="laAdminGoc(tk) || laChinhMinh(tk) || dangCapNhatId === tk.id"
+                    @change="xacNhanDoiTrangThai(tk)"
+                    :title="laAdminGoc(tk) ? 'Không thể khóa tài khoản root admin' : (laChinhMinh(tk) ? 'Không thể tự khóa chính mình' : (tk.dangHoatDong ? 'Bấm để tạm khóa' : 'Bấm để kích hoạt'))"
+                  />
+                </div>
+                <div class="x-small fw-semibold mt-0.5" :class="tk.dangHoatDong ? 'text-success' : 'text-danger'">
+                  {{ tk.dangHoatDong ? 'Hoạt động' : 'Đã khóa' }}
+                </div>
+              </td>
+              <td class="pe-3 text-end">
+                <div class="dropdown d-inline-block">
+                  <button
+                    class="btn btn-light btn-sm rounded-circle p-1.5 border shadow-2xs"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    <MoreVertical :size="16" />
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1">
+                    <li>
+                      <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalSuaVaiTro(tk)">
+                        <ShieldCheck :size="15" class="text-primary" />
+                        <span>Phân bổ vai trò</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalDatLaiMatKhau(tk)">
+                        <KeyRound :size="15" class="text-warning" />
+                        <span>Đặt lại mật khẩu</span>
+                      </button>
+                    </li>
+                    <li v-if="!laAdminGoc(tk) && !laChinhMinh(tk)">
+                      <hr class="dropdown-divider my-1" />
+                    </li>
+                    <li v-if="!laAdminGoc(tk) && !laChinhMinh(tk)">
+                      <button
+                        class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2"
+                        :class="tk.dangHoatDong ? 'text-danger' : 'text-success'"
+                        @click="xacNhanDoiTrangThai(tk)"
+                      >
+                        <Lock v-if="tk.dangHoatDong" :size="15" />
+                        <Unlock v-else :size="15" />
+                        <span>{{ tk.dangHoatDong ? 'Tạm khóa tài khoản' : 'Mở khóa tài khoản' }}</span>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 6. Modal Thêm Nhân Sự Mới -->
+    <div v-if="hienModalTao" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
+      <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 540px; width: 100%;">
+        <div class="modal-header bg-pine text-white p-3.5 d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <UserPlus :size="20" class="text-accent" />
+            <h5 class="modal-title h6 fw-bold mb-0">Thêm Nhân Sự Mới</h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" @click="hienModalTao = false"></button>
+        </div>
+
+        <form @submit.prevent="xuLyTaoTaiKhoan" class="card-body p-4">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-pine">Tên đăng nhập <span class="text-danger">*</span></label>
+              <input
+                v-model="formTao.tenDangNhap"
+                type="text"
+                class="form-control form-control-sm"
+                placeholder="vd: nv_kho02"
+                required
+              />
+              <div class="form-text x-small">Dùng chữ thường, số, dấu gạch dưới</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-pine">Mật khẩu khởi tạo <span class="text-danger">*</span></label>
+              <div class="input-group input-group-sm">
+                <input
+                  v-model="formTao.matKhau"
+                  :type="hienMatKhau ? 'text' : 'password'"
+                  class="form-control"
+                  placeholder="Tối thiểu 6 ký tự"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  @click="hienMatKhau = !hienMatKhau"
+                >
+                  <Eye v-if="!hienMatKhau" :size="14" />
+                  <EyeOff v-else :size="14" />
+                </button>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-pine">Họ và tên đầy đủ <span class="text-danger">*</span></label>
+              <input
+                v-model="formTao.hoTen"
+                type="text"
+                class="form-control form-control-sm"
+                placeholder="vd: Nguyễn Văn An"
+                required
+              />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-pine">Email nội bộ</label>
+              <input
+                v-model="formTao.email"
+                type="email"
+                class="form-control form-control-sm"
+                placeholder="an.nguyen@nutridalat.vn"
+              />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-pine">Số điện thoại</label>
+              <input
+                v-model="formTao.soDienThoai"
+                type="tel"
+                class="form-control form-control-sm"
+                placeholder="0901234567"
+              />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-pine d-flex align-items-center justify-content-between">
+                <span>Phân bổ vai trò <span class="text-danger">*</span></span>
+                <span class="text-muted x-small">Ít nhất 1 vai trò</span>
+              </label>
+              <div class="border rounded-3 p-2.5 bg-light">
+                <div v-for="vt in danhSachVaiTro" :key="vt.id" class="form-check mb-2">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    :value="vt.id"
+                    v-model="formTao.vaiTroIds"
+                    :id="'vt-tao-' + vt.id"
+                  />
+                  <label class="form-check-label small fw-medium" :for="'vt-tao-' + vt.id">
+                    <span class="text-dark">{{ vt.ten }}</span>
+                    <span class="badge bg-secondary-subtle text-secondary ms-1 x-small font-monospace">{{ vt.ma }}</span>
+                    <span v-if="vt.moTa" class="d-block x-small text-muted">{{ vt.moTa }}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="loiModal" class="alert alert-danger py-2 px-3 small mt-3 mb-0">
+            {{ loiModal }}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3" @click="hienModalTao = false">
+              Hủy bỏ
+            </button>
+            <button type="submit" class="btn btn-nutridalat btn-sm px-4 rounded-3 fw-semibold" :disabled="dangLuu">
+              <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
+              <span>Tạo Tài Khoản</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 7. Modal Đặt Lại Mật Khẩu -->
+    <div v-if="hienModalMatKhau" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
+      <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 440px; width: 100%;">
+        <div class="modal-header bg-warning-subtle text-dark p-3.5 d-flex align-items-center justify-content-between border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <KeyRound :size="20" class="text-warning" />
+            <h5 class="modal-title h6 fw-bold mb-0">Đặt Lại Mật Khẩu</h5>
+          </div>
+          <button type="button" class="btn-close" @click="hienModalMatKhau = false"></button>
+        </div>
+
+        <form @submit.prevent="xuLyDatLaiMatKhau" class="card-body p-4">
+          <p class="small text-muted mb-3">
+            Đặt lại mật khẩu cho tài khoản <strong>@{{ taiKhoanDangChon?.tenDangNhap }}</strong> ({{ taiKhoanDangChon?.hoTen }}).
+            Người dùng sẽ được yêu cầu đổi mật khẩu sau khi đăng nhập.
+          </p>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-pine">Mật khẩu mới <span class="text-danger">*</span></label>
+            <div class="input-group input-group-sm">
+              <input
+                v-model="formMatKhau.matKhauMoi"
+                :type="hienMatKhauMoi ? 'text' : 'password'"
+                class="form-control"
+                placeholder="Tối thiểu 6 ký tự"
+                required
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="hienMatKhauMoi = !hienMatKhauMoi"
+              >
+                <Eye v-if="!hienMatKhauMoi" :size="14" />
+                <EyeOff v-else :size="14" />
+              </button>
+            </div>
+            <div class="mt-2">
+              <button
+                type="button"
+                @click="taoMatKhauNgauNhien"
+                class="btn btn-link btn-sm p-0 x-small text-decoration-none text-accent"
+              >
+                + Tự sinh mật khẩu ngẫu nhiên an toàn
+              </button>
+            </div>
+          </div>
+
+          <div v-if="loiModal" class="alert alert-danger py-2 px-3 small mt-3 mb-0">
+            {{ loiModal }}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3" @click="hienModalMatKhau = false">
+              Hủy
+            </button>
+            <button type="submit" class="btn btn-warning btn-sm px-4 rounded-3 fw-semibold text-dark" :disabled="dangLuu">
+              <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
+              <span>Cập Nhật Mật Khẩu</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 8. Modal Phân Bổ Vai Trò -->
+    <div v-if="hienModalVaiTro" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
+      <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 480px; width: 100%;">
+        <div class="modal-header bg-pine text-white p-3.5 d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <ShieldCheck :size="20" class="text-accent" />
+            <h5 class="modal-title h6 fw-bold mb-0">Phân Bổ Vai Trò</h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" @click="hienModalVaiTro = false"></button>
+        </div>
+
+        <form @submit.prevent="xuLyCapNhatVaiTro" class="card-body p-4">
+          <p class="small text-muted mb-3">
+            Cập nhật các quyền hạn đảm nhiệm cho <strong>{{ taiKhoanDangChon?.hoTen }}</strong> (@{{ taiKhoanDangChon?.tenDangNhap }}).
+          </p>
+
+          <div class="border rounded-3 p-3 bg-light">
+            <div v-for="vt in danhSachVaiTro" :key="vt.id" class="form-check mb-2.5">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                :value="vt.id"
+                v-model="formVaiTro.vaiTroIds"
+                :id="'vt-edit-' + vt.id"
+              />
+              <label class="form-check-label small fw-medium" :for="'vt-edit-' + vt.id">
+                <span class="text-dark">{{ vt.ten }}</span>
+                <span class="badge bg-secondary-subtle text-secondary ms-1 x-small font-monospace">{{ vt.ma }}</span>
+                <span v-if="vt.moTa" class="d-block x-small text-muted">{{ vt.moTa }}</span>
+              </label>
+            </div>
+          </div>
+
+          <div v-if="loiModal" class="alert alert-danger py-2 px-3 small mt-3 mb-0">
+            {{ loiModal }}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3" @click="hienModalVaiTro = false">
+              Hủy
+            </button>
+            <button type="submit" class="btn btn-nutridalat btn-sm px-4 rounded-3 fw-semibold" :disabled="dangLuu">
+              <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
+              <span>Lưu Vai Trò</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted } from 'vue'
+import {
+  Users,
+  UserPlus,
+  UserCheck,
+  UserX,
+  ShieldAlert,
+  ShieldCheck,
+  Search,
+  X,
+  RotateCw,
+  MoreVertical,
+  Mail,
+  Phone,
+  KeyRound,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+} from 'lucide-vue-next'
+import { useXacThucStore } from '@/stores/xacThuc'
+import { goiApi } from '@/services/apiClient'
+
+const xacThucStore = useXacThucStore()
+
+// State dữ liệu
+const danhSachTaiKhoan = ref([])
+const danhSachVaiTro = ref([])
+const dangTai = ref(false)
+const dangLuu = ref(false)
+const dangCapNhatId = ref(null)
+
+// Bộ lọc
+const boLoc = reactive({
+  tuKhoa: '',
+  vaiTro: '',
+  trangThai: 'ALL',
+})
+
+// Thông báo
+const thongBao = reactive({
+  noiDung: '',
+  loai: 'success',
+})
+
+// Modals
+const hienModalTao = ref(false)
+const hienModalMatKhau = ref(false)
+const hienModalVaiTro = ref(false)
+const taiKhoanDangChon = ref(null)
+const loiModal = ref('')
+const hienMatKhau = ref(false)
+const hienMatKhauMoi = ref(false)
+
+const formTao = reactive({
+  tenDangNhap: '',
+  matKhau: '',
+  hoTen: '',
+  email: '',
+  soDienThoai: '',
+  vaiTroIds: [],
+})
+
+const formMatKhau = reactive({
+  matKhauMoi: '',
+})
+
+const formVaiTro = reactive({
+  vaiTroIds: [],
+})
+
+// Metrics
+const soTaiKhoanHoatDong = computed(() => {
+  return danhSachTaiKhoan.value.filter((tk) => tk.dangHoatDong).length
+})
+
+const soTaiKhoanBiKhoa = computed(() => {
+  return danhSachTaiKhoan.value.filter((tk) => !tk.dangHoatDong).length
+})
+
+const soQuanTriVien = computed(() => {
+  return danhSachTaiKhoan.value.filter((tk) =>
+    tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === 'ADMIN')
+  ).length
+})
+
+// Danh sách sau khi lọc
+const danhSachDaLoc = computed(() => {
+  return danhSachTaiKhoan.value.filter((tk) => {
+    // Lọc theo từ khóa
+    if (boLoc.tuKhoa && boLoc.tuKhoa.trim()) {
+      const kw = boLoc.tuKhoa.toLowerCase().trim()
+      const matchUser = tk.tenDangNhap?.toLowerCase().includes(kw)
+      const matchName = tk.hoTen?.toLowerCase().includes(kw)
+      const matchEmail = tk.email?.toLowerCase().includes(kw)
+      const matchPhone = tk.soDienThoai?.includes(kw)
+      if (!matchUser && !matchName && !matchEmail && !matchPhone) return false
+    }
+
+    // Lọc theo vai trò
+    if (boLoc.vaiTro) {
+      const hasRole = tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === boLoc.vaiTro)
+      if (!hasRole) return false
+    }
+
+    // Lọc theo trạng thái
+    if (boLoc.trangThai === 'ACTIVE' && !tk.dangHoatDong) return false
+    if (boLoc.trangThai === 'LOCKED' && tk.dangHoatDong) return false
+
+    return true
+  })
+})
+
+// Helper checks
+function laAdminGoc(tk) {
+  return tk.tenDangNhap?.toLowerCase() === 'admin'
+}
+
+function laChinhMinh(tk) {
+  return xacThucStore.nguoiDung?.id === tk.id
+}
+
+function layChuCaiDau(hoTen) {
+  if (!hoTen) return 'U'
+  const parts = hoTen.trim().split(' ')
+  return parts[parts.length - 1].charAt(0).toUpperCase()
+}
+
+function getAvatarClass(tk) {
+  if (!tk.dangHoatDong) return 'bg-secondary text-white'
+  const hasAdmin = tk.vaiTros?.some((vt) => vt.ma === 'ADMIN')
+  if (hasAdmin) return 'bg-purple-subtle text-purple'
+  const hasKho = tk.vaiTros?.some((vt) => vt.ma.includes('KHO'))
+  if (hasKho) return 'bg-amber-subtle text-amber'
+  return 'bg-pine-subtle text-pine'
+}
+
+function getBadgeRoleClass(ma) {
+  switch (ma) {
+    case 'ADMIN':
+      return 'bg-purple text-white'
+    case 'NHAN_VIEN_BAN_HANG':
+      return 'bg-pine text-white'
+    case 'NHAN_VIEN_KHO':
+      return 'bg-amber text-dark'
+    case 'NHAN_VIEN_GIAO_HANG':
+      return 'bg-info text-white'
+    default:
+      return 'bg-secondary text-white'
+  }
+}
+
+function dinhDangNgay(dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  return d.toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function dinhDangNgayNgan(dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+// API Calls
+async function taiDuLieuTaiKhoan() {
+  dangTai.value = true
+  try {
+    const resUsers = await goiApi('/quan-tri/tai-khoan')
+    if (resUsers.thanhCong && resUsers.duLieu) {
+      danhSachTaiKhoan.value = resUsers.duLieu
+    }
+
+    const resRoles = await goiApi('/quan-tri/vai-tro')
+    if (resRoles.thanhCong && resRoles.duLieu) {
+      danhSachVaiTro.value = resRoles.duLieu
+    }
+  } catch (err) {
+    thongBao.noiDung = 'Không thể tải danh sách tài khoản: ' + (err.message || 'Lỗi kết nối')
+    thongBao.loai = 'danger'
+  } finally {
+    dangTai.value = false
+  }
+}
+
+function moModalTaoTaiKhoan() {
+  formTao.tenDangNhap = ''
+  formTao.matKhau = 'Nutri@123456'
+  formTao.hoTen = ''
+  formTao.email = ''
+  formTao.soDienThoai = ''
+  formTao.vaiTroIds = danhSachVaiTro.value.length > 0 ? [danhSachVaiTro.value[0].id] : []
+  loiModal.value = ''
+  hienModalTao.value = true
+}
+
+async function xuLyTaoTaiKhoan() {
+  if (formTao.vaiTroIds.length === 0) {
+    loiModal.value = 'Vui lòng chọn ít nhất một vai trò'
+    return
+  }
+
+  dangLuu.value = true
+  loiModal.value = ''
+  try {
+    const res = await goiApi('/quan-tri/tai-khoan', {
+      method: 'POST',
+      body: JSON.stringify(formTao),
+    })
+
+    if (res.thanhCong) {
+      hienModalTao.value = false
+      thongBao.noiDung = 'Đã tạo tài khoản ' + formTao.tenDangNhap + ' thành công!'
+      thongBao.loai = 'success'
+      await taiDuLieuTaiKhoan()
+    } else {
+      loiModal.value = res.thongDiep || 'Tạo tài khoản thất bại'
+    }
+  } catch (err) {
+    loiModal.value = err.message || 'Lỗi xử lý hệ thống'
+  } finally {
+    dangLuu.value = false
+  }
+}
+
+async function xacNhanDoiTrangThai(tk) {
+  if (laAdminGoc(tk)) {
+    thongBao.noiDung = 'Không thể khóa tài khoản quản trị viên gốc (admin)'
+    thongBao.loai = 'danger'
+    return
+  }
+  if (laChinhMinh(tk)) {
+    thongBao.noiDung = 'Bạn không thể tự khóa tài khoản của chính mình'
+    thongBao.loai = 'danger'
+    return
+  }
+
+  const hanhDong = tk.dangHoatDong ? 'tạm khóa' : 'mở khóa'
+  dangCapNhatId.value = tk.id
+  try {
+    const res = await goiApi(`/quan-tri/tai-khoan/${tk.id}/trang-thai`, {
+      method: 'PUT',
+      body: JSON.stringify({ dangHoatDong: !tk.dangHoatDong }),
+    })
+
+    if (res.thanhCong) {
+      tk.dangHoatDong = !tk.dangHoatDong
+      thongBao.noiDung = `Đã ${hanhDong} tài khoản @${tk.tenDangNhap} thành công!`
+      thongBao.loai = 'success'
+    } else {
+      thongBao.noiDung = res.thongDiep || 'Cập nhật thất bại'
+      thongBao.loai = 'danger'
+    }
+  } catch (err) {
+    thongBao.noiDung = err.message || 'Lỗi khi cập nhật trạng thái'
+    thongBao.loai = 'danger'
+  } finally {
+    dangCapNhatId.value = null
+  }
+}
+
+function moModalDatLaiMatKhau(tk) {
+  taiKhoanDangChon.value = tk
+  formMatKhau.matKhauMoi = ''
+  loiModal.value = ''
+  hienModalMatKhau.value = true
+}
+
+function taoMatKhauNgauNhien() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*'
+  let pass = ''
+  for (let i = 0; i < 10; i++) {
+    pass += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+  formMatKhau.matKhauMoi = pass
+  hienMatKhauMoi.value = true
+}
+
+async function xuLyDatLaiMatKhau() {
+  if (!formMatKhau.matKhauMoi || formMatKhau.matKhauMoi.length < 6) {
+    loiModal.value = 'Mật khẩu mới tối thiểu 6 ký tự'
+    return
+  }
+
+  dangLuu.value = true
+  loiModal.value = ''
+  try {
+    const res = await goiApi(`/quan-tri/tai-khoan/${taiKhoanDangChon.value.id}/dat-lai-mat-khau`, {
+      method: 'PUT',
+      body: JSON.stringify(formMatKhau),
+    })
+
+    if (res.thanhCong) {
+      hienModalMatKhau.value = false
+      thongBao.noiDung = `Đã đặt lại mật khẩu cho @${taiKhoanDangChon.value.tenDangNhap} thành công!`
+      thongBao.loai = 'success'
+    } else {
+      loiModal.value = res.thongDiep || 'Đặt lại mật khẩu thất bại'
+    }
+  } catch (err) {
+    loiModal.value = err.message || 'Lỗi hệ thống'
+  } finally {
+    dangLuu.value = false
+  }
+}
+
+function moModalSuaVaiTro(tk) {
+  taiKhoanDangChon.value = tk
+  formVaiTro.vaiTroIds = tk.vaiTros ? tk.vaiTros.map((v) => v.id) : []
+  loiModal.value = ''
+  hienModalVaiTro.value = true
+}
+
+async function xuLyCapNhatVaiTro() {
+  if (formVaiTro.vaiTroIds.length === 0) {
+    loiModal.value = 'Tài khoản cần có ít nhất một vai trò'
+    return
+  }
+
+  dangLuu.value = true
+  loiModal.value = ''
+  try {
+    const res = await goiApi(`/quan-tri/tai-khoan/${taiKhoanDangChon.value.id}/vai-tro`, {
+      method: 'PUT',
+      body: JSON.stringify(formVaiTro),
+    })
+
+    if (res.thanhCong) {
+      hienModalVaiTro.value = false
+      thongBao.noiDung = `Đã cập nhật vai trò cho @${taiKhoanDangChon.value.tenDangNhap} thành công!`
+      thongBao.loai = 'success'
+      await taiDuLieuTaiKhoan()
+    } else {
+      loiModal.value = res.thongDiep || 'Cập nhật vai trò thất bại'
+    }
+  } catch (err) {
+    loiModal.value = err.message || 'Lỗi hệ thống'
+  } finally {
+    dangLuu.value = false
+  }
+}
+
+onMounted(() => {
+  taiDuLieuTaiKhoan()
+})
+</script>
+
+<style scoped>
+.quan-ly-tai-khoan {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.text-pine {
+  color: #244F38;
+}
+
+.text-accent {
+  color: #E5A93C;
+}
+
+.bg-pine {
+  background-color: #244F38 !important;
+}
+
+.bg-pine-subtle {
+  background-color: rgba(36, 79, 56, 0.12) !important;
+}
+
+.bg-purple {
+  background-color: #7C3AED !important;
+}
+
+.bg-purple-subtle {
+  background-color: rgba(124, 58, 237, 0.12) !important;
+}
+
+.text-purple {
+  color: #7C3AED !important;
+}
+
+.bg-amber {
+  background-color: #F59E0B !important;
+}
+
+.bg-amber-subtle {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+
+.text-amber {
+  color: #B45309 !important;
+}
+
+.btn-nutridalat {
+  background-color: #244F38;
+  color: #ffffff;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn-nutridalat:hover {
+  background-color: #1b3d2b;
+  color: #ffffff;
+}
+
+.card-kpi {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06) !important;
+}
+
+.avatar-circle {
+  width: 38px;
+  height: 38px;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.spin-anim {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.x-small {
+  font-size: 0.75rem;
+}
+
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1050;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-box {
+  animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.switch-status {
+  cursor: pointer;
+  width: 2.2em;
+  height: 1.15em;
+}
+
+.switch-status:checked {
+  background-color: #10B981;
+  border-color: #10B981;
+}
+
+/* ==========================================================================
+   DARK MODE ADAPTATION (BẢO VỆ TƯƠNG PHẢN & TRẢI NGHIỆM NGƯỜI DÙNG)
+   ========================================================================== */
+:global([data-theme='dark']) .text-pine,
+:global(.che-do-toi) .text-pine {
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .bg-pine-subtle,
+:global(.che-do-toi) .bg-pine-subtle {
+  background-color: rgba(52, 211, 153, 0.15) !important;
+  color: #6ee7b7 !important;
+}
+
+:global([data-theme='dark']) .card,
+:global(.che-do-toi) .card {
+  background-color: #172a1f !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+
+:global([data-theme='dark']) .table,
+:global(.che-do-toi) .table {
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .table thead,
+:global(.che-do-toi) .table thead,
+:global([data-theme='dark']) .table thead th,
+:global(.che-do-toi) .table thead th {
+  background-color: #111d15 !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global([data-theme='dark']) .table tbody td,
+:global(.che-do-toi) .table tbody td {
+  border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .table-hover > tbody > tr:hover,
+:global(.che-do-toi) .table-hover > tbody > tr:hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+:global([data-theme='dark']) .form-control,
+:global([data-theme='dark']) .form-select,
+:global(.che-do-toi) .form-control,
+:global(.che-do-toi) .form-select {
+  background-color: #111d15 !important;
+  border-color: #244f38 !important;
+  color: #f8fafc !important;
+}
+
+:global([data-theme='dark']) .bg-light,
+:global(.che-do-toi) .bg-light {
+  background-color: #111d15 !important;
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .modal-box,
+:global(.che-do-toi) .modal-box {
+  background-color: #172a1f !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+</style>

@@ -601,4 +601,59 @@ onMounted(() => {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* ==========================================================================
+   DARK MODE ADAPTATION (BẢO VỆ TƯƠNG PHẢN & TRẢI NGHIỆM NGƯỜI DÙNG)
+   ========================================================================== */
+:global([data-theme='dark']) .text-pine,
+:global(.che-do-toi) .text-pine {
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .card,
+:global(.che-do-toi) .card {
+  background-color: #172a1f !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+
+:global([data-theme='dark']) .table,
+:global(.che-do-toi) .table {
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .table thead th,
+:global(.che-do-toi) .table thead th {
+  background-color: #111d15 !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global([data-theme='dark']) .table tbody td,
+:global(.che-do-toi) .table tbody td {
+  border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .form-control,
+:global([data-theme='dark']) .form-select,
+:global(.che-do-toi) .form-control,
+:global(.che-do-toi) .form-select {
+  background-color: #111d15 !important;
+  border-color: #244f38 !important;
+  color: #f8fafc !important;
+}
+
+:global([data-theme='dark']) .bg-light,
+:global(.che-do-toi) .bg-light {
+  background-color: #111d15 !important;
+  color: #e2e8f0 !important;
+}
+
+:global([data-theme='dark']) .modal-content,
+:global(.che-do-toi) .modal-content {
+  background-color: #172a1f !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
 </style>
