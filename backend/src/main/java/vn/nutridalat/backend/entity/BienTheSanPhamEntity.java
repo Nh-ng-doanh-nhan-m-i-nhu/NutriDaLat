@@ -42,6 +42,7 @@ public class BienTheSanPhamEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt = OffsetDateTime.now();
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "san_pham_id", insertable = false, updatable = false)
     private SanPhamEntity sanPham;
