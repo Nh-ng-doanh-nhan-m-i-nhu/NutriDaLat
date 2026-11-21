@@ -572,16 +572,16 @@ onMounted(async () => {
       }"
       style="--thu-tu: 0;"
     >
-      <!-- Khối Thương Hiệu & Logo Portal -->
+      <!-- Khối Thương Hiệu & Logo Portal (Logo chính thức NutriDaLat) -->
       <div class="dau-sidebar px-3 d-flex align-items-center justify-content-between">
         <RouterLink to="/" class="d-flex align-items-center gap-2.5 text-decoration-none text-white overflow-hidden">
-          <div class="bieu-tuong-portal d-flex align-items-center justify-content-center text-white flex-shrink-0">
-            <Sparkles :size="18" />
+          <div class="admin-logo-circle flex-shrink-0">
+            <img src="/logo-nutridalat.png" alt="NutriDaLat Logo" class="admin-logo-img" />
           </div>
           <div v-show="!thuGonSidebar" class="khoi-ten-portal">
             <div class="d-flex align-items-center gap-1.5">
               <strong class="text-white fs-6 fw-bold lh-1 font-brand">NutriDaLat</strong>
-              <span class="badge-portal-pro">ADMIN</span>
+              <span class="badge-portal-pro">ADMIN PANEL</span>
             </div>
             <span class="text-emerald-subtle extra-small tracking-wider text-uppercase">Đặc Sản Cao Nguyên</span>
           </div>
@@ -608,7 +608,7 @@ onMounted(async () => {
       <!-- Danh Sách Các Phân Hệ Có Nhóm Menu (Navigation Groups) -->
       <nav class="danh-sach-menu-sidebar flex-grow-1 px-2.5 py-3 overflow-auto">
         <div v-for="(nhom, nIdx) in nhomMenu" :key="nIdx" class="khoi-nhom-menu mb-3">
-          <div v-show="!thuGonSidebar" class="tieu-de-nhom-menu">
+          <div v-show="!thuGonSidebar" class="adm-nav-cap">
             {{ nhom.tieuDe }}
           </div>
           <ul class="nav flex-column gap-1 list-unstyled mb-0">
@@ -741,6 +741,22 @@ onMounted(async () => {
             <span class="dot-indicator bg-primary"></span>
             <span>Đang giao COD: <strong>{{ soDonDangGiao }}</strong></span>
           </button>
+
+          <!-- Date Pill (Chu kỳ vận hành) -->
+          <div class="topbar-date-pill d-none d-xl-flex align-items-center gap-1.5 px-2.5 py-1.5 rounded-pill">
+            <Clock :size="13" style="color: var(--ad-accent);" />
+            <span>Tháng 11/2026</span>
+          </div>
+
+          <!-- Chuông thông báo vận hành -->
+          <div
+            class="topbar-bell-btn"
+            title="Thông báo đơn hàng & vận hành"
+            @click="locTheoTrangThaiNhanh('CHO_XAC_NHAN')"
+          >
+            <Bell :size="16" />
+            <span v-if="soDonChoXacNhan > 0" class="topbar-bell-dot"></span>
+          </div>
 
           <!-- Nút Làm mới -->
           <button
@@ -1373,6 +1389,34 @@ onMounted(async () => {
                 <div class="col-12"><strong>Địa chỉ giao:</strong> {{ donHangChiTiet.diaChiChiTiet }}, {{ donHangChiTiet.tenPhuongXa }}, {{ donHangChiTiet.tenTinhThanh }}</div>
                 <div class="col-12" v-if="donHangChiTiet.ghiChuGiaoHang">
                   <strong>Ghi chú:</strong> <span class="fst-italic text-muted">"{{ donHangChiTiet.ghiChuGiaoHang }}"</span>
+                </div>
+
+                <!-- Bản đồ định vị giao nhận COD (Maps API theo mẫu FitFood) -->
+                <div class="col-12 mt-2">
+                  <div class="d-flex align-items-center justify-content-between mb-1 extra-small text-muted">
+                    <span class="d-flex align-items-center gap-1">
+                      <Truck :size="13" class="text-success" />
+                      <strong>Bản đồ số định vị giao nhận COD:</strong>
+                    </span>
+                    <a
+                      :href="`https://maps.google.com/?q=${encodeURIComponent(donHangChiTiet.diaChiChiTiet + ', ' + (donHangChiTiet.tenPhuongXa || '') + ', ' + (donHangChiTiet.tenTinhThanh || ''))}`"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-success text-decoration-none fw-semibold"
+                    >
+                      Mở Google Maps lớn ↗
+                    </a>
+                  </div>
+                  <div class="rounded-2 overflow-hidden border" style="height: 150px;">
+                    <iframe
+                      :src="`https://www.google.com/maps?q=${encodeURIComponent(donHangChiTiet.diaChiChiTiet + ', ' + (donHangChiTiet.tenPhuongXa || '') + ', ' + (donHangChiTiet.tenTinhThanh || ''))}&hl=vi&z=15&output=embed`"
+                      width="100%"
+                      height="150"
+                      style="border:0; display: block;"
+                      loading="lazy"
+                      referrerpolicy="no-referrer-when-downgrade"
+                    ></iframe>
+                  </div>
                 </div>
               </div>
             </div>

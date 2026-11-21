@@ -360,9 +360,10 @@ onMounted(() => {
           <div class="chi-hien-khi-in mb-4 border-bottom pb-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
+                <img src="/logo-nutridalat.png" alt="NutriDaLat" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
                 <h1 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h1>
                 <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
-                <div class="small text-muted">Hotline: 1900 6868 | Website: nutridalat.vn</div>
+                <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
               </div>
               <div class="text-end">
                 <h2 class="h5 fw-bold mb-0">HÓA ĐƠN BÁN LẺ & PHIẾU ĐÓNG GÓI</h2>

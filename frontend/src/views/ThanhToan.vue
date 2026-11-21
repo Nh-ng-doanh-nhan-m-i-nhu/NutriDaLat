@@ -13,6 +13,7 @@ import {
   User,
   Phone,
   FileText,
+  ExternalLink,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
@@ -50,6 +51,29 @@ const tongCod = computed(() => {
   const giamGia = gioHangStore.tienGiamVoucher
   const phiShip = thongTinBaoGia.value?.phiVanChuyen ? Number(thongTinBaoGia.value.phiVanChuyen) : 0
   return Math.max(0, tienHang - giamGia) + phiShip
+})
+
+// Ghép địa chỉ đầy đủ & Tích hợp Maps API
+const tenTinhThanhChon = computed(() => {
+  const t = danhSachTinhThanh.value.find(item => item.id === Number(tinhThanhId.value))
+  return t ? t.ten : ''
+})
+
+const tenPhuongXaChon = computed(() => {
+  const p = danhSachPhuongXa.value.find(item => item.id === Number(phuongXaId.value))
+  return p ? p.ten : ''
+})
+
+const diaChiDayDu = computed(() => {
+  const parts = []
+  if (diaChiChiTiet.value?.trim()) parts.push(diaChiChiTiet.value.trim())
+  if (tenPhuongXaChon.value) parts.push(tenPhuongXaChon.value)
+  if (tenTinhThanhChon.value) parts.push(tenTinhThanhChon.value)
+  return parts.join(', ')
+})
+
+const diaChiDayDuHopLe = computed(() => {
+  return Boolean(tinhThanhId.value && phuongXaId.value && diaChiChiTiet.value?.trim().length >= 3)
 })
 
 async function taiDanhSachTinhThanh() {
@@ -369,6 +393,47 @@ onMounted(() => {
                     rows="2"
                     placeholder="VD: Giao giờ hành chính, gọi trước 15 phút..."
                   ></textarea>
+                </div>
+
+                <!-- Bản đồ định vị giao hàng trực quan (Tích hợp Maps API theo chuẩn FitFood) -->
+                <div v-if="diaChiDayDuHopLe" class="col-12">
+                  <div class="p-3 rounded-3 border bg-light shadow-2xs mt-2">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                      <div class="d-flex align-items-center gap-2 small fw-bold text-success">
+                        <MapPin :size="16" />
+                        <span>Bản đồ định vị giao nhận COD</span>
+                      </div>
+                      <a
+                        :href="`https://maps.google.com/?q=${encodeURIComponent(diaChiDayDu)}`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="extra-small text-success text-decoration-none d-inline-flex align-items-center gap-1"
+                      >
+                        <span>Mở bản đồ lớn</span>
+                        <ExternalLink :size="12" />
+                      </a>
+                    </div>
+
+                    <div class="small text-muted mb-2">
+                      <strong>Giao đến:</strong> <span class="text-dark fw-medium">{{ diaChiDayDu }}</span>
+                    </div>
+
+                    <div class="rounded-2 overflow-hidden border shadow-2xs" style="height: 180px;">
+                      <iframe
+                        :src="`https://www.google.com/maps?q=${encodeURIComponent(diaChiDayDu)}&hl=vi&z=15&output=embed`"
+                        width="100%"
+                        height="180"
+                        style="border:0; display: block;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                      ></iframe>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 extra-small text-muted">
+                      <span>✓ Đóng gói tại Xưởng Đà Lạt / Showroom Hải Phòng</span>
+                      <span class="text-success fw-semibold">Được đồng kiểm hàng trước khi thanh toán COD</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </form>
