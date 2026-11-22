@@ -97,7 +97,7 @@ async function taiDanhSachPhuongXa(tinhId) {
   dangTaiDiaChi.value = true
   try {
     const res = await goiApi(`/cong-khai/van-chuyen/phuong-xa?tinhThanhId=${tinhId}`)
-    danhSachPhuongXa.value = res?.duLieu || []
+    if (tinhId === tinhThanhId.value) danhSachPhuongXa.value = res?.duLieu || []
   } catch (err) {
     console.error('Lỗi tải danh mục phường/xã:', err)
   } finally {
@@ -106,12 +106,18 @@ async function taiDanhSachPhuongXa(tinhId) {
 }
 
 watch(tinhThanhId, (moi) => {
+  cacLanBaoGia++
+  danhSachPhuongXa.value = []
   phuongXaId.value = ''
+  dangTinhCuoc.value = false
   thongTinBaoGia.value = null
   taiDanhSachPhuongXa(moi)
 })
 
+let cacLanBaoGia = 0
 watch([phuongXaId, diaChiChiTiet], () => {
+  cacLanBaoGia++
+  thongTinBaoGia.value = null
   if (tinhThanhId.value && phuongXaId.value) {
     tinhPhiVanChuyen()
   }
@@ -119,6 +125,7 @@ watch([phuongXaId, diaChiChiTiet], () => {
 
 async function tinhPhiVanChuyen() {
   if (!tinhThanhId.value || !phuongXaId.value) return
+  const lanNay = ++cacLanBaoGia
   dangTinhCuoc.value = true
   loiBaoGia.value = ''
   xungDotGiaCuoc.value = false
@@ -131,11 +138,11 @@ async function tinhPhiVanChuyen() {
         diaChiChiTiet: diaChiChiTiet.value?.trim() || 'Nội thành',
       }),
     })
-    thongTinBaoGia.value = res?.duLieu || null
+    if (lanNay === cacLanBaoGia) thongTinBaoGia.value = res?.duLieu || null
   } catch (err) {
-    loiBaoGia.value = err.message || 'Không thể tính cước vận chuyển cho địa chỉ này.'
+    if (lanNay === cacLanBaoGia) loiBaoGia.value = err.message || 'Không thể tính cước vận chuyển cho địa chỉ này.'
   } finally {
-    dangTinhCuoc.value = false
+    if (lanNay === cacLanBaoGia) dangTinhCuoc.value = false
   }
 }
 
@@ -395,38 +402,27 @@ onMounted(() => {
                   ></textarea>
                 </div>
 
-                <!-- Bản đồ định vị giao hàng trực quan (Tích hợp Maps API theo chuẩn FitFood) -->
+                <!-- Địa chỉ được kiểm tra trước khi gửi đơn -->
                 <div v-if="diaChiDayDuHopLe" class="col-12">
                   <div class="p-3 rounded-3 border bg-light shadow-2xs mt-2">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                       <div class="d-flex align-items-center gap-2 small fw-bold text-success">
                         <MapPin :size="16" />
-                        <span>Bản đồ định vị giao nhận COD</span>
+                        <span>Kiểm tra địa chỉ giao hàng</span>
                       </div>
                       <a
-                        :href="`https://maps.google.com/?q=${encodeURIComponent(diaChiDayDu)}`"
+                        :href="`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(diaChiDayDu)}`"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="extra-small text-success text-decoration-none d-inline-flex align-items-center gap-1"
                       >
-                        <span>Mở bản đồ lớn</span>
+                        <span>Xem trên Google Maps</span>
                         <ExternalLink :size="12" />
                       </a>
                     </div>
 
-                    <div class="small text-muted mb-2">
+                    <div class="small text-muted">
                       <strong>Giao đến:</strong> <span class="text-dark fw-medium">{{ diaChiDayDu }}</span>
-                    </div>
-
-                    <div class="rounded-2 overflow-hidden border shadow-2xs" style="height: 180px;">
-                      <iframe
-                        :src="`https://www.google.com/maps?q=${encodeURIComponent(diaChiDayDu)}&hl=vi&z=15&output=embed`"
-                        width="100%"
-                        height="180"
-                        style="border:0; display: block;"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                      ></iframe>
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 extra-small text-muted">
@@ -613,4 +609,13 @@ onMounted(() => {
 .max-h-240 {
   max-height: 240px;
 }
+
+.thanh-toan { background: #fcfaf4; }
+.thanh-toan h1, .thanh-toan h2 { font-family: Georgia, serif; color:#193b29; }
+.thanh-toan h1 { font-size:clamp(2rem, 4vw, 3rem); }
+.thanh-toan .card { border:1px solid #ddd9cb !important; box-shadow:none !important; border-radius:8px; }
+.thanh-toan .position-sticky { background:#f4efe3 !important; }
+.thanh-toan .form-control, .thanh-toan .form-select { border-color:#bfc9be; }
+.thanh-toan .form-control:focus, .thanh-toan .form-select:focus { border-color:#4a7655; box-shadow:0 0 0 3px #244f381a; }
+.thanh-toan .position-sticky img { width:62px !important; height:62px !important; }
 </style>

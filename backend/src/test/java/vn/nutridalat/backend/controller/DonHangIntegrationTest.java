@@ -18,6 +18,11 @@ import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
+import vn.nutridalat.backend.security.TaiKhoanPrincipal;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -307,5 +312,24 @@ class DonHangIntegrationTest {
         // 6. Kiểm tra trạng thái đơn là DA_HUY
         DonHangEntity donHangSauHuy = donHangRepository.findById(donHang.getId()).orElseThrow();
         assertEquals("DA_HUY", donHangSauHuy.getTrangThai());
+    }
+    @Test
+    void bieuPhiPhuongXaMoiDungChoBaoGiaVaGiuLichSu() throws Exception {
+        var truoc = bangPhiRepository.timFallbackPhuongXa(testPhuongXa.getId()).orElseThrow();
+        var taiKhoan = taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang").orElseThrow();
+        var principal = new TaiKhoanPrincipal(taiKhoan);
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("PHI_VAN_CHUYEN_CAU_HINH")));
+        var yeuCau = new QuanTriPhiVanChuyenController.LuuPhi(testTinh.getId(), testPhuongXa.getId(),
+                BigDecimal.valueOf(23500), (short) 1, (short) 3);
+        mockMvc.perform(put("/api/v1/quan-tri/phi-van-chuyen").with(authentication(auth))
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(yeuCau)))
+                .andExpect(status().isOk());
+        assertFalse(truoc.getDangApDung());
+        assertNotEquals(truoc.getId(), bangPhiRepository.timFallbackPhuongXa(testPhuongXa.getId()).orElseThrow().getId());
+        var diaChi = new BaoGiaVanChuyenRequest(testTinh.getId(), testPhuongXa.getId(), "12 Trần Hưng Đạo");
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(diaChi)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.duLieu.phiVanChuyen").value(23500));
     }
 }

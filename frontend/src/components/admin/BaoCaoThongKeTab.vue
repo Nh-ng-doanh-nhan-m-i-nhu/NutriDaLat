@@ -590,4 +590,14 @@ onMounted(() => {
     transform: rotate(360deg);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thanh-cot { transform-origin: center bottom; animation: hien-cot .45s cubic-bezier(.2,.7,.3,1) both; }
+  .progress-bar { transform-origin: left; animation: hien-ty-le .45s ease-out both; }
+}
+@keyframes hien-cot { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes hien-ty-le { from { scale: 0 1; } to { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .thanh-cot, .progress-bar { transition: none; }
+}
 </style>

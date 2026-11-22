@@ -54,7 +54,7 @@ export const useXacThucStore = defineStore('xacThuc', () => {
   async function layThongTinHienTai() {
     if (!token.value) return null
     try {
-      const res = await goiApi('/xac-thuc/toi')
+      const res = await goiApi('/xac-thuc/thong-tin-ca-nhan')
       if (res?.duLieu) {
         nguoiDung.value = res.duLieu
         return res.duLieu

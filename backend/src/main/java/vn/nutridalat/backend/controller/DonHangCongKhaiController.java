@@ -43,7 +43,8 @@ public class DonHangCongKhaiController {
         List<TinhThanhDto> dtos = tinhThanhRepository.findByDangHieuLucTrueOrderByTenAsc().stream()
                 .map(t -> new TinhThanhDto(t.getId(), t.getMa(), t.getTen()))
                 .toList();
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(dtos));
+        var chinhThuc = dtos.stream().filter(t -> t.ma().startsWith("VN2-")).toList();
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(chinhThuc.isEmpty() ? dtos : chinhThuc));
     }
 
     /**

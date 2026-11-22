@@ -217,6 +217,29 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         bpNoiThanh.setDangApDung(true);
         bangPhiRepository.save(bpNoiThanh);
 
+        // Cùng biểu phí vùng với migration V2 của PostgreSQL.
+        record VungMau(String ma, String ten, int phi, short min, short max) {}
+        for (var v : java.util.List.of(
+                new VungMau("NOI_THANH_DALAT", "Nội thành Đà Lạt", 15000, (short)1, (short)2),
+                new VungMau("LAM_DONG_NGOAI_THANH", "Lâm Đồng ngoài nội thành", 25000, (short)2, (short)3),
+                new VungMau("MIEN_NAM", "Miền Nam", 30000, (short)2, (short)4),
+                new VungMau("MIEN_TRUNG_TAY_NGUYEN", "Miền Trung và Tây Nguyên", 35000, (short)3, (short)5),
+                new VungMau("MIEN_BAC", "Miền Bắc", 40000, (short)4, (short)6))) {
+            var vung = new KhuVucVanChuyenEntity();
+            vung.setMaVung(v.ma());
+            vung.setTenVung(v.ten());
+            khuVucRepository.save(vung);
+            var b = new BangPhiVanChuyenEntity();
+            b.setLoaiQuyTac("FALLBACK_ZONE");
+            b.setPhamVi("VUNG");
+            b.setKhuVucVanChuyenId(vung.getId());
+            b.setPhi(BigDecimal.valueOf(v.phi()));
+            b.setSoNgayMin(v.min());
+            b.setSoNgayMax(v.max());
+            b.setHieuLucTu(OffsetDateTime.now().minusDays(30));
+            bangPhiRepository.save(b);
+        }
+
         // 4. 5 Danh mục sản phẩm cốt lõi
         DanhMucEntity dmTra = taoDanhMuc("Trà Đà Lạt", "tra-da-lat", "Trà Atiso thanh nhiệt, trà ô long Cầu Đất thơm nồng thượng hạng.", 1);
         DanhMucEntity dmCaPhe = taoDanhMuc("Cà phê Cầu Đất", "ca-phe-cau-dat", "Arabica Cầu Đất và Robusta rang mộc trên độ cao 1.500m.", 2);

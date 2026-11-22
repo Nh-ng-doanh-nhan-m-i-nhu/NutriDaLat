@@ -129,13 +129,12 @@ function dangXuat() {
 
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt không nền) -->
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <img
-            src="/logo-nutridalat.png"
-            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
-            class="logo-thuong-hieu-anh"
-          />
+          <span class="dau-hieu-nutri" aria-hidden="true"></span>
+          <span class="thuong-hieu-ten">
+            <strong>NutriDaLat</strong>
+            <small>Quà tặng &amp; Đặc sản Đà Lạt</small>
+          </span>
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -323,17 +322,9 @@ function dangXuat() {
   color: var(--mau-vang-da-quy);
 }
 
-/* Logo thương hiệu từ bản demo (file PNG trong suốt) */
-.logo-thuong-hieu-anh {
-  height: 48px;
-  max-width: 170px;
-  object-fit: contain;
-  transition: transform 0.25s ease;
-}
-
-.logo-thuong-hieu-anh:hover {
-  transform: scale(1.03);
-}
+.thuong-hieu-ten { display: grid; color: var(--mau-chu-chinh); line-height: 1.15; }
+.thuong-hieu-ten strong { font-family: Georgia, serif; font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
+.thuong-hieu-ten small { font-size: clamp(0.58rem, 1.4vw, 0.72rem); }
 
 /* Header */
 .dau-trang {
@@ -506,4 +497,10 @@ function dangXuat() {
   color: #f8f5ec !important;
   border-color: #384b3e !important;
 }
+
+.dau-hieu-nutri { width: 52px; height: 31px; background:#fbf8ed url('/images/nutridalat-thuong-hieu.png') 50% 30% / 200% auto no-repeat; border-radius: 4px; }
+.dau-trang { background:#fbf8ef; }
+.thuong-hieu-ten strong { color:#173c2a; }
+@media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
+@media (max-width: 420px) { .dau-hieu-nutri { width:38px; height:23px; } }
 </style>

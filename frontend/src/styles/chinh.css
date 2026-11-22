@@ -463,3 +463,11 @@ a:hover {
   }
 }
 
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-left, .reveal-right, .reveal-zoom {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
