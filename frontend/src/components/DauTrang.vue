@@ -104,7 +104,7 @@ function dangXuat() {
 <template>
   <header class="dau-trang border-bottom sticky-top">
     <!-- Dải Ticker Header chạy theo cuộn trang (Độc lập tại đầu trang, không phủ tràn màn hình) -->
-    <div class="dai-ticker-header position-relative overflow-hidden border-bottom">
+    <div v-if="$route.path !== '/'" class="dai-ticker-header position-relative overflow-hidden border-bottom">
       <div class="container position-relative py-1" style="height: 28px;">
         <!-- Vết đường di chuyển & Con chạy Shipper theo % cuộn trang -->
         <div class="duong-chay-header position-absolute w-100 start-0 top-50 translate-middle-y">
@@ -130,7 +130,7 @@ function dangXuat() {
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <span class="dau-hieu-nutri" aria-hidden="true"></span>
+          <span class="dau-hieu-nutri" aria-hidden="true"><img src="/images/logo-nutridalat-goc.jpg" alt="" /></span>
           <span class="thuong-hieu-ten">
             <strong>NutriDaLat</strong>
             <small>Quà tặng &amp; Đặc sản Đà Lạt</small>
@@ -498,9 +498,12 @@ function dangXuat() {
   border-color: #384b3e !important;
 }
 
-.dau-hieu-nutri { width: 52px; height: 31px; background:#fbf8ed url('/images/nutridalat-thuong-hieu.png') 50% 30% / 200% auto no-repeat; border-radius: 4px; }
-.dau-trang { background:#fbf8ef; }
+.dau-hieu-nutri { display:block; position:relative; width:50px; aspect-ratio: 1.78; overflow:hidden; border-radius:4px; }
+.dau-hieu-nutri img { position:absolute; top:-46%; left:-54%; width:200%; max-width:none; mix-blend-mode:multiply; }
+.dau-trang { background:rgb(253 251 245 / .96); }
 .thuong-hieu-ten strong { color:#173c2a; }
+:global([data-theme="dark"]) .thuong-hieu-ten strong { color:var(--mau-chu-chinh); }
+:global([data-theme="dark"]) .dau-hieu-nutri { background:#f8f5ec; }
 @media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
-@media (max-width: 420px) { .dau-hieu-nutri { width:38px; height:23px; } }
+@media (max-width: 420px) { .dau-hieu-nutri { width:38px; } }
 </style>

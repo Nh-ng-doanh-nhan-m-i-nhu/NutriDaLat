@@ -14,13 +14,13 @@ const danhSachSanPham = ref([])
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
 
-const tuKhoa = ref(route.query.timKiem || '')
+const tuKhoa = ref(route.query.timKiem || route.query.tuKhoa || '')
 const danhMucDuocChon = ref(route.query.danhMuc || '')
 const sapXep = ref(route.query.sapXep || 'mac-dinh')
 
 async function taiDanhMuc() {
   try {
-    const res = await goiApi('/cong-khai/san-pham/danh-muc')
+    const res = await goiApi('/cong-khai/danh-muc')
     danhSachDanhMuc.value = res?.duLieu || []
   } catch (err) {
     console.error('Lỗi tải danh mục:', err)
@@ -32,7 +32,8 @@ async function taiDanhSachSanPham() {
   thongBaoLoi.value = ''
   try {
     const params = new URLSearchParams()
-    if (danhMucDuocChon.value) params.append('danhMucSlug', danhMucDuocChon.value)
+    const danhMuc = danhSachDanhMuc.value.find(dm => dm.slug === danhMucDuocChon.value)
+    if (danhMuc) params.set('danhMucId', danhMuc.id)
     if (tuKhoa.value) params.append('tuKhoa', tuKhoa.value)
 
     const queryStr = params.toString() ? `?${params.toString()}` : ''
