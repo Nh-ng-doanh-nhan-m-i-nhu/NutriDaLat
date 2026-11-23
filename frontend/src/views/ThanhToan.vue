@@ -263,13 +263,16 @@ onMounted(() => {
         </ol>
       </nav>
 
-      <h1 class="h3 fw-bold mb-4 tieu-de-trang">Thông tin giao nhận & Đặt hàng COD</h1>
+      <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1 tieu-de-serif tieu-de-trang">Thông tin giao nhận & Đặt hàng COD</h1>
+        <p class="text-muted small mb-0">Đặt mua đặc sản Đà Lạt nhanh chóng — Giao hàng toàn quốc, đồng kiểm 100% trước khi thanh toán</p>
+      </div>
 
       <div class="row g-4">
         <!-- Cột Form nhập địa chỉ giao hàng -->
         <div class="col-12 col-lg-7">
-          <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
-            <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
+          <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4 bg-white">
+            <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2 text-dark tieu-de-serif">
               <MapPin :size="20" class="text-success" />
               <span>Địa chỉ nhận hàng (Không cần đăng nhập)</span>
             </h2>
@@ -564,7 +567,7 @@ onMounted(() => {
             <!-- Nút bấm chốt đơn -->
             <button
               type="button"
-              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow btn-shine"
+              class="btn nut-vang-nang-shine w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow btn-shine"
               :disabled="dangGuiDon || dangTinhCuoc || !thongTinBaoGia"
               @click="xacNhanDatHang"
             >

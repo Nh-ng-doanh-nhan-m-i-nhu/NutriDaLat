@@ -186,13 +186,15 @@ Logo, favicon và quy tắc hiển thị nằm trong [quy chuẩn logo website](
 
 ### Màu giao diện
 
-- Xanh thông: #244F38
-- Xanh đậm: #193B29
-- Kem sáng: #F8F5EC
-- Nâu trà: #A97A48
-- Chữ chính: #252A27
-- Chữ phụ: #66736B
-- Viền: #E5E8DF
+- Xanh thông: #203F32
+- Xanh đồi: #55715C
+- Nâu đất: #92502E
+- Vàng nắng: #BA7A48
+- Kem: #FAF5EA
+- Xanh đồi sáng: #A9BC9F
+- Vàng sáng: #EDB781
+- Chữ chính: #1A3429
+- Viền: #DFE5DC
 - Trắng: #FFFFFF
 
 Font chữ chính: Be Vietnam Pro.

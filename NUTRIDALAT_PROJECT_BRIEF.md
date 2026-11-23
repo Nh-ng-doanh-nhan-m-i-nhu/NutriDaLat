@@ -10,7 +10,7 @@
 
 **Năm nhóm sản phẩm chính thức:** (1) Trà Đà Lạt; (2) Cà phê Cầu Đất và các dòng cà phê; (3) Matcha và sản phẩm liên quan; (4) Trái cây sấy, hồng treo gió và mứt; (5) Hạt dinh dưỡng như mắc ca và hạt điều.
 
-Màu giao diện: xanh thông `#244F38`, xanh đậm `#193B29`, kem `#F8F5EC`, nâu trà `#A97A48`, chữ `#252A27`, chữ phụ `#66736B`, viền `#E5E8DF`, trắng `#FFFFFF`. Font: **Be Vietnam Pro**. Phong cách tự nhiên, tinh tế, hiện đại, đậm bản sắc Đà Lạt. Thiết kế responsive thực sự cho mobile/tablet/desktop. Logo/ảnh sản phẩm phải có bản quyền hoặc được chủ dự án cung cấp; không mặc nhiên tái sử dụng các file prototype cũ.
+Màu giao diện theo [quy chuẩn logo website](docs/06-giao-dien/logo-website.md). Font: **Be Vietnam Pro**. Phong cách tự nhiên, tinh tế, hiện đại, đậm bản sắc Đà Lạt. Thiết kế responsive thực sự cho mobile/tablet/desktop. Logo/ảnh sản phẩm phải có bản quyền hoặc được chủ dự án cung cấp; không mặc nhiên tái sử dụng các file prototype cũ.
 
 ## 2. Người dùng và nghiệp vụ
 

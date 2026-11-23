@@ -339,8 +339,10 @@ function dangXuat() {
 
 /* Header */
 .dau-trang {
-  background-color: var(--mau-kem-sang);
-  backdrop-filter: blur(8px);
+  background-color: var(--mau-kem);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mau-vien) !important;
   z-index: 1020;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
