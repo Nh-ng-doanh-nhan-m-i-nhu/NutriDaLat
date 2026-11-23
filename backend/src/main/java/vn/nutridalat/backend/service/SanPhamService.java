@@ -12,6 +12,7 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,8 @@ public class SanPhamService {
 
     public SanPhamChiTietResponse layChiTietSanPhamCongKhai(String slug) {
         SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slug, "CONG_KHAI")
+                .filter(sanPham -> danhMucRepository.findById(sanPham.getDanhMucId())
+                        .filter(muc -> Boolean.TRUE.equals(muc.getDangHoatDong()) && muc.getDeletedAt() == null).isPresent())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh"));
 
         List<BienTheSanPhamEntity> bienThes = bienTheRepository.findBySanPhamIdAndDeletedAtIsNullOrderByGiaBanAsc(sp.getId());
@@ -122,7 +125,10 @@ public class SanPhamService {
     }
 
     public TrangChuResponse layDuLieuTrangChu() {
+        OffsetDateTime hienTai = OffsetDateTime.now();
         List<TrangChuResponse.BannerDto> banners = bannerRepository.findByDangHoatDongTrueOrderByThuTuAsc().stream()
+                .filter(b -> (b.getHienTu() == null || !b.getHienTu().isAfter(hienTai))
+                        && (b.getHienDen() == null || b.getHienDen().isAfter(hienTai)))
                 .map(b -> new TrangChuResponse.BannerDto(b.getId(), b.getTen(), b.getImageKey(), b.getAltText(), b.getLinkUrl(), b.getThuTu()))
                 .toList();
 

@@ -23,7 +23,7 @@
         <div class="d-flex align-items-center gap-2">
           <button
             @click="taiDuLieuTaiKhoan"
-            class="admin-btn-ghost"
+            class="admin-btn admin-btn-secondary"
             :disabled="dangTai"
             title="Tải lại dữ liệu"
           >
@@ -32,7 +32,7 @@
           </button>
           <button
             @click="moModalTaoTaiKhoan"
-            class="admin-btn-primary"
+            class="admin-btn admin-btn-primary"
           >
             <UserPlus :size="16" />
             <span>Thêm Nhân Sự Mới</span>
@@ -199,7 +199,7 @@
                       {{ tk.hoTen }}
                     </div>
                     <div class="d-flex align-items-center gap-1.5 mt-0.5">
-                      <span class="badge bg-light text-secondary border px-1.5 py-0.5 x-small font-monospace">
+                      <span class="badge bg-light text-secondary border px-1.5 py-0.5 x-small">
                         @{{ tk.tenDangNhap }}
                       </span>
                       <span v-if="tk.doiMatKhauLanDau" class="badge bg-warning-subtle text-warning x-small" title="Cần đổi mật khẩu khi đăng nhập lần đầu">
@@ -403,7 +403,7 @@
                   />
                   <label class="form-check-label small fw-medium" :for="'vt-tao-' + vt.id">
                     <span class="text-dark">{{ vt.ten }}</span>
-                    <span class="badge bg-secondary-subtle text-secondary ms-1 x-small font-monospace">{{ vt.ma }}</span>
+                    <span class="badge bg-secondary-subtle text-secondary ms-1 x-small">{{ vt.ma }}</span>
                     <span v-if="vt.moTa" class="d-block x-small text-muted">{{ vt.moTa }}</span>
                   </label>
                 </div>
@@ -519,7 +519,7 @@
               />
               <label class="form-check-label small fw-medium" :for="'vt-edit-' + vt.id">
                 <span class="text-dark">{{ vt.ten }}</span>
-                <span class="badge bg-secondary-subtle text-secondary ms-1 x-small font-monospace">{{ vt.ma }}</span>
+                <span class="badge bg-secondary-subtle text-secondary ms-1 x-small">{{ vt.ma }}</span>
                 <span v-if="vt.moTa" class="d-block x-small text-muted">{{ vt.moTa }}</span>
               </label>
             </div>
@@ -964,7 +964,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;

@@ -54,7 +54,7 @@ function guiLienHe() {
               <div class="dia-diem-card p-3 rounded-3 mb-3 border border-success-subtle bg-success-subtle bg-opacity-25">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                   <span class="badge bg-success text-white">SHOWROOM TRƯNG BÀY MIỀN BẮC</span>
-                  <span class="extra-small text-muted font-monospace">Hải Phòng</span>
+                  <span class="extra-small text-muted">Hải Phòng</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Địa chỉ Hải Phòng</strong>
                 <p class="mb-2 text-dark small">
@@ -76,7 +76,7 @@ function guiLienHe() {
               <div class="dia-diem-card p-3 rounded-3 mb-4 bg-light border">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                   <span class="badge bg-secondary text-white">XƯỞNG ĐÓNG GÓI & KHO TRUNG TÂM</span>
-                  <span class="extra-small text-muted font-monospace">Đà Lạt</span>
+                  <span class="extra-small text-muted">Đà Lạt</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Xưởng Cao Nguyên</strong>
                 <p class="mb-0 text-muted small">

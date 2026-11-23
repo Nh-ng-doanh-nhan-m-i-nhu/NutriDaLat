@@ -1,6 +1,5 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   MapPin,
@@ -14,44 +13,10 @@ import {
   HeartHandshake,
 } from 'lucide-vue-next'
 
-const phanTramCuon = ref(0)
-
-function capNhatCuon() {
-  if (typeof window === 'undefined') return
-  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0
-  const docHeight = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight
-  phanTramCuon.value = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0
-}
-
-onMounted(() => {
-  capNhatCuon()
-  window.addEventListener('scroll', capNhatCuon, { passive: true })
-})
-
-onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('scroll', capNhatCuon)
-  }
-})
 </script>
 
 <template>
   <footer class="chan-trang mt-auto position-relative overflow-hidden">
-    <!-- Dải Ticker Footer chạy theo cuộn trang (Độc lập tại cuối trang, không phủ tràn màn hình) -->
-    <div class="dai-ticker-footer position-relative overflow-hidden py-1 border-bottom border-light border-opacity-10">
-      <div class="container position-relative" style="height: 28px;">
-        <div class="duong-chay-footer position-absolute w-100 start-0 top-50 translate-middle-y">
-          <div
-            class="con-chay-shipper position-absolute"
-            :style="{ left: `calc(${phanTramCuon}% * 0.90)` }"
-          >
-            <span class="emoji-shipper-chay" title="NutriDaLat Giao Hàng Siêu Tốc COD">🏃‍♂️📦</span>
-            <span class="chu-chay-footer d-none d-sm-inline-block ms-1">NutriDaLat giao nhanh COD • Đồng kiểm trước thanh toán</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div class="container py-5">
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
@@ -76,7 +41,7 @@ onUnmounted(() => {
                   href="https://maps.google.com/?q=118+C%C3%A1t+Bi,+H%E1%BA%A3i+An,+H%E1%BA%A3i+Ph%C3%B2ng"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="d-inline-flex align-items-center gap-1 text-warning text-decoration-none ms-1 font-monospace"
+                  class="d-inline-flex align-items-center gap-1 text-warning text-decoration-none ms-1"
                   style="font-size: 0.75rem;"
                 >
                   [Chỉ đường <ExternalLink :size="10" />]
@@ -220,49 +185,6 @@ onUnmounted(() => {
   background-color: var(--mau-xanh-dam);
   color: var(--mau-kem-sang);
 }
-
-/* Dải Ticker Footer chạy theo cuộn trang */
-.dai-ticker-footer {
-  background: rgba(0, 0, 0, 0.2);
-  border-bottom: 1px dashed rgba(229, 169, 60, 0.25);
-  font-size: 0.78rem;
-}
-
-.duong-chay-footer {
-  height: 100%;
-}
-
-.con-chay-shipper {
-  top: 50%;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  z-index: 2;
-  transition: left 0.1s linear;
-}
-
-.emoji-shipper-chay {
-  font-size: 1.25rem;
-  display: inline-block;
-  animation: chayNhayFooter 0.5s infinite alternate ease-in-out;
-}
-
-@keyframes chayNhayFooter {
-  0% { transform: translateY(0) scale(1); }
-  100% { transform: translateY(-3px) scale(1.05); }
-}
-
-.chu-chay-footer {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--mau-vang-da-quy);
-  background: rgba(0, 0, 0, 0.4);
-  padding: 2px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(229, 169, 60, 0.3);
-}
-
 
 /* Kích thước và kiểu chữ đồng nhất cho toàn bộ tiêu đề cột chân trang */
 .tieu-de-cot-chan {

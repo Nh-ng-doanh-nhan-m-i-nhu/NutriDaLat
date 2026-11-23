@@ -23,6 +23,7 @@ public interface SanPhamRepository extends JpaRepository<SanPhamEntity, Long> {
         SELECT sp FROM SanPhamEntity sp
         WHERE sp.trangThai = 'CONG_KHAI'
           AND sp.deletedAt IS NULL
+          AND sp.danhMuc.dangHoatDong = true AND sp.danhMuc.deletedAt IS NULL
           AND (:danhMucId IS NULL OR sp.danhMucId = :danhMucId)
           AND (:tuKhoa IS NULL OR LOWER(sp.ten) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
                              OR LOWER(sp.moTaNgan) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))

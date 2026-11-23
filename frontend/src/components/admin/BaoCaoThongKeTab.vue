@@ -121,13 +121,13 @@ onMounted(() => {
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <!-- Bộ nút chọn chu kỳ báo cáo -->
-          <div class="d-flex align-items-center gap-1.5 p-1 bg-light rounded-3 border">
+          <div class="admin-button-group" role="group" aria-label="Kỳ thống kê">
             <button
               v-for="k in cacKy"
               :key="k.ma"
               type="button"
               class="admin-btn-pill"
-              :class="{ active: kyDuocChon === k.ma }"
+              :aria-pressed="kyDuocChon === k.ma"
               :disabled="dangTai"
               @click="taiBaoCao(k.ma)"
             >
@@ -137,7 +137,7 @@ onMounted(() => {
 
           <button
             type="button"
-            class="admin-btn-ghost"
+            class="admin-btn admin-btn-secondary"
             :disabled="dangTai"
             @click="taiBaoCao(kyDuocChon)"
             title="Tải lại số liệu"
@@ -246,7 +246,7 @@ onMounted(() => {
           <div class="admin-card p-3 p-md-4 h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
               <div>
-                <h6 class="fw-bold mb-1" style="color: var(--ad-text-primary);">Biểu Đồ Doanh Thu Theo Ngày</h6>
+                <h6 class="fw-bold mb-1" style="color: var(--ad-text-heading);">Biểu Đồ Doanh Thu Theo Ngày</h6>
                 <div class="text-muted small">Doanh thu ghi nhận từ đơn hàng hoàn tất thực tế</div>
               </div>
               <span class="admin-badge admin-badge-success">
@@ -289,7 +289,7 @@ onMounted(() => {
         <div class="col-12 col-lg-4">
           <div class="admin-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
-              <h6 class="fw-bold mb-1" style="color: var(--ad-text-primary);">Tỷ Lệ Xử Lý Đơn Hàng</h6>
+              <h6 class="fw-bold mb-1" style="color: var(--ad-text-heading);">Tỷ Lệ Xử Lý Đơn Hàng</h6>
               <div class="text-muted small mb-4">Tiến độ luồng fulfillment từ duyệt đến giao</div>
 
               <div class="d-flex flex-column gap-3 mb-4">
@@ -305,7 +305,7 @@ onMounted(() => {
                   <div class="progress" style="height: 6px; background-color: var(--ad-border-subtle);">
                     <div
                       class="progress-bar"
-                      style="background-color: var(--ad-success);"
+                      style="background-color: var(--ad-success-text);"
                       :style="{ width: (duLieuBaoCao.tongDonHang ? (duLieuBaoCao.donHoanThanh / duLieuBaoCao.tongDonHang) * 100 : 0) + '%' }"
                     ></div>
                   </div>
@@ -323,7 +323,7 @@ onMounted(() => {
                   <div class="progress" style="height: 6px; background-color: var(--ad-border-subtle);">
                     <div
                       class="progress-bar"
-                      style="background-color: var(--ad-info);"
+                      style="background-color: var(--ad-info-text);"
                       :style="{ width: (duLieuBaoCao.tongDonHang ? (duLieuBaoCao.donDangXuLy / duLieuBaoCao.tongDonHang) * 100 : 0) + '%' }"
                     ></div>
                   </div>
@@ -341,7 +341,7 @@ onMounted(() => {
                   <div class="progress" style="height: 6px; background-color: var(--ad-border-subtle);">
                     <div
                       class="progress-bar"
-                      style="background-color: var(--ad-warning);"
+                      style="background-color: var(--ad-warning-text);"
                       :style="{ width: (duLieuBaoCao.tongDonHang ? (duLieuBaoCao.donChoXacNhan / duLieuBaoCao.tongDonHang) * 100 : 0) + '%' }"
                     ></div>
                   </div>
@@ -359,7 +359,7 @@ onMounted(() => {
                   <div class="progress" style="height: 6px; background-color: var(--ad-border-subtle);">
                     <div
                       class="progress-bar"
-                      style="background-color: var(--ad-error);"
+                      style="background-color: var(--ad-danger-text);"
                       :style="{ width: (duLieuBaoCao.tongDonHang ? (duLieuBaoCao.donDaHuy / duLieuBaoCao.tongDonHang) * 100 : 0) + '%' }"
                     ></div>
                   </div>
@@ -367,7 +367,7 @@ onMounted(() => {
               </div>
             </div>
 
-            <div class="p-3 rounded-3 small" style="background-color: var(--ad-primary-light); border: 1px solid var(--ad-border-focus);">
+            <div class="p-3 rounded-3 small" style="background-color: var(--ad-primary-subtle); border: 1px solid var(--ad-primary-border);">
               <div class="fw-bold mb-1" style="color: var(--ad-primary);">Đánh giá vận hành chu kỳ:</div>
               <div class="text-muted">
                 Tỷ lệ hoàn thành đơn đạt {{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donHoanThanh / duLieuBaoCao.tongDonHang) * 100) : 0 }}%. Quy trình gọi điện chốt đơn COD và đóng gói nông sản diễn ra nhịp nhàng.
@@ -383,7 +383,7 @@ onMounted(() => {
         <div class="col-12 col-lg-6">
           <div class="admin-card p-3 p-md-4 h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
-              <h6 class="fw-bold mb-0 d-flex align-items-center gap-2" style="color: var(--ad-text-primary);">
+              <h6 class="fw-bold mb-0 d-flex align-items-center gap-2" style="color: var(--ad-text-heading);">
                 <Award :size="18" class="text-warning" />
                 <span>Top 5 Sản Phẩm Bán Chạy Nhất</span>
               </h6>
@@ -411,11 +411,11 @@ onMounted(() => {
                       </span>
                     </td>
                     <td>
-                      <div class="fw-bold" style="color: var(--ad-text-primary);">{{ sp.tenSanPham }}</div>
+                      <div class="fw-bold" style="color: var(--ad-text-heading);">{{ sp.tenSanPham }}</div>
                       <div class="extra-small text-muted">{{ sp.quyCach }}</div>
                     </td>
                     <td class="text-center fw-bold text-success">{{ sp.soLuongBan }} gói/hộp</td>
-                    <td class="text-end fw-bold" style="color: var(--ad-text-primary);">{{ dinhDangTienVnd(sp.doanhThu) }}</td>
+                    <td class="text-end fw-bold" style="color: var(--ad-text-heading);">{{ dinhDangTienVnd(sp.doanhThu) }}</td>
                   </tr>
                   <tr v-if="!duLieuBaoCao.topSanPham || duLieuBaoCao.topSanPham.length === 0">
                     <td colspan="4" class="text-center text-muted py-4">Chưa có dữ liệu sản phẩm trong kỳ</td>
@@ -430,7 +430,7 @@ onMounted(() => {
         <div class="col-12 col-lg-6">
           <div class="admin-card p-3 p-md-4 h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
-              <h6 class="fw-bold mb-0" style="color: var(--ad-text-primary);">Đơn Hàng Gần Đây Trong Kỳ</h6>
+              <h6 class="fw-bold mb-0" style="color: var(--ad-text-heading);">Đơn Hàng Gần Đây Trong Kỳ</h6>
               <span class="small text-muted">Cập nhật tức thì</span>
             </div>
 
@@ -447,14 +447,14 @@ onMounted(() => {
                 <tbody>
                   <tr v-for="don in duLieuBaoCao.donHangGanDay" :key="don.id">
                     <td>
-                      <span class="fw-bold font-monospace" style="color: var(--ad-primary);">{{ don.maDonHang }}</span>
+                      <span class="fw-bold" style="color: var(--ad-primary);">{{ don.maDonHang }}</span>
                       <div class="extra-small text-muted">{{ dinhDangGioPhut(don.createdAt) }}</div>
                     </td>
                     <td>
-                      <div class="fw-bold" style="color: var(--ad-text-primary);">{{ don.hoTenNguoiNhan }}</div>
+                      <div class="fw-bold" style="color: var(--ad-text-heading);">{{ don.hoTenNguoiNhan }}</div>
                       <div class="extra-small text-muted">{{ don.soDienThoai }}</div>
                     </td>
-                    <td class="text-end fw-bold" style="color: var(--ad-text-primary);">{{ dinhDangTienVnd(don.tongCod) }}</td>
+                    <td class="text-end fw-bold" style="color: var(--ad-text-heading);">{{ dinhDangTienVnd(don.tongCod) }}</td>
                     <td class="text-center">
                       <span class="admin-badge" :class="layClassTrangThai(don.trangThai)">
                         <span class="status-dot"></span>
@@ -480,7 +480,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;
@@ -559,7 +559,7 @@ onMounted(() => {
   font-size: 0.75rem;
   font-weight: 700;
   background-color: var(--ad-bg);
-  color: var(--ad-text-secondary);
+  color: var(--ad-text-muted);
 }
 
 .rank-1 {

@@ -1,5 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { goiApi } from '@/services/apiClient'
+import { duongDanNoiDung } from '@/utils/noiDungWebsite'
 import { RouterLink } from 'vue-router'
 import { Calendar, User, ArrowRight, Tag, BookOpen, Clock } from 'lucide-vue-next'
 
@@ -60,6 +62,27 @@ const danhSachBaiViet = [
     thoiGianDoc: '5 phút đọc',
   },
 ]
+const baiDaXuatBan = ref([])
+const dangTai = ref(false)
+const loiTaiThem = ref(false)
+const trangTiepTheo = ref(0)
+const conBaiViet = ref(false)
+async function taiBaiViet() {
+  if (dangTai.value) return
+  dangTai.value = true
+  loiTaiThem.value = false
+  try {
+    const { duLieu } = await goiApi('/cong-khai/noi-dung/bai-viet?trang=' + trangTiepTheo.value)
+    baiDaXuatBan.value.push(...(duLieu?.content ?? []))
+    trangTiepTheo.value++
+    conBaiViet.value = trangTiepTheo.value < (duLieu?.totalPages ?? 0)
+  } catch {
+    loiTaiThem.value = baiDaXuatBan.value.length > 0
+  } finally {
+    dangTai.value = false
+  }
+}
+onMounted(taiBaiViet)
 </script>
 
 <template>
@@ -75,6 +98,26 @@ const danhSachBaiViet = [
           Khám phá những câu chuyện nông sản, bí quyết thưởng thức và kinh nghiệm lựa chọn quà biếu chuẩn vị cao nguyên.
         </p>
       </div>
+
+      <section v-if="baiDaXuatBan.length" class="row g-4 mb-4" aria-label="Bài viết mới">
+        <div v-for="bv in baiDaXuatBan" :key="bv.id" class="col-12 col-md-6 col-lg-4">
+          <article class="card h-100 overflow-hidden">
+            <img v-if="duongDanNoiDung(bv.anhDaiDienKey)" :src="duongDanNoiDung(bv.anhDaiDienKey)" alt="" class="anh-bai-da-xuat-ban" loading="lazy" />
+            <div class="card-body p-4">
+              <h2 class="h5">{{ bv.tieuDe }}</h2>
+              <p v-if="bv.moTaNgan" class="text-muted small">{{ bv.moTaNgan }}</p>
+              <details>
+                <summary class="fw-semibold small">Đọc bài viết</summary>
+                <p class="small bai-viet-day-du pt-2 mb-0">{{ bv.noiDung }}</p>
+              </details>
+            </div>
+          </article>
+        </div>
+        <div v-if="conBaiViet" class="col-12">
+          <p v-if="loiTaiThem" class="small text-muted" role="status">Chưa tải được bài viết tiếp theo.</p>
+          <button type="button" class="btn nut-phu" :disabled="dangTai" @click="taiBaiViet">Xem thêm bài viết</button>
+        </div>
+      </section>
 
       <!-- Danh sách bài viết -->
       <div class="row g-4">
@@ -115,6 +158,9 @@ const danhSachBaiViet = [
 </template>
 
 <style scoped>
+.anh-bai-da-xuat-ban { width: 100%; height: 220px; object-fit: cover; }
+.bai-viet-day-du { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .the-bai-viet {
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }

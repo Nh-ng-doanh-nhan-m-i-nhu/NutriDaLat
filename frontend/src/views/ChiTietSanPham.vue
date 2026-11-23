@@ -14,6 +14,7 @@ import {
   Plus,
   Minus,
 } from 'lucide-vue-next'
+import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useGioHangStore } from '@/stores/gioHang'
 
@@ -165,7 +166,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
         <!-- Cột thông tin & đặt hàng -->
         <div class="col-12 col-md-6">
           <span class="badge huy-hieu-danh-muc px-3 py-2 text-uppercase mb-2">
-            {{ sanPham.tenDanhMuc || 'Đặc sản Đà Lạt' }}
+            {{ tenDanhMucNgan(sanPham.slugDanhMuc, sanPham.tenDanhMuc) || 'Đặc sản Đà Lạt' }}
           </span>
 
           <h1 class="tieu-de-cua-hang mb-3">{{ sanPham.ten }}</h1>

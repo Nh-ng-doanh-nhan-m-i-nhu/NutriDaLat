@@ -3,20 +3,12 @@ import { ref, computed, onMounted } from 'vue'
 import {
   Package,
   Search,
-  Filter,
-  Plus,
-  Edit,
-  Trash2,
   RefreshCw,
   AlertTriangle,
   CheckCircle2,
-  ArrowUpDown,
-  Layers,
   Archive,
   AlertCircle,
-  Eye,
   Sliders,
-  Check,
   X,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
@@ -33,52 +25,14 @@ const thongBaoThanhCong = ref('')
 const tuKhoa = ref('')
 const boLocTrangThai = ref('tat-ca') // 'tat-ca', 'sap-het', 'het-hang', 'con-hang'
 
-// Danh sách danh mục để lọc và tạo sản phẩm
-const danhSachDanhMuc = ref([])
-
 // Modal Điều Chỉnh Tồn Kho (DB-T01, FR-030)
 const moModalDieuChinh = ref(false)
 const bienTheDuocChon = ref(null)
 const soLuongThayDoi = ref(10)
-const loaiBienDong = ref('NHAP_KHO') // 'NHAP_KHO', 'XUAT_KHO', 'KIEM_KE', 'HU_HONG'
+const loaiBienDong = ref('NHAP_KHO_MOI')
 const lyDoDieuChinh = ref('')
 const dangLuuDieuChinh = ref(false)
-
-// Modal Tạo Sản Phẩm Mới (FR-028)
-const moModalTaoSanPham = ref(false)
-const dangTaoSanPham = ref(false)
-const formSanPham = ref({
-  danhMucId: null,
-  ten: '',
-  slug: '',
-  moTaNgan: '',
-  moTa: '',
-  trangThai: 'CONG_KHAI',
-})
-
-// Modal Tạo Biến Thể Mới (FR-029)
-const moModalTaoBienThe = ref(false)
-const dangTaoBienThe = ref(false)
-const formBienThe = ref({
-  sanPhamId: null,
-  sku: '',
-  tenBienThe: '',
-  quyCach: 'Hộp 250g',
-  giaBan: 95000,
-  soLuongTon: 50,
-})
-
-function tuDongTaoSlug() {
-  if (!formSanPham.value.ten) return
-  formSanPham.value.slug = formSanPham.value.ten
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-}
+const loiDieuChinh = ref('')
 
 function baoThanhCong(msg) {
   thongBaoThanhCong.value = msg
@@ -87,25 +41,21 @@ function baoThanhCong(msg) {
   }, 3500)
 }
 
-async function taiDanhMuc() {
-  try {
-    const res = await goiApi('/cong-khai/danh-muc')
-    danhSachDanhMuc.value = res?.duLieu || []
-    if (danhSachDanhMuc.value.length > 0 && !formSanPham.value.danhMucId) {
-      formSanPham.value.danhMucId = danhSachDanhMuc.value[0].id
-    }
-  } catch (err) {
-    console.warn('Lỗi tải danh mục:', err)
-  }
-}
-
 async function taiDanhSachTonKho() {
   dangTai.value = true
   thongBaoLoi.value = ''
   try {
-    const res = await goiApi('/quan-tri/ton-kho?page=0&size=100')
-    danhSachTonKho.value = res?.duLieu?.content || []
-    tongSoBienThe.value = res?.duLieu?.totalElements || danhSachTonKho.value.length
+    const ds = []
+    let trang = 0
+    let tongTrang = 1
+    while (trang < tongTrang) {
+      const res = await goiApi('/quan-tri/ton-kho?trang=' + trang + '&kichThuoc=100')
+      ds.push(...(res.duLieu?.content ?? []))
+      tongTrang = res.duLieu?.totalPages ?? 0
+      trang++
+    }
+    danhSachTonKho.value = ds
+    tongSoBienThe.value = ds.length
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể tải sổ cái tồn kho.'
   } finally {
@@ -140,27 +90,38 @@ const danhSachHienThi = computed(() => {
 function moDialogDieuChinh(bienThe) {
   bienTheDuocChon.value = bienThe
   soLuongThayDoi.value = 10
-  loaiBienDong.value = 'NHAP_KHO'
-  lyDoDieuChinh.value = 'Nhập bổ sung lô mới từ xưởng chế biến Đà Lạt'
+  loaiBienDong.value = 'NHAP_KHO_MOI'
+  lyDoDieuChinh.value = ''
+  loiDieuChinh.value = ''
   moModalDieuChinh.value = true
 }
 
 async function thucHienDieuChinhTonKho() {
   if (!bienTheDuocChon.value) return
-  if (soLuongThayDoi.value === 0) {
-    thongBaoLoi.value = 'Số lượng thay đổi phải khác 0'
+  if (!Number.isInteger(soLuongThayDoi.value) || soLuongThayDoi.value === 0) {
+    loiDieuChinh.value = 'Nhập số lượng nguyên khác 0.'
+    return
+  }
+  if (loaiBienDong.value === 'NHAP_KHO_MOI' && soLuongThayDoi.value < 0) {
+    loiDieuChinh.value = 'Số lượng nhập kho phải lớn hơn 0.'
+    return
+  }
+  if (loaiBienDong.value === 'XUAT_HU_HONG' && soLuongThayDoi.value > 0) {
+    loiDieuChinh.value = 'Nhập số âm khi xuất hủy.'
     return
   }
   if (!lyDoDieuChinh.value.trim()) {
-    thongBaoLoi.value = 'Vui lòng ghi rõ lý do điều chỉnh để lưu nhật ký kiểm toán'
+    loiDieuChinh.value = 'Nhập lý do điều chỉnh tồn kho.'
     return
   }
 
   dangLuuDieuChinh.value = true
+  loiDieuChinh.value = ''
   try {
-    await goiApi(`/quan-tri/ton-kho/${bienTheDuocChon.value.id}/dieu-chinh`, {
+    await goiApi('/quan-tri/ton-kho/dieu-chinh', {
       method: 'POST',
       body: JSON.stringify({
+        bienTheId: bienTheDuocChon.value.id,
         soLuongThayDoi: soLuongThayDoi.value,
         loaiBienDong: loaiBienDong.value,
         lyDo: lyDoDieuChinh.value.trim(),
@@ -170,35 +131,13 @@ async function thucHienDieuChinhTonKho() {
     moModalDieuChinh.value = false
     taiDanhSachTonKho()
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Lỗi khi điều chỉnh tồn kho'
+    loiDieuChinh.value = err.message || 'Không thể điều chỉnh tồn kho.'
   } finally {
     dangLuuDieuChinh.value = false
   }
 }
 
-async function thucHienTaoSanPham() {
-  if (!formSanPham.value.ten || !formSanPham.value.slug) {
-    thongBaoLoi.value = 'Vui lòng nhập tên và slug sản phẩm'
-    return
-  }
-  dangTaoSanPham.value = true
-  try {
-    const res = await goiApi('/quan-tri/san-pham', {
-      method: 'POST',
-      body: JSON.stringify(formSanPham.value),
-    })
-    baoThanhCong(`Tạo sản phẩm [${res?.duLieu?.ten}] thành công!`)
-    moModalTaoSanPham.value = false
-    taiDanhSachTonKho()
-  } catch (err) {
-    thongBaoLoi.value = err.message || 'Lỗi tạo sản phẩm'
-  } finally {
-    dangTaoSanPham.value = false
-  }
-}
-
 onMounted(() => {
-  taiDanhMuc()
   taiDanhSachTonKho()
 })
 </script>
@@ -309,27 +248,27 @@ onMounted(() => {
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <!-- Filter pills -->
-          <div class="btn-group btn-group-sm" role="group">
+          <div class="admin-button-group" role="group" aria-label="Lọc tồn kho">
             <button
               type="button"
-              class="admin-btn admin-btn-sm"
-              :class="boLocTrangThai === 'tat-ca' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              class="admin-btn-pill"
+              :aria-pressed="boLocTrangThai === 'tat-ca'"
               @click="boLocTrangThai = 'tat-ca'"
             >
               Tất cả ({{ danhSachTonKho.length }})
             </button>
             <button
               type="button"
-              class="admin-btn admin-btn-sm"
-              :class="boLocTrangThai === 'sap-het' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              class="admin-btn-pill"
+              :aria-pressed="boLocTrangThai === 'sap-het'"
               @click="boLocTrangThai = 'sap-het'"
             >
               Sắp hết ({{ danhSachTonKho.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10).length }})
             </button>
             <button
               type="button"
-              class="admin-btn admin-btn-sm"
-              :class="boLocTrangThai === 'het-hang' ? 'admin-btn-primary' : 'admin-btn-secondary'"
+              class="admin-btn-pill"
+              :aria-pressed="boLocTrangThai === 'het-hang'"
               @click="boLocTrangThai = 'het-hang'"
             >
               Hết hàng ({{ danhSachTonKho.filter((b) => b.soLuongTon <= 0).length }})
@@ -347,15 +286,6 @@ onMounted(() => {
             <span>Tải lại</span>
           </button>
 
-          <button
-            v-if="xacThucStore.coQuyen('SAN_PHAM_TAO')"
-            type="button"
-            class="admin-btn admin-btn-primary admin-btn-sm"
-            @click="moModalTaoSanPham = true"
-          >
-            <Plus :size="15" />
-            <span>Thêm sản phẩm mới</span>
-          </button>
         </div>
       </div>
     </div>
@@ -391,7 +321,7 @@ onMounted(() => {
             </tr>
             <tr v-for="bt in danhSachHienThi" :key="bt.id">
               <td>
-                <span class="font-monospace fw-semibold text-heading small px-2 py-1 rounded" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
+                <span class="fw-semibold text-heading small px-2 py-1 rounded" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
                   {{ bt.sku }}
                 </span>
               </td>
@@ -462,9 +392,10 @@ onMounted(() => {
         </div>
 
         <div class="admin-modal-body">
+          <p v-if="loiDieuChinh" class="admin-notice admin-notice-error" role="alert">{{ loiDieuChinh }}</p>
           <div v-if="bienTheDuocChon" class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
             <div><strong>Sản phẩm:</strong> {{ bienTheDuocChon.tenBienThe }} ({{ bienTheDuocChon.quyCach }})</div>
-            <div><strong>SKU:</strong> <span class="font-monospace">{{ bienTheDuocChon.sku }}</span></div>
+            <div><strong>SKU:</strong> <span>{{ bienTheDuocChon.sku }}</span></div>
             <div class="mt-1">
               <strong>Tồn hiện tại:</strong>
               <span class="fw-bold text-success fs-6 ms-1">{{ bienTheDuocChon.soLuongTon }}</span> gói
@@ -472,23 +403,23 @@ onMounted(() => {
           </div>
 
           <div class="mb-3">
-            <label class="admin-label">Loại nghiệp vụ biến động:</label>
-            <select v-model="loaiBienDong" class="admin-select">
-              <option value="NHAP_KHO">Nhập kho lô mới từ xưởng Đà Lạt</option>
-              <option value="XUAT_KHO">Xuất kho bán sỉ / trưng bày showroom</option>
-              <option value="KIEM_KE">Điều chỉnh sau kiểm kê định kỳ</option>
-              <option value="HU_HONG">Xuất hủy hàng móp méo / cận hạn</option>
+            <label class="admin-label" for="kho-nghiep-vu">Loại biến động</label>
+            <select id="kho-nghiep-vu" v-model="loaiBienDong" class="admin-select">
+              <option value="NHAP_KHO_MOI">Nhập kho lô mới từ xưởng Đà Lạt</option>
+              <option value="DIEU_CHINH_KIEM_KE">Điều chỉnh sau kiểm kê định kỳ</option>
+              <option value="XUAT_HU_HONG">Xuất hủy hàng móp méo / cận hạn</option>
             </select>
           </div>
 
           <div class="mb-3">
-            <label class="admin-label">
+            <label class="admin-label" for="kho-so-luong">
               Số lượng biến động (+ tăng thêm, - giảm bớt): <span class="text-danger">*</span>
             </label>
             <input
+              id="kho-so-luong"
               v-model.number="soLuongThayDoi"
               type="number"
-              class="admin-input font-monospace fw-bold"
+              class="admin-input fw-bold"
               placeholder="VD: 10 hoặc -5"
             />
             <div class="form-text extra-small text-muted mt-1">
@@ -498,8 +429,9 @@ onMounted(() => {
           </div>
 
           <div class="mb-2">
-            <label class="admin-label">Lý do điều chỉnh (Lưu sổ kiểm toán BR-011): <span class="text-danger">*</span></label>
+            <label class="admin-label" for="kho-ly-do">Lý do điều chỉnh <span class="text-danger">*</span></label>
             <textarea
+              id="kho-ly-do"
               v-model="lyDoDieuChinh"
               class="admin-input"
               rows="2"
@@ -523,93 +455,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Modal Tạo Sản Phẩm Mới (FR-028) -->
-    <div v-if="moModalTaoSanPham" class="admin-modal-backdrop">
-      <div class="admin-modal-card" style="max-width: 600px;">
-        <div class="admin-modal-header">
-          <div class="d-flex align-items-center gap-2">
-            <Package :size="18" class="text-success" />
-            <h5 class="h6 fw-bold text-heading mb-0">Thêm sản phẩm đặc sản mới</h5>
-          </div>
-          <button type="button" class="btn-close" @click="moModalTaoSanPham = false"></button>
-        </div>
 
-        <div class="admin-modal-body">
-          <div class="row g-3">
-            <div class="col-12 col-md-6">
-              <label class="admin-label">Danh mục đặc sản <span class="text-danger">*</span></label>
-              <select v-model="formSanPham.danhMucId" class="admin-select">
-                <option v-for="dm in danhSachDanhMuc" :key="dm.id" :value="dm.id">
-                  {{ dm.ten }}
-                </option>
-              </select>
-            </div>
-
-            <div class="col-12 col-md-6">
-              <label class="admin-label">Trạng thái phát hành</label>
-              <select v-model="formSanPham.trangThai" class="admin-select">
-                <option value="CONG_KHAI">Công khai trên website</option>
-                <option value="AN">Ẩn nội bộ (nháp)</option>
-              </select>
-            </div>
-
-            <div class="col-12">
-              <label class="admin-label">Tên sản phẩm đặc sản <span class="text-danger">*</span></label>
-              <input
-                v-model="formSanPham.ten"
-                type="text"
-                class="admin-input"
-                placeholder="VD: Cà Phê Arabica Cầu Đất Rang Mộc"
-                @input="tuDongTaoSlug"
-              />
-            </div>
-
-            <div class="col-12">
-              <label class="admin-label">Đường dẫn thân thiện (Slug) <span class="text-danger">*</span></label>
-              <input
-                v-model="formSanPham.slug"
-                type="text"
-                class="admin-input font-monospace extra-small"
-                placeholder="ca-phe-arabica-cau-dat-rang-moc"
-              />
-            </div>
-
-            <div class="col-12">
-              <label class="admin-label">Mô tả ngắn</label>
-              <input
-                v-model="formSanPham.moTaNgan"
-                type="text"
-                class="admin-input"
-                placeholder="VD: Cà phê đặc sản Cầu Đất hái chín 100%, rang mộc nguyên chất..."
-              />
-            </div>
-
-            <div class="col-12">
-              <label class="admin-label">Chi tiết câu chuyện sản phẩm</label>
-              <textarea
-                v-model="formSanPham.moTa"
-                class="admin-input"
-                rows="3"
-                placeholder="Nguồn gốc từ nông trại độ cao 1600m..."
-              ></textarea>
-            </div>
-          </div>
-        </div>
-
-        <div class="admin-modal-footer">
-          <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" @click="moModalTaoSanPham = false">Hủy bỏ</button>
-          <button
-            type="button"
-            class="admin-btn admin-btn-primary admin-btn-sm"
-            :disabled="dangTaoSanPham"
-            @click="thucHienTaoSanPham"
-          >
-            <span v-if="dangTaoSanPham" class="spinner-border spinner-border-sm me-1"></span>
-            <span>Tạo sản phẩm</span>
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 

@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
@@ -46,10 +49,49 @@ public class QuanTriSanPhamController {
         this.nhatKyRepository = nhatKyRepository;
     }
 
-    public record TaoDanhMucRequest(@NotBlank String ten, @NotBlank String slug, String moTa, Integer thuTu) {}
-    public record TaoSanPhamRequest(@NotNull Long danhMucId, @NotBlank String ten, @NotBlank String slug, String moTaNgan, String moTa, String trangThai) {}
+    public record TaoDanhMucRequest(@NotBlank @Size(max = 150) String ten,
+                                   @NotBlank @Size(max = 180) @Pattern(regexp = "[a-z0-9]+(?:-[a-z0-9]+)*") String slug,
+                                   String moTa, @Min(0) Integer thuTu, Boolean dangHoatDong) {
+        public TaoDanhMucRequest(String ten, String slug, String moTa, Integer thuTu) {
+            this(ten, slug, moTa, thuTu, null);
+        }
+    }
+    public record TaoSanPhamRequest(@NotNull Long danhMucId, @NotBlank @Size(max = 250) String ten,
+                                    @NotBlank @Size(max = 280) @Pattern(regexp = "[a-z0-9]+(?:-[a-z0-9]+)*") String slug,
+                                    @Size(max = 500) String moTaNgan, String moTa,
+                                    @Pattern(regexp = "CONG_KHAI|AN_NOI_BO") String trangThai) {}
     public record TaoBienTheRequest(@NotNull Long sanPhamId, @NotBlank String sku, @NotBlank String tenBienThe, String quyCach, @NotNull @Min(0) BigDecimal giaBan, @NotNull @Min(0) Integer soLuongTon) {}
     public record DieuChinhTonKhoRequest(@NotNull Long bienTheId, @NotNull Integer soLuongThayDoi, @NotBlank String loaiBienDong, @NotBlank String lyDo) {}
+
+    @GetMapping("/danh-muc")
+    @PreAuthorize("hasAnyAuthority('DANH_MUC_XEM', 'SAN_PHAM_XEM')")
+    public PhanHoiApi<List<DanhMucEntity>> xemDanhMuc() {
+        return PhanHoiApi.thanhCong(danhMucRepository.findByDeletedAtIsNullOrderByThuTuAscIdAsc());
+    }
+
+    @PutMapping("/danh-muc/{id}")
+    @PreAuthorize("hasAuthority('DANH_MUC_SUA')")
+    @Transactional
+    public PhanHoiApi<DanhMucEntity> suaDanhMuc(@PathVariable Long id, @Valid @RequestBody TaoDanhMucRequest request,
+                                             @AuthenticationPrincipal TaiKhoanPrincipal principal) {
+        DanhMucEntity dm = danhMucRepository.findById(id).filter(muc -> muc.getDeletedAt() == null)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục"));
+        if (!dm.getSlug().equals(request.slug()) && danhMucRepository.existsBySlug(request.slug())) {
+            throw new IllegalArgumentException("Slug danh mục đã tồn tại");
+        }
+        capNhatDanhMuc(dm, request);
+        ghiAudit(principal.getId(), "SUA_DANH_MUC", "danh_muc", id.toString(), "THANH_CONG");
+        return PhanHoiApi.thanhCong(dm);
+    }
+
+    private void capNhatDanhMuc(DanhMucEntity dm, TaoDanhMucRequest request) {
+        dm.setTen(request.ten().trim());
+        dm.setSlug(request.slug());
+        dm.setMoTa(request.moTa());
+        dm.setThuTu(request.thuTu() != null ? request.thuTu() : 0);
+        if (request.dangHoatDong() != null) dm.setDangHoatDong(request.dangHoatDong());
+        dm.setUpdatedAt(OffsetDateTime.now());
+    }
 
     @PostMapping("/danh-muc")
     @PreAuthorize("hasAuthority('DANH_MUC_TAO')")
@@ -62,14 +104,53 @@ public class QuanTriSanPhamController {
             throw new IllegalArgumentException("Slug danh mục đã tồn tại");
         }
         DanhMucEntity dm = new DanhMucEntity();
-        dm.setTen(request.ten());
-        dm.setSlug(request.slug());
-        dm.setMoTa(request.moTa());
-        dm.setThuTu(request.thuTu() != null ? request.thuTu() : 0);
+        capNhatDanhMuc(dm, request);
         DanhMucEntity saved = danhMucRepository.save(dm);
 
         ghiAudit(principal.getId(), "TAO_DANH_MUC", "danh_muc", saved.getId().toString(), "THANH_CONG");
         return ResponseEntity.ok(PhanHoiApi.thanhCong(saved));
+    }
+
+    @GetMapping("/san-pham")
+    @PreAuthorize("hasAuthority('SAN_PHAM_XEM')")
+    public PhanHoiApi<Page<SanPhamEntity>> xemSanPham(@RequestParam(required = false) Long danhMucId,
+                                                     @RequestParam(required = false) String tuKhoa,
+                                                     @RequestParam(defaultValue = "0") int trang) {
+        PageRequest phanTrang = PageRequest.of(Math.max(0, trang), 25, Sort.by(Sort.Direction.DESC, "id"));
+        return PhanHoiApi.thanhCong(sanPhamRepository.timKiemQuanTri(danhMucId, null, tuKhoa, phanTrang));
+    }
+
+    @PutMapping("/san-pham/{id}")
+    @PreAuthorize("hasAuthority('SAN_PHAM_SUA')")
+    @Transactional
+    public PhanHoiApi<SanPhamEntity> suaSanPham(@PathVariable Long id, @Valid @RequestBody TaoSanPhamRequest request,
+                                              @AuthenticationPrincipal TaiKhoanPrincipal principal) {
+        SanPhamEntity sp = sanPhamRepository.findById(id).filter(sanPham -> sanPham.getDeletedAt() == null)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
+        if (!sp.getSlug().equals(request.slug()) && sanPhamRepository.existsBySlug(request.slug())) {
+            throw new IllegalArgumentException("Slug sản phẩm đã tồn tại");
+        }
+        capNhatSanPham(sp, request);
+        ghiAudit(principal.getId(), "SUA_SAN_PHAM", "san_pham", id.toString(), "THANH_CONG");
+        return PhanHoiApi.thanhCong(sp);
+    }
+
+    @GetMapping("/san-pham/{id}/bien-the")
+    @PreAuthorize("hasAuthority('SAN_PHAM_XEM')")
+    public PhanHoiApi<List<BienTheSanPhamEntity>> xemBienThe(@PathVariable Long id) {
+        return PhanHoiApi.thanhCong(bienTheRepository.findBySanPhamIdAndDeletedAtIsNullOrderByGiaBanAsc(id));
+    }
+
+    private void capNhatSanPham(SanPhamEntity sp, TaoSanPhamRequest request) {
+        danhMucRepository.findById(request.danhMucId()).filter(muc -> muc.getDeletedAt() == null)
+                .orElseThrow(() -> new IllegalArgumentException("Danh mục không tồn tại"));
+        sp.setDanhMucId(request.danhMucId());
+        sp.setTen(request.ten().trim());
+        sp.setSlug(request.slug());
+        sp.setMoTaNgan(request.moTaNgan());
+        sp.setMoTa(request.moTa());
+        if (request.trangThai() != null) sp.setTrangThai(request.trangThai());
+        sp.setUpdatedAt(OffsetDateTime.now());
     }
 
     @PostMapping("/san-pham")
@@ -82,17 +163,8 @@ public class QuanTriSanPhamController {
         if (sanPhamRepository.existsBySlug(request.slug())) {
             throw new IllegalArgumentException("Slug sản phẩm đã tồn tại");
         }
-        if (!danhMucRepository.existsById(request.danhMucId())) {
-            throw new IllegalArgumentException("Danh mục không tồn tại");
-        }
-
         SanPhamEntity sp = new SanPhamEntity();
-        sp.setDanhMucId(request.danhMucId());
-        sp.setTen(request.ten());
-        sp.setSlug(request.slug());
-        sp.setMoTaNgan(request.moTaNgan());
-        sp.setMoTa(request.moTa());
-        sp.setTrangThai(request.trangThai() != null ? request.trangThai() : "CONG_KHAI");
+        capNhatSanPham(sp, request);
         SanPhamEntity saved = sanPhamRepository.save(sp);
 
         ghiAudit(principal.getId(), "TAO_SAN_PHAM", "san_pham", saved.getId().toString(), "THANH_CONG");
@@ -150,7 +222,7 @@ public class QuanTriSanPhamController {
             @RequestParam(required = false, defaultValue = "0") int trang,
             @RequestParam(required = false, defaultValue = "20") int kichThuoc
     ) {
-        Page<BienTheSanPhamEntity> page = bienTheRepository.findAll(PageRequest.of(trang, kichThuoc));
+        Page<BienTheSanPhamEntity> page = bienTheRepository.findAll(PageRequest.of(Math.max(0, trang), Math.min(100, Math.max(1, kichThuoc)), Sort.by("id")));
         return ResponseEntity.ok(PhanHoiApi.thanhCong(page));
     }
 

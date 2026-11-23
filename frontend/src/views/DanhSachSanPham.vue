@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AlertCircle, ArrowRight, Package, Search } from 'lucide-vue-next'
+import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
 const route = useRoute()
@@ -110,14 +111,14 @@ watch(() => route.fullPath, () => {
           <nav aria-label="Lọc sản phẩm theo danh mục">
             <button type="button" :aria-pressed="!danhMucDuocChon" @click="chonDanhMuc('')">Tất cả sản phẩm</button>
             <button v-for="dm in danhSachDanhMuc" :key="dm.id" type="button"
-              :aria-pressed="danhMucDuocChon === dm.slug" @click="chonDanhMuc(dm.slug)">{{ dm.ten }}</button>
+              :aria-pressed="danhMucDuocChon === dm.slug" @click="chonDanhMuc(dm.slug)">{{ tenDanhMucNgan(dm.slug, dm.ten) }}</button>
           </nav>
         </aside>
 
         <section class="vung-ket-qua" aria-labelledby="ten-nhom-san-pham" :aria-busy="dangTai">
           <div class="dau-ket-qua">
             <div>
-              <h2 id="ten-nhom-san-pham" class="h5 mb-1">{{ danhMucHienTai?.ten || 'Tất cả sản phẩm' }}</h2>
+              <h2 id="ten-nhom-san-pham" class="h5 mb-1">{{ tenDanhMucNgan(danhMucHienTai?.slug, danhMucHienTai?.ten) || 'Tất cả sản phẩm' }}</h2>
               <p class="text-muted small mb-0" aria-live="polite">{{ dangTai ? 'Đang tải…' : tongSoSanPham + ' sản phẩm' }}</p>
             </div>
             <select v-model="sapXep" class="form-select sap-xep-san-pham" aria-label="Sắp xếp sản phẩm" @change="capNhatBoLoc">
@@ -154,7 +155,7 @@ watch(() => route.fullPath, () => {
               </RouterLink>
               <div class="noi-dung-the-dac-san">
                 <div class="loai-va-ton">
-                  <small>{{ sp.danhMucTen || 'Đặc sản Đà Lạt' }}</small>
+                  <small>{{ tenDanhMucNgan(sp.danhMucSlug, sp.danhMucTen) || 'Đặc sản Đà Lạt' }}</small>
                   <span v-if="!sp.conHang" class="trang-thai-het">Tạm hết</span>
                 </div>
                 <h3 class="h6"><RouterLink :to="'/san-pham/' + sp.slug">{{ sp.ten }}</RouterLink></h3>

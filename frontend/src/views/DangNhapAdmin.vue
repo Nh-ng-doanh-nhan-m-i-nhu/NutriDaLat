@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
   --nd-muted: #adbaad;
   color-scheme: dark;
   color: var(--nd-ink);
-  font: 14px/1.55 'Be Vietnam Pro', Inter, Arial, sans-serif;
+  font: 14px/1.55 var(--font-chinh);
   width: 100%;
   isolation: isolate;
   position: relative;
@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
 .nd-symbol { --rong-logo: 44px; margin: 11px; }
 
 .nd-brand {
-  font: 26px/1.1 'Be Vietnam Pro', Georgia, serif;
+  font: 26px/1.1 var(--font-chinh);
   letter-spacing: -0.7px;
   color: #d9c693;
   font-weight: 700;
@@ -782,7 +782,7 @@ onBeforeUnmount(() => {
 }
 
 .nd-welcome h3 {
-  font: 38px/1.23 Georgia, serif;
+  font: 38px/1.23 var(--font-chinh);
   font-weight: 400;
   letter-spacing: -0.4px;
   text-wrap: balance;
@@ -862,7 +862,7 @@ onBeforeUnmount(() => {
 }
 
 .nd-intro-brand {
-  font: 48px/1.15 Georgia, serif;
+  font: 48px/1.15 var(--font-chinh);
   color: #faf5df;
   letter-spacing: -1px;
 }

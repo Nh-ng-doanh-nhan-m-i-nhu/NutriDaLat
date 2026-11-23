@@ -28,7 +28,7 @@
 
 .cua-hang .tieu-de-cua-hang {
   color: var(--chu-cua-hang);
-  font: 500 clamp(2rem, 4.6vw, 3.35rem)/1.08 Georgia, serif;
+  font: 500 clamp(2rem, 4.6vw, 3.35rem)/1.08 var(--font-chinh);
   letter-spacing: -.03em;
 }
 .cua-hang .mo-ta-cua-hang { color: var(--chu-phu-cua-hang); max-width: 58ch; line-height: 1.7; }
@@ -43,7 +43,7 @@
   box-shadow: 0 2px 8px #203f3208 !important;
 }
 .cua-hang :is(.gio-hang, .thanh-toan) .khoi-thanh-toan-don { background: var(--nen-phu) !important; border-color: #d8d7c8 !important; }
-.cua-hang .khoi-thanh-toan-don h2 { font: 600 1.45rem/1.14 Georgia, serif; color: var(--chu-cua-hang); }
+.cua-hang .khoi-thanh-toan-don h2 { font: 600 1.45rem/1.14 var(--font-chinh); color: var(--chu-cua-hang); }
 .cua-hang .khoi-thanh-toan-don hr { border-color: var(--vien-cua-hang); opacity: 1; }
 
 .cua-hang :is(.form-control, .form-select) {

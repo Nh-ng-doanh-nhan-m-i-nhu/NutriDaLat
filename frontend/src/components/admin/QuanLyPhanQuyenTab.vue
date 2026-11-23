@@ -23,7 +23,7 @@
         <div class="d-flex align-items-center gap-2">
           <button
             @click="taiDuLieu"
-            class="admin-btn-ghost"
+            class="admin-btn admin-btn-secondary"
             :disabled="dangTai"
             title="Tải lại ma trận quyền"
           >
@@ -33,7 +33,7 @@
 
           <button
             @click="luuPhanQuyen"
-            class="admin-btn-primary"
+            class="admin-btn admin-btn-primary"
             :disabled="dangLuu || !coThayDoi"
           >
             <span v-if="dangLuu" class="spinner-border spinner-border-sm"></span>
@@ -66,12 +66,12 @@
             >
               {{ vt.ma }}
             </span>
-            <span class="small fw-bold text-pine">
+            <span class="small fw-bold text-heading">
               {{ demSoQuyenCuaVaiTro(vt.id) }} / {{ danhSachTatCaQuyen.length }}
             </span>
           </div>
 
-          <h3 class="h6 fw-bold mb-1 text-pine">{{ vt.ten }}</h3>
+          <h3 class="h6 fw-bold mb-1 text-heading">{{ vt.ten }}</h3>
           <p class="text-muted x-small mb-2 text-truncate-2" style="min-height: 2.2rem;">
             {{ vt.moTa || 'Chưa có mô tả' }}
           </p>
@@ -91,10 +91,10 @@
     <!-- 3. Thanh Công Cụ & Bộ Lọc Phân Hệ -->
     <div class="admin-card p-3 mb-4">
       <!-- Phân hệ Pills -->
-      <div class="d-flex flex-wrap gap-1.5 pb-2.5 mb-2.5 border-bottom">
+      <div class="admin-button-group mb-3" role="group" aria-label="Lọc theo phân hệ">
         <button
-          class="admin-btn-pill"
-          :class="{ active: phanHeDangChon === '' }"
+          type="button" class="admin-btn-pill"
+          :aria-pressed="phanHeDangChon === ''"
           @click="phanHeDangChon = ''"
         >
           Tất cả phân hệ ({{ danhSachTatCaQuyen.length }})
@@ -102,8 +102,8 @@
         <button
           v-for="ph in danhSachPhanHe"
           :key="ph"
-          class="admin-btn-pill"
-          :class="{ active: phanHeDangChon === ph }"
+          type="button" class="admin-btn-pill"
+          :aria-pressed="phanHeDangChon === ph"
           @click="phanHeDangChon = ph"
         >
           {{ ph }} ({{ demSoQuyenTheoPhanHe(ph) }})
@@ -136,7 +136,7 @@
         <div class="col-12 col-md-6 d-flex justify-content-md-end gap-2">
           <button
             @click="chonTatCaTrongPhanHe"
-            class="admin-btn-ghost btn-sm x-small fw-semibold"
+            class="admin-btn admin-btn-secondary btn-sm x-small fw-semibold"
             :disabled="vaiTroDangChon?.ma === 'ADMIN'"
           >
             <CheckSquare :size="14" />
@@ -144,7 +144,7 @@
           </button>
           <button
             @click="boChonTatCaTrongPhanHe"
-            class="admin-btn-ghost btn-sm x-small fw-semibold text-danger"
+            class="admin-btn admin-btn-secondary btn-sm x-small fw-semibold text-danger"
             :disabled="vaiTroDangChon?.ma === 'ADMIN'"
           >
             <Square :size="14" />
@@ -169,10 +169,10 @@
       <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
         <div class="d-flex align-items-center gap-2">
           <Sliders :size="18" style="color: var(--ad-primary);" />
-          <span class="fw-bold" style="color: var(--ad-text-primary);">
+          <span class="fw-bold" style="color: var(--ad-text-heading);">
             Cấu hình quyền cho vai trò: <strong style="color: var(--ad-primary);">{{ vaiTroDangChon?.ten }}</strong>
           </span>
-          <span class="admin-badge admin-badge-neutral font-monospace">
+          <span class="admin-badge admin-badge-neutral">
             {{ vaiTroDangChon?.ma }}
           </span>
         </div>
@@ -222,9 +222,9 @@
                 </span>
               </td>
               <td>
-                <div class="fw-semibold text-pine">{{ q.ten }}</div>
+                <div class="fw-semibold text-heading">{{ q.ten }}</div>
                 <div class="d-flex align-items-center gap-1.5 mt-0.5">
-                  <span class="badge bg-pine-subtle text-pine border border-pine-subtle x-small font-monospace">
+                  <span class="badge bg-pine-subtle text-heading border border-pine-subtle x-small">
                     {{ q.ma }}
                   </span>
                 </div>
@@ -623,7 +623,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;

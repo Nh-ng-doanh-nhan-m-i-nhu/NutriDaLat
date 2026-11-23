@@ -4,7 +4,6 @@ import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowRight,
-  ArrowLeft,
   Coffee,
   Leaf,
   Nut,
@@ -22,8 +21,8 @@ import {
   Check,
   Flame,
   Clock,
-  Play,
   Pause,
+  Play,
   ExternalLink,
   Phone,
   ThumbsUp,
@@ -32,94 +31,17 @@ import {
   ShieldAlert,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
+import { bannerMacDinh, duongDanNoiDung } from '@/utils/noiDungWebsite'
+import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { useGioHangStore } from '@/stores/gioHang'
 
 const gioHangStore = useGioHangStore()
 
-// 5 Chương đặc sản Đà Lạt điện ảnh (The 5 Highland Story Chapters)
-const chuongDacSan = [
-  {
-    id: 1,
-    slug: 'tra-da-lat',
-    ten: 'Trà Đà Lạt',
-    danhHieu: 'Búp Trà Ngậm Sương & Atiso Thanh Mát',
-    vungDat: 'Cầu Đất & Trại Mát • Cao độ 1.500m',
-    moTaNgan: 'Búp trà Ô Long bọc sương sớm cùng Atiso thanh nhiệt giữ trọn vị mộc dịu mát của xứ sở sương mù.',
-    moTaChiTiet: 'Thu hoạch từ những búp atiso tươi xanh trên đất Đà Lạt và búp ô long thuần chủng Cầu Đất quanh năm mây phủ. Sấy nhiệt thấp giữ trọn vẹn dược tính tự nhiên và hoạt chất cynarin thanh lọc cơ thể.',
-    dacDiem: ['Thanh nhiệt, giải độc gan', 'Hậu vị ngọt sâu kéo dài', 'Đóng gói màng lọc tiệt trùng'],
-    hinhAnh: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1200&q=80',
-    bieuTuong: Leaf,
-    mauNhan: '#244F38',
-    mauPhu: '#E5A93C',
-    theTag: 'Thanh lọc cao nguyên',
-  },
-  {
-    id: 2,
-    slug: 'ca-phe-cau-dat',
-    ten: 'Cà phê Cầu Đất',
-    danhHieu: 'Nữ Hoàng Arabica Trên Đỉnh 1.650m',
-    vungDat: 'Xã Trạm Hành, Cầu Đất • Cao độ 1.650m',
-    moTaNgan: '100% hạt Arabica Bourbon hái chín cây, rang mộc độ vừa giữ trọn nốt hương hoa quả quyến rũ.',
-    moTaChiTiet: 'Nằm trên độ cao vàng 1.650m với biên độ nhiệt ngày đêm lớn, hạt cà phê tích tụ vị chua thanh trái cây và hương thơm hoa cà phê ngào ngạt, được rang mộc tỉ mỉ không tẩm ướp phụ gia.',
-    dacDiem: ['Nốt hương hoa quả thanh mát', 'Vị đắng êm dịu, không gắt', 'Có dòng phin giấy tiện dụng'],
-    hinhAnh: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1200&q=80',
-    bieuTuong: Coffee,
-    mauNhan: '#A97A48',
-    mauPhu: '#E5A93C',
-    theTag: 'Arabica Cầu Đất 1.650m',
-  },
-  {
-    id: 3,
-    slug: 'bot-matcha',
-    ten: 'Bột Matcha & liên quan',
-    danhHieu: 'Sắc Xanh Ngọc Bích Tencha Cối Đá',
-    vungDat: 'Vườn trà non Cầu Đất • Che râm truyền thống',
-    moTaNgan: 'Bột matcha siêu mịn xay cối đá granite, thơm nồng mùi rong biển non và dồi dào chất chống oxy hóa.',
-    moTaChiTiet: 'Được chế biến từ những búp trà xanh được che lưới đen 20 ngày trước khi thu hoạch nhằm kích thích diệp lục tố và axit amin theanine. Xay bằng cối đá granite quay chậm giữ màu xanh ngọc bích tự nhiên.',
-    dacDiem: ['Siêu mịn không cặn bột', 'Giàu chất chống oxy hóa EGCG', 'Thích hợp pha chế & làm bánh'],
-    hinhAnh: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=1200&q=80',
-    bieuTuong: Sparkles,
-    mauNhan: '#557A46',
-    mauPhu: '#E5A93C',
-    theTag: 'Xay cối đá siêu mịn',
-  },
-  {
-    id: 4,
-    slug: 'trai-cay-say-mut',
-    ten: 'Trái cây sấy & hồng treo gió',
-    danhHieu: 'Mật Ngọt Đơn Dương & Sương Lạnh Gió Ngàn',
-    vungDat: 'Đơn Dương & Lạc Dương • Công nghệ Nhật Bản',
-    moTaNgan: 'Hồng vuông treo gió tự nhiên 30 ngày dẻo quánh mật thơm và dâu tây New Zealand sấy thăng hoa giòn rụm.',
-    moTaChiTiet: 'Những quả hồng Đơn Dương chín mọng được gọt vỏ thủ công và treo trong nhà kính công nghệ Nhật Bản suốt 30 ngày, hấp thụ nắng gió cao nguyên tạo nên lớp mật dẻo ngọt tự nhiên không pha đường.',
-    dacDiem: ['Không phẩm màu, không chất bảo quản', 'Giữ trọn 95% vitamin quả tươi', 'Vỏ dai giòn, mật hồng ứa ngọt'],
-    hinhAnh: 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=1200&q=80',
-    bieuTuong: PackageCheck,
-    mauNhan: '#C84B31',
-    mauPhu: '#D94A38',
-    theTag: 'Mật ngọt tự nhiên 30 ngày',
-  },
-  {
-    id: 5,
-    slug: 'hat-dinh-duong',
-    ten: 'Hạt dinh dưỡng',
-    danhHieu: 'Bùi Béo Tinh Túy Đất Đỏ Bazan Lâm Hà',
-    vungDat: 'Vùng cao nguyên Lâm Hà • Đất đỏ bazan',
-    moTaNgan: 'Hạt mắc ca nứt vỏ sấy chín tự nhiên thơm bùi ngậy và hạt điều rang củi giòn rụm bổ dưỡng cho tim mạch.',
-    moTaChiTiet: 'Cây mắc ca được nuôi dưỡng trên nền đất đỏ bazan màu mỡ. Quả rụng tự nhiên khi đủ độ già, sau đó sấy chín nứt vỏ trong 72 giờ ở nhiệt độ thích hợp, bảo lưu toàn bộ hàm lượng Omega-3 và chất béo lành mạnh.',
-    dacDiem: ['Đã khứa nứt vỏ sẵn, tặng kèm dụng cụ', 'Giàu Omega-3 & khoáng chất', 'Sấy chín giòn rụm, bùi béo tự nhiên'],
-    hinhAnh: 'https://images.unsplash.com/photo-1508746829417-e6f548d8d6ed?auto=format&fit=crop&w=1200&q=80',
-    bieuTuong: Nut,
-    mauNhan: '#A97A48',
-    mauPhu: '#E5A93C',
-    theTag: 'Đặc sản Lâm Hà nứt vỏ',
-  },
-]
-
 const danhMucDacSan = [
-  { ten: 'Trà Đà Lạt & Atiso', slug: 'tra-da-lat', anh: '/images/tach-tra-cao-nguyen.jpg' },
-  { ten: 'Cà phê Cầu Đất', slug: 'ca-phe-cau-dat', anh: '/images/ca-phe-phin-cau-dat.jpg' },
-  { ten: 'Bột Matcha Cối Đá', slug: 'bot-matcha', anh: '/images/matcha.jpg' },
-  { ten: 'Trái cây sấy & Hồng treo gió', slug: 'trai-cay-say-mut', anh: '/images/hong-treo-gio-dalatfarm.jpg' },
+  { ten: 'Trà', slug: 'tra-da-lat', anh: '/images/tach-tra-cao-nguyen.jpg' },
+  { ten: 'Cà phê', slug: 'ca-phe-cau-dat', anh: '/images/ca-phe-phin-cau-dat.jpg' },
+  { ten: 'Bột matcha', slug: 'bot-matcha', anh: '/images/matcha.jpg' },
+  { ten: 'Trái cây sấy', slug: 'trai-cay-say-mut', anh: '/images/hong-treo-gio-dalatfarm.jpg' },
   { ten: 'Hạt dinh dưỡng', slug: 'hat-dinh-duong', anh: '/images/hat-macca-dalatfarm.jpg' },
 ]
 
@@ -157,53 +79,6 @@ const danhGiaKhachHang = [
   },
 ]
 
-// State quản lý Slide Trình Chiếu
-const chuongHienTai = ref(0)
-const dangChayTuDong = ref(true)
-const tienDoSlide = ref(0)
-let boDemSlide = null
-const thoiGianSlide = 6000 // 6 giây mỗi slide
-
-function batDauTuDong() {
-  dungTuDong()
-  tienDoSlide.value = 0
-  const buoc = 100 / (thoiGianSlide / 50)
-  boDemSlide = setInterval(() => {
-    if (!dangChayTuDong.value) return
-    tienDoSlide.value += buoc
-    if (tienDoSlide.value >= 100) {
-      tienDoSlide.value = 0
-      chuongHienTai.value = (chuongHienTai.value + 1) % chuongDacSan.length
-    }
-  }, 50)
-}
-
-function dungTuDong() {
-  if (boDemSlide) {
-    clearInterval(boDemSlide)
-    boDemSlide = null
-  }
-}
-
-function chuyenSlide(index) {
-  chuongHienTai.value = index
-  tienDoSlide.value = 0
-}
-
-function slideKeTiep() {
-  chuongHienTai.value = (chuongHienTai.value + 1) % chuongDacSan.length
-  tienDoSlide.value = 0
-}
-
-function slideTruocDo() {
-  chuongHienTai.value = (chuongHienTai.value - 1 + chuongDacSan.length) % chuongDacSan.length
-  tienDoSlide.value = 0
-}
-
-function toggleTuDong() {
-  dangChayTuDong.value = !dangChayTuDong.value
-}
-
 // Danh sách sản phẩm nổi bật
 const sanPhamNoiBat = ref([])
 const dangTaiSanPham = ref(true)
@@ -211,10 +86,10 @@ const danhMucTab = ref('tat-ca')
 
 const cacDanhMucTab = [
   { ma: 'tat-ca', ten: 'Tất cả đặc sản', icon: Sparkles },
-  { ma: 'tra-da-lat', ten: 'Trà Đà Lạt', icon: Leaf },
-  { ma: 'ca-phe-cau-dat', ten: 'Cà phê Cầu Đất', icon: Coffee },
-  { ma: 'bot-matcha', ten: 'Bột Matcha & Thảo mộc', icon: Sparkles },
-  { ma: 'trai-cay-say-mut', ten: 'Trái cây sấy & Mứt', icon: PackageCheck },
+  { ma: 'tra-da-lat', ten: 'Trà', icon: Leaf },
+  { ma: 'ca-phe-cau-dat', ten: 'Cà phê', icon: Coffee },
+  { ma: 'bot-matcha', ten: 'Bột matcha', icon: Sparkles },
+  { ma: 'trai-cay-say-mut', ten: 'Trái cây sấy', icon: PackageCheck },
   { ma: 'hat-dinh-duong', ten: 'Hạt dinh dưỡng', icon: Nut },
 ]
 
@@ -229,7 +104,6 @@ const danhSachHienThi = computed(() => {
   return [...sanPhamTheoDanhMuc, ...sanPhamConLai].slice(0, 8)
 })
 
-const sanPhamHong = computed(() => sanPhamNoiBat.value.find(sp => sp.slug === 'hong-treo-gio-cong-nghe-nhat-ban'))
 
 // Thông báo thêm giỏ hàng
 const thongBaoThem = ref(null)
@@ -262,71 +136,43 @@ async function themNhanhVaoGio(sp) {
 }
 
 // Banner sản phẩm hiển thị liên tục thay đổi trên Hero (Auto-cycling Showcase)
-const sanPhamBannerChay = [
-  {
-    ten: 'Hồng Chẻ Sấy Dẻo & Treo Gió',
-    slug: 'hong-che-say-deo-tu-nhien',
-    gia: '95.000 đ',
-    tag: 'Đặc Sản Tiến Vua',
-    vung: 'Đơn Dương • Sấy dẻo mật ngọt tự nhiên',
-    hinhAnh: 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    ten: 'Cà Phê Arabica Cầu Đất Hảo Hạng',
-    slug: 'ca-phe-culi-arabica-cau-dat',
-    gia: '160.000 đ',
-    tag: 'Bourbon 1.650m',
-    vung: 'Xã Trạm Hành • Hương hoa quả thanh tao',
-    hinhAnh: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    ten: 'Trà Ô Long Cầu Đất & Atiso Thượng Hạng',
-    slug: 'tra-o-long-cau-dat',
-    gia: '85.000 đ',
-    tag: 'Búp Ngậm Sương Sớm',
-    vung: 'Trại Mát • Mát gan giải độc thanh lọc',
-    hinhAnh: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    ten: 'Matcha Tencha Cối Đá Granite',
-    slug: 'bot-matcha-nguyen-chat',
-    gia: '120.000 đ',
-    tag: 'Siêu Mịn Xanh Ngọc Bích',
-    vung: 'Cầu Đất • Dồi dào EGCG chống oxy hóa',
-    hinhAnh: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    ten: 'Hạt Mắc Ca Lâm Hà Sấy Nứt Vỏ',
-    slug: 'hat-mac-ca-lam-ha-nut-vo',
-    gia: '145.000 đ',
-    tag: 'Nữ Hoàng Các Loại Hạt',
-    vung: 'Lâm Hà • Bùi béo giàu Omega-3',
-    hinhAnh: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    ten: 'Mít Sấy Giòn & Xoài Sấy Dẻo',
-    slug: 'mit-say-gion-nguyen-mieng',
-    gia: '48.000 đ',
-    tag: 'Sấy Thăng Hoa Chân Không',
-    vung: 'Đà Lạt • Giòn rụm không dầu mỡ',
-    hinhAnh: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=800&q=80',
-  },
-]
+const cauHinhBanner = ref(bannerMacDinh)
+const danhMucDangHien = ref(null)
+const cacAnhBanner = ref([])
+const anhBannerBiLoi = ref(new Set())
+const anhBanner = computed(() => cacAnhBanner.value.find(anh => !anhBannerBiLoi.value.has(anh.id)))
+const mucDangChieu = ref(0)
+const nhomHienThi = computed(() => danhMucDangHien.value ?? danhMucDacSan)
+const nhomDangChieu = computed(() => nhomHienThi.value[mucDangChieu.value] ?? nhomHienThi.value[0])
 
-const bannerHienTaiIndex = ref(0)
-let boDemBannerHero = null
-
-function chuyenBannerHeroKeTiep() {
-  bannerHienTaiIndex.value = (bannerHienTaiIndex.value + 1) % sanPhamBannerChay.length
+async function taiNoiDungTrangChu() {
+  try {
+    const { duLieu } = await goiApi('/cong-khai/trang-chu')
+    if (duLieu?.cauHinhGiaoDien?.bannerChinh) cauHinhBanner.value = { ...bannerMacDinh, ...duLieu.cauHinhGiaoDien.bannerChinh }
+    if (Array.isArray(duLieu?.banners)) cacAnhBanner.value = duLieu.banners.map(anh => ({
+      ...anh, src: duongDanNoiDung(anh.imageKey), link: duongDanNoiDung(anh.linkUrl),
+    })).filter(anh => anh.src)
+    if (Array.isArray(duLieu?.danhMucs)) danhMucDangHien.value = duLieu.danhMucs.map(dm => ({
+      slug: dm.slug, ten: tenDanhMucNgan(dm.slug, dm.ten),
+      anh: danhMucDacSan.find(muc => muc.slug === dm.slug)?.anh || '/images/tach-tra-cao-nguyen.jpg',
+    }))
+  } catch {
+    // Giữ nội dung mặc định nếu dịch vụ chưa sẵn sàng.
+  }
 }
+const tuDongChuyenMuc = ref(false)
+const dangReChuot = ref(false)
+const dangTieuDiem = ref(false)
+let henGioChuyenMuc
 
 onMounted(async () => {
-  const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  dangChayTuDong.value = !giamChuyenDong
-  batDauTuDong()
-  boDemBannerHero = setInterval(() => {
-    if (dangChayTuDong.value) chuyenBannerHeroKeTiep()
-  }, 3500)
+  tuDongChuyenMuc.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  taiNoiDungTrangChu()
+  henGioChuyenMuc = window.setInterval(() => {
+    if (tuDongChuyenMuc.value && !dangReChuot.value && !dangTieuDiem.value && !document.hidden && nhomHienThi.value.length > 1) {
+      mucDangChieu.value = (mucDangChieu.value + 1) % nhomHienThi.value.length
+    }
+  }, 6500)
   try {
     const res = await goiApi('/cong-khai/san-pham?kichThuoc=48')
     const list = res?.duLieu?.content || res?.duLieu || []
@@ -338,10 +184,7 @@ onMounted(async () => {
   }
 })
 
-onUnmounted(() => {
-  dungTuDong()
-  if (boDemBannerHero) clearInterval(boDemBannerHero)
-})
+onUnmounted(() => window.clearInterval(henGioChuyenMuc))
 </script>
 
 <template>
@@ -363,8 +206,8 @@ onUnmounted(() => {
       <div class="container bo-cuc-bia">
         <div class="loi-gioi-thieu-bia">
           <p class="thuong-hieu-bia">Quà tặng &amp; Đặc sản Đà Lạt</p>
-          <h1 id="slogan">Cao nguyên<br />trong từng <em>món quà</em></h1>
-          <p class="mo-ta-bia">Hành trình thưởng thức đặc sản nguyên bản từ đỉnh đồi sương mù Cầu Đất đến thung lũng màu mỡ Đơn Dương.</p>
+          <h1 id="slogan">{{ cauHinhBanner.tieuDe }}<br /><span>{{ cauHinhBanner.tieuDePhu }}</span></h1>
+          <p class="mo-ta-bia">{{ cauHinhBanner.moTa }}</p>
           <div class="nut-bia">
             <RouterLink to="/san-pham" class="btn nut-chinh">Khám phá đặc sản <ArrowRight :size="17" /></RouterLink>
             <RouterLink to="/gioi-thieu" class="btn nut-phu">Về NutriDaLat</RouterLink>
@@ -375,25 +218,23 @@ onUnmounted(() => {
           </ul>
         </div>
         <div class="anh-bia">
-          <div class="khung-anh-rung">
-            <img src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="Nắng xuyên qua lối đi trong rừng cao nguyên" fetchpriority="high" />
-          </div>
+          <component :is="anhBanner?.link ? 'a' : 'div'" :href="anhBanner?.link || undefined"
+            :aria-label="anhBanner?.link ? anhBanner.ten : undefined" class="khung-anh-rung">
+            <img v-if="anhBanner" :key="anhBanner.id" :src="anhBanner.src" width="1600" height="1066" :alt="anhBanner.altText || anhBanner.ten"
+              fetchpriority="high" @error="anhBannerBiLoi.add(anhBanner.id)" />
+            <img v-else src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="Nắng xuyên qua lối đi trong rừng cao nguyên" fetchpriority="high" />
+          </component>
           <span class="dau-la-bia" aria-hidden="true"><Leaf :size="30" :stroke-width="1.4" /></span>
-          <RouterLink v-if="sanPhamHong" class="goi-y-bia" :to="'/san-pham/' + sanPhamHong.slug">
-            <img src="/images/hong-treo-gio-dalatfarm.jpg" width="60" height="60" alt="" />
-            <span><strong>Hồng treo gió Đà Lạt</strong><small>{{ dinhDangTienVnd(sanPhamHong.giaThapNhat || sanPhamHong.giaTu) }}</small></span>
-            <ArrowRight :size="15" aria-hidden="true" />
-          </RouterLink>
         </div>
       </div>
     </section>
 
-    <nav class="dieu-huong-dac-san" aria-label="Nhóm đặc sản">
+    <nav v-if="nhomHienThi.length" class="dieu-huong-dac-san" aria-label="Nhóm đặc sản">
       <div class="container">
-        <RouterLink v-for="dm in danhMucDacSan" :key="dm.slug" :to="{ path: '/san-pham', query: { danhMuc: dm.slug } }">{{ dm.ten }}</RouterLink>
+        <RouterLink v-for="dm in nhomHienThi" :key="dm.slug" :to="{ path: '/san-pham', query: { danhMuc: dm.slug } }">{{ dm.ten }}</RouterLink>
       </div>
     </nav>
-    <section class="khu-danh-muc py-5" aria-labelledby="tieu-de-danh-muc">
+    <section v-if="nhomHienThi.length" class="khu-danh-muc py-5" aria-labelledby="tieu-de-danh-muc">
       <div class="container">
         <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 reveal">
           <h2 id="tieu-de-danh-muc" class="tieu-de-phan-doan mb-0">Khám phá theo danh mục</h2>
@@ -401,7 +242,7 @@ onUnmounted(() => {
         </div>
         <div class="luoi-danh-muc">
           <RouterLink
-            v-for="(dm, idx) in danhMucDacSan" :key="dm.slug"
+            v-for="(dm, idx) in nhomHienThi" :key="dm.slug"
             :to="{ path: '/san-pham', query: { danhMuc: dm.slug } }"
             class="muc-danh-muc reveal" :style="{ '--d': idx }"
           >
@@ -576,22 +417,9 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Bên phải: Khung hình 3D thẻ đặc sản cao nguyên hiển thị liên tục thay đổi các sản phẩm -->
           <div class="col-12 col-lg-5 reveal-right">
             <div class="khung-trinh-dien-hero position-relative">
-              <div class="the-anh-chinh-hero card border-0 overflow-hidden shadow-2xl position-relative">
-                <div class="vung-anh-banner-chay position-relative" style="height: 440px;">
-                  <Transition name="fade-banner" mode="out-in">
-                    <img
-                      :key="bannerHienTaiIndex"
-                      :src="sanPhamBannerChay[bannerHienTaiIndex].hinhAnh"
-                      :alt="sanPhamBannerChay[bannerHienTaiIndex].ten"
-                      class="img-fluid w-100 h-100 object-fit-cover anh-banner-active"
-                    />
-                  </Transition>
-                </div>
-              </div>
-
+              <img src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="" loading="lazy" class="img-fluid rounded-4" />
               <!-- Thẻ lơ lửng 1: Địa danh -->
               <div class="the-lo-lung the-dia-danh kinh-suong-mu-toi p-3 rounded-4 shadow-lg hieu-ung-lo-lung">
                 <div class="d-flex align-items-center gap-3">
@@ -675,158 +503,24 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- MÀN 2: BỘ TRÌNH CHIẾU ĐIỆN ẢNH — 5 VỊ HƯƠNG ĐẶC SẢN ĐÀ LẠT -->
-    <section id="man-2-chuong" class="san-khau-chuong py-5 position-relative">
-      <div class="container py-lg-4">
-        <!-- Tiêu đề phân đoạn -->
-        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between mb-4 pb-2 border-bottom reveal">
-          <div>
-            <div class="d-inline-flex align-items-center gap-2 text-uppercase fw-bold text-success small mb-2">
-              <Compass :size="16" />
-              <span>Chuyến Viễn Du Giác Quan</span>
-            </div>
-            <h2 class="display-6 fw-bold tieu-de-phan-doan mb-1">
-              5 Chương Vị Hương Trứ Danh
-            </h2>
-            <p class="text-muted mb-0">
-              Chạm vào từng nét đặc trưng của thiên nhiên cao nguyên Đà Lạt qua 5 dòng sản phẩm đóng gói.
-            </p>
-          </div>
-
-          <!-- Nút điều khiển trình chiếu -->
-          <div class="d-flex align-items-center gap-2 mt-3 mt-md-0">
-            <button
-              @click="toggleTuDong"
-              class="btn btn-sm nut-dieu-khien-slide d-flex align-items-center gap-1"
-              :class="dangChayTuDong ? 'active' : ''"
-              title="Bật/Tắt tự động chạy slide"
-            >
-              <component :is="dangChayTuDong ? Pause : Play" :size="14" />
-              <span>{{ dangChayTuDong ? 'Tự động' : 'Tạm dừng' }}</span>
-            </button>
-            <button @click="slideTruocDo" class="btn btn-sm nut-dieu-khien-slide" aria-label="Slide trước">
-              <ArrowLeft :size="16" />
-            </button>
-            <button @click="slideKeTiep" class="btn btn-sm nut-dieu-khien-slide" aria-label="Slide tiếp">
-              <ArrowRight :size="16" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Thanh Tab 5 Chương có Progress Bar -->
-        <div class="thanh-tab-chuong mb-4 reveal">
-          <div class="row g-2">
-            <div
-              v-for="(chuong, idx) in chuongDacSan"
-              :key="chuong.id"
-              class="col"
-            >
-              <button
-                @click="chuyenSlide(idx)"
-                class="the-tab-chuong w-100 text-start p-3 position-relative border-0"
-                :class="chuongHienTai === idx ? 'active-tab' : ''"
-              >
-                <!-- Thanh tiến trình tự động chạy -->
-                <div
-                  v-if="chuongHienTai === idx && dangChayTuDong"
-                  class="thanh-tien-do-chay"
-                  :style="{ width: tienDoSlide + '%' }"
-                ></div>
-
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <component :is="chuong.bieuTuong" :size="18" :style="{ color: chuongHienTai === idx ? chuong.mauNhan : '#66736b' }" />
-                  <span class="chuong-stt fw-bold" :style="{ color: chuongHienTai === idx ? chuong.mauNhan : '#66736b' }">0{{ idx + 1 }}</span>
-                </div>
-                <strong class="ten-tab-chuong d-block text-truncate">{{ chuong.ten }}</strong>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- VÙNG HIỂN THỊ NỘI DUNG SLIDE CHƯƠNG ĐẶC SẢN -->
-        <div class="man-chieu-chinh card border-0 shadow-xl overflow-hidden rounded-4 reveal">
-          <Transition name="slide-fade" mode="out-in">
-            <div
-              :key="chuongHienTai"
-              class="row g-0 align-items-stretch"
-            >
-              <!-- Cột Ảnh Lớn Trình Chiếu Điện Ảnh -->
-              <div class="col-12 col-lg-7 position-relative khung-anh-slide">
-                <img
-                  :src="chuongDacSan[chuongHienTai].hinhAnh"
-                  :alt="chuongDacSan[chuongHienTai].ten"
-                  class="img-fluid w-100 h-100 object-fit-cover anh-slide-chuyen-dong"
-                  style="min-height: 480px; max-height: 560px;"
-                />
-                <div class="lop-gradient-slide"></div>
-
-                <!-- Thẻ huy hiệu trên ảnh -->
-                <div class="position-absolute top-0 start-0 m-4 d-flex flex-column gap-2">
-                  <span class="badge text-dark fw-bold px-3 py-2 rounded-pill shadow-sm bg-warning">
-                    {{ chuongDacSan[chuongHienTai].theTag }}
-                  </span>
-                  <span class="badge text-white px-3 py-1 rounded-pill bg-dark bg-opacity-75">
-                    {{ chuongDacSan[chuongHienTai].vungDat }}
-                  </span>
-                </div>
-
-                <!-- Thông số chỉ báo dưới ảnh -->
-                <div class="position-absolute bottom-0 start-0 m-4 text-white z-2">
-                  <span class="text-uppercase small tracking-wide opacity-75">Chương 0{{ chuongHienTai + 1 }} / 05</span>
-                  <h3 class="display-6 fw-bold mb-0 text-white">{{ chuongDacSan[chuongHienTai].danhHieu }}</h3>
-                </div>
-              </div>
-
-              <!-- Cột Nội Dung & Trải Nghiệm Thưởng Thức -->
-              <div class="col-12 col-lg-5 p-4 p-xl-5 d-flex flex-column justify-content-between bg-white">
-                <div>
-                  <div class="d-flex align-items-center gap-2 mb-2">
-                    <component :is="chuongDacSan[chuongHienTai].bieuTuong" :size="24" :style="{ color: chuongDacSan[chuongHienTai].mauNhan }" />
-                    <span class="text-uppercase small fw-bold" :style="{ color: chuongDacSan[chuongHienTai].mauNhan }">
-                      {{ chuongDacSan[chuongHienTai].ten }}
-                    </span>
-                  </div>
-
-                  <h3 class="h3 fw-bold text-dark mb-3">
-                    {{ chuongDacSan[chuongHienTai].danhHieu }}
-                  </h3>
-
-                  <p class="text-muted mb-4 lead" style="font-size: 1rem; line-height: 1.7;">
-                    {{ chuongDacSan[chuongHienTai].moTaChiTiet }}
-                  </p>
-
-                  <!-- 3 Điểm nhấn đặc trưng -->
-                  <div class="danh-sach-dac-diem mb-4">
-                    <div
-                      v-for="(diem, dIdx) in chuongDacSan[chuongHienTai].dacDiem"
-                      :key="dIdx"
-                      class="d-flex align-items-center gap-2 mb-2"
-                    >
-                      <CheckCircle2 :size="18" class="text-success flex-shrink-0" />
-                      <span class="small text-secondary fw-medium">{{ diem }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Nút chuyển tới sản phẩm dòng này -->
-                <div class="pt-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
-                  <RouterLink
-                    :to="`/san-pham?danhMuc=${chuongDacSan[chuongHienTai].slug}`"
-                    class="btn nut-chinh px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 btn-shine"
-                  >
-                    <span>Khám phá các sản phẩm {{ chuongDacSan[chuongHienTai].ten }}</span>
-                    <ArrowRight :size="16" />
-                  </RouterLink>
-
-                  <small class="text-muted fst-italic">Hương vị nguyên bản Đà Lạt</small>
-                </div>
-              </div>
-            </div>
+    <section v-if="nhomDangChieu" class="chieu-nhom-dac-san py-4 py-lg-5" aria-label="Khám phá đặc sản">
+      <div class="container">
+        <div class="khung-chieu-dac-san" @pointerenter="dangReChuot = true" @pointerleave="dangReChuot = false"
+          @focusin="dangTieuDiem = true" @focusout="dangTieuDiem = $event.currentTarget.contains($event.relatedTarget)">
+          <Transition name="doi-nhom" mode="out-in">
+            <RouterLink :key="nhomDangChieu.slug" class="nhom-dang-chieu"
+              :to="{ path: '/san-pham', query: { danhMuc: nhomDangChieu.slug } }">
+              <img :src="nhomDangChieu.anh" alt="" loading="lazy" />
+              <span>{{ nhomDangChieu.ten }} <ArrowRight :size="20" /></span>
+            </RouterLink>
           </Transition>
+          <button v-if="nhomHienThi.length > 1" type="button" class="nut-tam-dung-chieu" @click="tuDongChuyenMuc = !tuDongChuyenMuc"
+            :aria-label="tuDongChuyenMuc ? 'Tạm dừng chuyển danh mục' : 'Tự động chuyển danh mục'">
+            <component :is="tuDongChuyenMuc ? Pause : Play" :size="17" />
+          </button>
         </div>
       </div>
     </section>
-
     <section class="khoi-thuong-hieu py-5" aria-labelledby="tieu-de-thuong-hieu">
       <div class="container">
         <div class="row align-items-center g-4">
@@ -1311,101 +1005,6 @@ onUnmounted(() => {
   left: -20px;
 }
 
-/* MÀN 2: 5 CHƯƠNG ĐẶC SẢN ĐIỆN ẢNH */
-.san-khau-chuong {
-  background-color: var(--mau-kem-sang);
-}
-
-.tieu-de-phan-doan {
-  color: var(--mau-xanh-thong);
-  font-weight: 800;
-}
-
-.nut-dieu-khien-slide {
-  background-color: white;
-  border: 1px solid var(--mau-vien);
-  color: var(--mau-chu-chinh);
-  border-radius: var(--bo-goc-tron);
-  padding: 6px 12px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.nut-dieu-khien-slide:hover,
-.nut-dieu-khien-slide.active {
-  background-color: var(--mau-xanh-thong);
-  color: white;
-  border-color: var(--mau-xanh-thong);
-}
-
-/* Tab 5 chương */
-.thanh-tab-chuong {
-  overflow-x: auto;
-}
-
-.the-tab-chuong {
-  background-color: white;
-  border-radius: var(--bo-goc-vua);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  overflow: hidden;
-}
-
-.the-tab-chuong:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-}
-
-.the-tab-chuong.active-tab {
-  background-color: #f1ede3;
-  border: 1px solid rgba(36, 79, 56, 0.2) !important;
-  box-shadow: 0 6px 20px rgba(36, 79, 56, 0.12);
-}
-
-.thanh-tien-do-chay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: linear-gradient(to right, var(--mau-xanh-thong), var(--mau-vang-da-quy));
-  transition: width 0.05s linear;
-}
-
-.ten-tab-chuong {
-  font-size: 0.88rem;
-  color: var(--mau-chu-chinh);
-}
-
-/* Màn chiếu chính */
-.man-chieu-chinh {
-  background-color: white;
-  min-height: 500px;
-}
-
-.khung-anh-slide {
-  overflow: hidden;
-}
-
-.anh-slide-chuyen-dong {
-  transition: transform 8s ease;
-}
-
-.man-chieu-chinh:hover .anh-slide-chuyen-dong {
-  transform: scale(1.05);
-}
-
-.lop-gradient-slide {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.3) 0%,
-    transparent 40%,
-    rgba(0, 0, 0, 0.85) 100%
-  );
-}
-
 /* MÀN 3: SẢN PHẨM TIÊU BIỂU */
 .san-khau-san-pham {
   background-color: white;
@@ -1482,7 +1081,6 @@ onUnmounted(() => {
 }
 
 /* Tinh chỉnh Chế độ tối (Dark Mode) cho các phân đoạn Trang Chủ — Dịu mắt, không lóa */
-:global([data-theme="dark"]) .san-khau-chuong,
 :global([data-theme="dark"]) .san-khau-an-tam,
 :global([data-theme="dark"]) .san-khau-dalavi,
 :global([data-theme="dark"]) .san-khau-danh-gia {
@@ -1501,7 +1099,6 @@ onUnmounted(() => {
 }
 
 :global([data-theme="dark"]) .man-chieu-chinh,
-:global([data-theme="dark"]) .the-tab-chuong,
 :global([data-theme="dark"]) .the-dalavi-blog,
 :global([data-theme="dark"]) .the-danh-gia-kh {
   background-color: var(--mau-trang) !important;
@@ -1509,10 +1106,6 @@ onUnmounted(() => {
   color: var(--mau-chu-chinh) !important;
 }
 
-:global([data-theme="dark"]) .the-tab-chuong.active-tab {
-  background-color: #24352b !important;
-  border-color: rgba(229, 169, 60, 0.4) !important;
-}
 
 :global([data-theme="dark"]) .bg-light-emerald {
   background-color: rgba(36, 79, 56, 0.25) !important;
@@ -1520,24 +1113,6 @@ onUnmounted(() => {
 }
 
 /* Transition Animations */
-.slide-fade-enter-active {
-  transition: all 0.4s ease-out;
-}
-
-.slide-fade-leave-active {
-  transition: all 0.3s cubic-bezier(1, 0.5, 0.8, 1);
-}
-
-.slide-fade-enter-from {
-  transform: translateX(20px);
-  opacity: 0;
-}
-
-.slide-fade-leave-to {
-  transform: translateX(-20px);
-  opacity: 0;
-}
-
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;
@@ -1586,12 +1161,13 @@ onUnmounted(() => {
 .thuong-hieu-bia::before { content: ''; width: 1.75rem; height: 1px; background: #a97a48; }
 
 .bia-cao-nguyen h1 {
-  font: 500 clamp(2.5rem, 5.1vw, 5.15rem)/1.06 Georgia, serif;
+  font: 500 clamp(2.35rem, 4.18vw, 4.7rem)/1.08 var(--font-chinh);
+  text-wrap: balance;
   letter-spacing: -.05em;
   margin: .75rem 0 1.25rem;
 }
 
-.bia-cao-nguyen h1 em { color: #41684f; white-space: nowrap; }
+.bia-cao-nguyen h1 span { color: #41684f; }
 
 .mo-ta-bia { max-width: 26rem; color: #4b6053; line-height: 1.75; }
 .nut-bia { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1.6rem; }
@@ -1640,27 +1216,6 @@ onUnmounted(() => {
   color: #193b29;
 }
 
-.goi-y-bia {
-  position: absolute;
-  bottom: 6%;
-  left: -24px;
-  display: flex;
-  align-items: center;
-  gap: .65rem;
-  background: #fffefa;
-  border: 1px solid #e8dfcd;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px #193b2920;
-  padding: .55rem .75rem .55rem .55rem;
-  color: #193b29;
-  text-decoration: none;
-}
-
-.goi-y-bia img { width: 60px; height: 60px; border-radius: 5px; object-fit: contain; background: #f8f5ec; }
-.goi-y-bia span { display: grid; gap: .2rem; font-size: .85rem; }
-.goi-y-bia small { color: #577060; }
-.goi-y-bia:hover, .goi-y-bia:focus-visible { color: #193b29; text-decoration: underline; }
-
 .dieu-huong-dac-san { background: #244f38; }
 .dieu-huong-dac-san .container {
   display: flex;
@@ -1674,7 +1229,7 @@ onUnmounted(() => {
 .dieu-huong-dac-san a { color: #fff7e6; font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .dieu-huong-dac-san a:hover, .dieu-huong-dac-san a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 .khu-danh-muc { background: var(--mau-kem-sang); }
-.khu-danh-muc h2, .san-khau-san-pham h2 { font: 500 clamp(1.8rem, 3vw, 3rem)/1.12 Georgia, serif; }
+.khu-danh-muc h2, .san-khau-san-pham h2 { font: 500 clamp(1.8rem, 3vw, 3rem)/1.12 var(--font-chinh); }
 .lien-ket-danh-muc { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; color: inherit; text-underline-offset: 4px; }
 .luoi-danh-muc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
 .muc-danh-muc { display: grid; justify-items: center; align-content: start; gap: .85rem; color: inherit; text-align: center; text-decoration: none; }
@@ -1689,13 +1244,12 @@ onUnmounted(() => {
   .bo-cuc-bia { gap: 1.5rem; }
   .anh-bia { margin-inline: 15px; }
   .dau-la-bia { right: -12px; }
-  .goi-y-bia { left: -12px; }
 }
 
 @media (max-width: 767px) {
   .bo-cuc-bia { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .anh-bia { width: min(calc(100% - 36px), 420px); margin: 0 auto; }
-  .bia-cao-nguyen h1 { font-size: clamp(2.5rem, 10.5vw, 4rem); }
+  .bia-cao-nguyen h1 { font-size: clamp(2rem, 9.4vw, 3.5rem); }
   .luoi-danh-muc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem .6rem; }
   .muc-danh-muc { font-size: .82rem; }
   .san-khau-san-pham .card-body { padding: .7rem !important; }
@@ -1709,8 +1263,14 @@ onUnmounted(() => {
   .nut-bia { animation-delay: 210ms; }
   .thong-tin-bia { animation-delay: 280ms; }
   .anh-bia { animation-delay: 140ms; }
+  .khung-anh-rung img { animation: chuyen-dong-rung 12s ease-in-out both; }
   .anh-danh-muc img, .anh-san-pham-trang-chu { transition: scale .35s ease; }
   .muc-danh-muc:is(:hover, :focus-visible) img, .the-san-pham-slide:hover .anh-san-pham-trang-chu { scale: 1.07; }
+}
+
+@keyframes chuyen-dong-rung {
+  from { transform: scale(1.10) translateX(-1%); }
+  to { transform: scale(1); }
 }
 
 @keyframes hien-khoi {
@@ -1725,5 +1285,14 @@ onUnmounted(() => {
   place-items: center;
   padding-block: 48px;
   padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
+}
+.khung-chieu-dac-san { position: relative; background: #eaf0e2; border-radius: 14px; }
+.nhom-dang-chieu { min-height: 195px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.25rem; color: var(--chu-cua-hang); }
+.nhom-dang-chieu img { width: 100%; height: 195px; object-fit: contain; border-radius: 14px 0 0 14px; background: var(--nen-the); }
+.nhom-dang-chieu span { display: flex; align-items: center; gap: .55rem; padding-right: 1rem; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 600; }
+.nut-tam-dung-chieu { position: absolute; bottom: .65rem; right: .65rem; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--vien-cua-hang); color: var(--chu-cua-hang); background: var(--nen-the); }
+@media (prefers-reduced-motion: no-preference) {
+  .doi-nhom-enter-active, .doi-nhom-leave-active { transition: opacity .25s ease; }
+  .doi-nhom-enter-from, .doi-nhom-leave-to { opacity: 0; }
 }
 </style>

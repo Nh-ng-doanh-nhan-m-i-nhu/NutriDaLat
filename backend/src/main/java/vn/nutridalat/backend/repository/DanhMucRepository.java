@@ -12,5 +12,6 @@ import java.util.Optional;
 public interface DanhMucRepository extends JpaRepository<DanhMucEntity, Long> {
     Optional<DanhMucEntity> findBySlug(String slug);
     List<DanhMucEntity> findByDangHoatDongTrueAndDeletedAtIsNullOrderByThuTuAsc();
+    List<DanhMucEntity> findByDeletedAtIsNullOrderByThuTuAscIdAsc();
     boolean existsBySlug(String slug);
 }
