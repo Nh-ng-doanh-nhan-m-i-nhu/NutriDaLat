@@ -101,51 +101,48 @@ onMounted(() => {
 
 <template>
   <div class="bao-cao-thong-ke">
-    <!-- Header điều hướng kỳ báo cáo -->
-    <div class="admin-card p-3 p-md-4 mb-4">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="report-icon-header">
-            <TrendingUp :size="24" />
-          </div>
-          <div>
-            <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Báo Cáo Doanh Thu & Hiệu Quả Bán Hàng</h5>
-            <div class="text-muted small" v-if="duLieuBaoCao">
-              Dữ liệu chu kỳ: <strong>{{ duLieuBaoCao.tuNgay }}</strong> đến <strong>{{ duLieuBaoCao.denNgay }}</strong>
-            </div>
-            <div class="text-muted small" v-else>
-              Tổng hợp hiệu suất kinh doanh đặc sản Đà Lạt theo thời gian thực
-            </div>
-          </div>
+    <!-- Header điều hướng kỳ báo cáo phong cách NutriDaLat Xem Thử -->
+    <div class="admin-heading mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="cat-overline">BÁO CÁO & PHÂN TÍCH</span>
+          <span class="live-tag">● HIỆU QUẢ KINH DOANH</span>
         </div>
+        <h1>Báo cáo doanh thu & Hiệu quả bán hàng</h1>
+        <div class="text-muted small" v-if="duLieuBaoCao">
+          Dữ liệu chu kỳ: <strong>{{ duLieuBaoCao.tuNgay }}</strong> đến <strong>{{ duLieuBaoCao.denNgay }}</strong>
+        </div>
+        <div class="text-muted small" v-else>
+          Tổng hợp hiệu suất kinh doanh đặc sản Đà Lạt theo thời gian thực
+        </div>
+      </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <!-- Bộ nút chọn chu kỳ báo cáo -->
-          <div class="d-flex align-items-center gap-1.5 p-1 bg-light rounded-3 border">
-            <button
-              v-for="k in cacKy"
-              :key="k.ma"
-              type="button"
-              class="admin-btn-pill"
-              :class="{ active: kyDuocChon === k.ma }"
-              :disabled="dangTai"
-              @click="taiBaoCao(k.ma)"
-            >
-              {{ k.ten }}
-            </button>
-          </div>
-
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Bộ nút chọn chu kỳ báo cáo -->
+        <div class="d-flex align-items-center gap-1.5 p-1 bg-white rounded-3 border" style="border-color: var(--ad-border) !important;">
           <button
+            v-for="k in cacKy"
+            :key="k.ma"
             type="button"
-            class="admin-btn-ghost"
+            class="admin-btn-pill"
+            :class="{ active: kyDuocChon === k.ma }"
             :disabled="dangTai"
-            @click="taiBaoCao(kyDuocChon)"
-            title="Tải lại số liệu"
+            @click="taiBaoCao(k.ma)"
           >
-            <RefreshCw :size="15" :class="{ 'spin-animation': dangTai }" />
-            <span class="d-none d-sm-inline">Tải lại</span>
+            {{ k.ten }}
           </button>
         </div>
+
+        <button
+          type="button"
+          class="admin-btn admin-btn-secondary admin-btn-sm"
+          :disabled="dangTai"
+          @click="taiBaoCao(kyDuocChon)"
+          title="Tải lại số liệu"
+        >
+          <RefreshCw :size="14" class="me-1" :class="{ 'spin-anim': dangTai }" />
+          <span class="d-none d-sm-inline">Tải lại</span>
+        </button>
       </div>
     </div>
 
@@ -163,79 +160,54 @@ onMounted(() => {
 
     <!-- Nội dung thống kê khi có dữ liệu -->
     <div v-else-if="duLieuBaoCao">
-      <!-- 4 Thẻ KPI chính -->
-      <div class="row g-3 mb-4">
+      <!-- 4 Thẻ KPI chính phong cách NutriDaLat Xem Thử -->
+      <div class="admin-kpis">
         <!-- Doanh thu -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">TỔNG DOANH THU THỰC</span>
-              <div class="admin-kpi-icon icon-emerald">
-                <DollarSign :size="18" />
-              </div>
-            </div>
-            <div class="admin-kpi-value text-success">
-              {{ dinhDangTienVnd(duLieuBaoCao.tongDoanhThu) }}
-            </div>
-            <div class="d-flex align-items-center gap-1 text-muted small mt-1">
-              <span class="status-dot status-dot-success"></span>
-              <span>Từ các đơn hoàn thành giao COD</span>
-            </div>
+        <div class="kpi">
+          <div class="kpi-top">
+            <span>Tổng doanh thu thực</span>
+            <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
+              <DollarSign :size="18" />
+            </span>
           </div>
+          <strong style="color: var(--ad-success-text);">{{ dinhDangTienVnd(duLieuBaoCao.tongDoanhThu) }}</strong>
+          <small><b class="positive">Hoàn tất</b> từ các đơn giao COD thành công</small>
         </div>
 
         <!-- Tổng đơn hàng -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">TỔNG ĐƠN HÀNG</span>
-              <div class="admin-kpi-icon icon-blue">
-                <ShoppingBag :size="18" />
-              </div>
-            </div>
-            <div class="admin-kpi-value">
-              {{ duLieuBaoCao.tongDonHang }}
-            </div>
-            <div class="text-muted small mt-1">
-              <strong class="text-success">{{ duLieuBaoCao.donHoanThanh }}</strong> hoàn tất • <strong class="text-warning">{{ duLieuBaoCao.donChoXacNhan }}</strong> chờ duyệt
-            </div>
+        <div class="kpi">
+          <div class="kpi-top">
+            <span>Tổng đơn hàng</span>
+            <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
+              <ShoppingBag :size="18" />
+            </span>
           </div>
+          <strong>{{ duLieuBaoCao.tongDonHang }}</strong>
+          <small><b>{{ duLieuBaoCao.donHoanThanh }}</b> hoàn tất • <b>{{ duLieuBaoCao.donChoXacNhan }}</b> chờ duyệt</small>
         </div>
 
         <!-- Sản phẩm đã bán -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">SẢN PHẨM ĐÃ XUẤT</span>
-              <div class="admin-kpi-icon icon-amber">
-                <Package :size="18" />
-              </div>
-            </div>
-            <div class="admin-kpi-value">
-              {{ duLieuBaoCao.tongSanPhamDaBan }}
-            </div>
-            <div class="text-muted small mt-1">
-              Hộp / gói đặc sản đóng gói xuất kho
-            </div>
+        <div class="kpi">
+          <div class="kpi-top">
+            <span>Sản phẩm đã xuất</span>
+            <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
+              <Package :size="18" />
+            </span>
           </div>
+          <strong>{{ duLieuBaoCao.tongSanPhamDaBan }}</strong>
+          <small>Hộp / gói đặc sản đóng gói xuất kho</small>
         </div>
 
         <!-- Khách hàng mua sắm -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">SỐ LƯỢNG KHÁCH HÀNG</span>
-              <div class="admin-kpi-icon icon-purple">
-                <Users :size="18" />
-              </div>
-            </div>
-            <div class="admin-kpi-value">
-              {{ duLieuBaoCao.soKhachHang }}
-            </div>
-            <div class="text-muted small mt-1">
-              Tỷ lệ hủy: <strong class="text-danger">{{ duLieuBaoCao.donDaHuy }} đơn</strong> ({{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donDaHuy / duLieuBaoCao.tongDonHang) * 100) : 0 }}%)
-            </div>
+        <div class="kpi">
+          <div class="kpi-top">
+            <span>Số lượng khách hàng</span>
+            <span class="kpi-icon" style="background-color: var(--ad-purple-bg); color: var(--ad-purple-text);">
+              <Users :size="18" />
+            </span>
           </div>
+          <strong>{{ duLieuBaoCao.soKhachHang }}</strong>
+          <small>Tỷ lệ hủy: <b>{{ duLieuBaoCao.donDaHuy }} đơn</b> ({{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donDaHuy / duLieuBaoCao.tongDonHang) * 100) : 0 }}%)</small>
         </div>
       </div>
 

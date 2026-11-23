@@ -1,95 +1,80 @@
 <template>
   <div class="quan-ly-tai-khoan">
-    <!-- 1. Header & Actions -->
-    <div class="admin-card p-3 p-md-4 mb-4">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="header-icon-box">
-            <Users :size="24" />
-          </div>
-          <div>
-            <div class="d-flex align-items-center gap-2">
-              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Quản Lý Tài Khoản Nhân Sự</h5>
-              <span class="admin-badge admin-badge-success">
-                {{ danhSachTaiKhoan.length }} nhân sự
-              </span>
-            </div>
-            <div class="text-muted small mt-1">
-              Kiểm soát truy cập, phân bổ vai trò và bảo mật đăng nhập cho nhân sự nội bộ NutriDaLat (AUTH-015 / FR-034)
-            </div>
-          </div>
+    <!-- 1. Header & Actions phong cách NutriDaLat Xem Thử -->
+    <div class="admin-heading mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="cat-overline">HỆ THỐNG NỘI BỘ</span>
+          <span class="live-tag">● TÀI KHOẢN NHÂN VIÊN</span>
         </div>
+        <h1>Quản lý tài khoản nội bộ</h1>
+        <p>Kiểm soát truy cập, phân bổ vai trò và bảo mật đăng nhập cho nhân sự nội bộ NutriDaLat (AUTH-015 / FR-034).</p>
+      </div>
 
-        <div class="d-flex align-items-center gap-2">
-          <button
-            @click="taiDuLieuTaiKhoan"
-            class="admin-btn-ghost"
-            :disabled="dangTai"
-            title="Tải lại dữ liệu"
-          >
-            <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
-            <span class="d-none d-sm-inline">Làm mới</span>
-          </button>
-          <button
-            @click="moModalTaoTaiKhoan"
-            class="admin-btn-primary"
-          >
-            <UserPlus :size="16" />
-            <span>Thêm Nhân Sự Mới</span>
-          </button>
-        </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          @click="moModalTaoTaiKhoan"
+          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
+        >
+          <UserPlus :size="15" />
+          <span>Thêm nhân viên</span>
+        </button>
+        <button
+          @click="taiDuLieuTaiKhoan"
+          class="admin-btn admin-btn-secondary admin-btn-sm"
+          :disabled="dangTai"
+          title="Tải lại dữ liệu"
+        >
+          <RotateCw :size="14" :class="{ 'spin-anim': dangTai }" />
+          <span class="d-none d-sm-inline">Làm mới</span>
+        </button>
       </div>
     </div>
 
-    <!-- 2. Thống kê nhanh Metric Cards -->
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-lg-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">TỔNG NHÂN SỰ</span>
-            <div class="admin-kpi-icon icon-blue">
-              <Users :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value">{{ danhSachTaiKhoan.length }}</div>
-          <div class="text-muted small mt-1">Hệ thống nội bộ NutriDaLat</div>
+    <!-- 2. Thống kê nhanh Metric Cards chuẩn NutriDaLat Xem Thử -->
+    <div class="admin-kpis">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Tổng nhân sự</span>
+          <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
+            <Users :size="18" />
+          </span>
         </div>
+        <strong>{{ danhSachTaiKhoan.length }}</strong>
+        <small>Hệ thống nội bộ NutriDaLat</small>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">ĐANG HOẠT ĐỘNG</span>
-            <div class="admin-kpi-icon icon-emerald">
-              <UserCheck :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value text-success">{{ soTaiKhoanHoatDong }}</div>
-          <div class="text-muted small mt-1">Sẵn sàng nhận nhiệm vụ</div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Đang hoạt động</span>
+          <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
+            <UserCheck :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-success-text);">{{ soTaiKhoanHoatDong }}</strong>
+        <small>Sẵn sàng nhận nhiệm vụ</small>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">TÀI KHOẢN TẠM KHÓA</span>
-            <div class="admin-kpi-icon icon-red">
-              <UserX :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value text-danger">{{ soTaiKhoanBiKhoa }}</div>
-          <div class="text-muted small mt-1">Bị đình chỉ đăng nhập</div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Tài khoản tạm khóa</span>
+          <span class="kpi-icon" style="background-color: var(--ad-danger-bg); color: var(--ad-danger-text);">
+            <UserX :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-danger-text);">{{ soTaiKhoanBiKhoa }}</strong>
+        <small>Bị đình chỉ đăng nhập</small>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">QUẢN TRỊ VIÊN</span>
-            <div class="admin-kpi-icon icon-amber">
-              <ShieldAlert :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value text-warning">{{ soQuanTriVien }}</div>
-          <div class="text-muted small mt-1">Có thẩm quyền cao nhất</div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Quản trị viên</span>
+          <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
+            <ShieldAlert :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-warning-text);">{{ soQuanTriVien }}</strong>
+        <small>Có thẩm quyền cao nhất</small>
       </div>
     </div>
 

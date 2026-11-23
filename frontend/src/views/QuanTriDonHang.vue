@@ -5,22 +5,19 @@ import {
   LayoutDashboard,
   Package,
   Layers,
-  Search,
-  Filter,
-  CheckCircle2,
-  Truck,
-  RotateCcw,
-  XCircle,
-  Eye,
-  AlertCircle,
-  RefreshCw,
-  Phone,
-  Clock,
-  ShieldCheck,
-  User,
-  TrendingUp,
   Tag,
+  TrendingUp,
   MessageSquare,
+  Users,
+  ShieldCheck,
+  Search,
+  Eye,
+  Check,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  RefreshCw,
+  Clock,
   Printer,
   ChevronLeft,
   ChevronRight,
@@ -30,20 +27,15 @@ import {
   Sun,
   Moon,
   LogOut,
-  Sliders,
   DollarSign,
-  AlertTriangle,
-  ArrowRight,
+  Truck,
+  Phone,
+  RotateCcw,
+  XCircle,
   Copy,
-  Calendar,
-  Check,
-  Sparkles,
+  ArrowRight,
   ArrowUpRight,
-  FileText,
-  Boxes,
-  Users,
   Bell,
-  ChevronDown,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
@@ -548,8 +540,13 @@ function layChuCaiDau(hoTen) {
 
 onMounted(async () => {
   if (!xacThucStore.daDangNhap) {
-    router.push('/login')
-    return
+    if (xacThucStore.token) {
+      await xacThucStore.layThongTinHienTai()
+    }
+    if (!xacThucStore.daDangNhap) {
+      router.push('/login')
+      return
+    }
   }
   if (typeof document !== 'undefined') {
     cheDoToi.value = document.documentElement.getAttribute('data-theme') === 'dark'
@@ -617,7 +614,7 @@ onMounted(async () => {
                 type="button"
                 class="nav-link-item w-100 d-flex align-items-center gap-2.5 py-2 px-3 rounded-3 text-start border-0 position-relative"
                 :class="{
-                  'active-menu': tabHienTai === item.ma,
+                  'active-menu adm-nav-on': tabHienTai === item.ma,
                   'menu-thu-gon justify-content-center px-1': thuGonSidebar,
                 }"
                 :title="item.ten"
@@ -641,6 +638,16 @@ onMounted(async () => {
           </ul>
         </div>
       </nav>
+
+      <!-- Ghi chú không gian nội bộ theo chuẩn NutriDaLat_GiaoDien_XemThu.html -->
+      <div v-show="!thuGonSidebar" class="admin-sidebar-note mx-3 mb-2">
+        <strong>KHÔNG GIAN NỘI BỘ</strong>
+        <span>Giao diện & số liệu vận hành thời gian thực</span>
+        <RouterLink to="/" class="d-flex align-items-center gap-1.5 mt-2">
+          <ArrowRight :size="13" />
+          <span>Trở lại cửa hàng</span>
+        </RouterLink>
+      </div>
 
       <!-- Khối Chân Sidebar: User Profile & Quick Actions -->
       <div class="chan-sidebar p-3 border-top d-flex flex-column gap-2">
@@ -814,84 +821,173 @@ onMounted(async () => {
         <!-- ============================================================
              TAB 1: TỔNG QUAN VẬN HÀNH (DASHBOARD EXECUTIVE)
              ============================================================ -->
-        <div v-if="tabHienTai === 'tong-quan'" class="tab-tong-quan">
-          <!-- 4 Thẻ KPI Điều Hành Doanh Thu & Đơn Hàng -->
-          <div class="row g-3 mb-4">
-            <!-- KPI 1: Doanh thu thực nhận COD -->
-            <div class="col-12 col-sm-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Doanh Thu Thu Tiền COD</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
-                    <DollarSign :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-success-text);">
-                  {{ dinhDangTienVnd(tongDoanhThuUocTinh) }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span class="fw-bold d-inline-flex align-items-center" style="color: var(--ad-success-text);">
-                    <ArrowUpRight :size="13" /> 100% COD
-                  </span>
-                  <span>Thu tiền mặt khi đồng kiểm</span>
-                </div>
+        <div v-if="tabHienTai === 'tong-quan'" class="tab-tong-quan admin-page-enter">
+          <!-- Tiêu đề trang phong cách NutriDaLat Xem Thử & Fitfood -->
+          <div class="admin-heading">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="live-tag">● VẬN HÀNH THỜI GIAN THỰC</span>
+                <span class="text-muted extra-small">Cập nhật liên tục</span>
               </div>
+              <h1>Một ngày tốt lành, {{ xacThucStore.nguoiDung?.hoTen || 'Quản trị viên' }}.</h1>
+              <p>Cùng theo dõi tiến độ kinh doanh và vận hành COD hôm nay của NutriDaLat.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button
+                type="button"
+                class="admin-btn admin-btn-secondary admin-btn-sm"
+                @click="chuyenTab('bao-cao')"
+              >
+                <TrendingUp :size="14" />
+                <span>Xem báo cáo</span>
+              </button>
+              <button
+                type="button"
+                class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
+                @click="chuyenTab('don-hang')"
+              >
+                <Package :size="14" />
+                <span>Xử lý đơn hàng</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Thẻ KPI Điều Hành Vận Hành (NutriDaLat Xem Thử kpi style) -->
+          <div class="admin-kpis">
+            <!-- KPI 1: Doanh thu thu tiền COD -->
+            <div class="kpi">
+              <div class="kpi-top">
+                <span>Doanh thu thu COD</span>
+                <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
+                  <DollarSign :size="19" />
+                </span>
+              </div>
+              <strong style="color: var(--ad-success-text);">{{ dinhDangTienVnd(tongDoanhThuUocTinh) }}</strong>
+              <small><b>↗ 100% COD</b> · Thu tiền mặt khi đồng kiểm</small>
             </div>
 
-            <!-- KPI 2: Tổng số đơn hàng -->
-            <div class="col-12 col-sm-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Tổng Đơn Hàng COD</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-info-bg); color: var(--ad-info-text);">
-                    <Package :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold text-heading mb-1">
-                  {{ tongSoDon }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span>{{ soDonHoanThanh }} đơn đã phát thành công</span>
-                </div>
+            <!-- KPI 2: Tổng đơn hàng -->
+            <div class="kpi">
+              <div class="kpi-top">
+                <span>Tổng đơn hàng</span>
+                <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
+                  <Package :size="19" />
+                </span>
               </div>
+              <strong>{{ tongSoDon }}</strong>
+              <small><b>{{ soDonChoXacNhan }}</b> đơn đang chờ xác nhận</small>
             </div>
 
-            <!-- KPI 3: Đơn chờ gọi xác nhận -->
-            <div class="col-12 col-sm-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Đơn Cần Gọi Xác Nhận</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
-                    <Phone :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-warning-text);">
-                  {{ soDonChoXacNhan }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span class="badge bg-warning text-dark px-1.5 py-0.5 fw-semibold" style="font-size: 0.68rem;">BR-017</span>
-                  <span>Gọi trong 24h trước khi gói</span>
-                </div>
+            <!-- KPI 3: Cảnh báo tồn kho -->
+            <div class="kpi">
+              <div class="kpi-top">
+                <span>Lô hàng cảnh báo</span>
+                <span class="kpi-icon" style="background-color: var(--ad-danger-bg); color: var(--ad-danger-text);">
+                  <Layers :size="19" />
+                </span>
               </div>
+              <strong :style="{ color: soLoSapHetHan > 0 ? 'var(--ad-danger-text)' : 'var(--ad-text-heading)' }">
+                {{ soLoSapHetHan }}
+              </strong>
+              <small>Lô hàng cận date &lt; 30 ngày hoặc sắp hết</small>
             </div>
 
-            <!-- KPI 4: Đang vận chuyển bưu tá -->
-            <div class="col-12 col-sm-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Đang Vận Chuyển COD</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-purple-bg); color: var(--ad-purple-text);">
-                    <Truck :size="20" />
+            <!-- KPI 4: Tỷ lệ giao thành công -->
+            <div class="kpi">
+              <div class="kpi-top">
+                <span>Tỷ lệ hoàn thành</span>
+                <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
+                  <CheckCircle2 :size="19" />
+                </span>
+              </div>
+              <strong style="color: var(--ad-primary);">{{ tyLeGiaoThanhCong }}%</strong>
+              <small><b>{{ soDonHoanThanh }} / {{ tongSoDon }}</b> đơn đã phát thành công</small>
+            </div>
+          </div>
+
+          <!-- KHỐI PHÂN TÍCH ANALYTICS: Biểu đồ SVG sóng + Tỷ trọng danh mục đặc sản -->
+          <div class="admin-analytics">
+            <!-- Panel Trái: Nhịp Bán Hàng 7 Ngày SVG Chart -->
+            <section class="admin-panel">
+              <div class="panel-title">
+                <h2>
+                  <TrendingUp :size="16" style="color: var(--ad-primary);" />
+                  <span>Nhịp bán hàng trong tuần</span>
+                </h2>
+                <small>7 ngày vận hành gần nhất</small>
+              </div>
+              <svg class="chart" viewBox="0 0 600 210" preserveAspectRatio="none" role="img" aria-label="Biểu đồ doanh thu 7 ngày">
+                <defs>
+                  <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="#244f38" stop-opacity=".22" />
+                    <stop offset="1" stop-color="#244f38" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <g stroke="#e0e8dc" stroke-dasharray="4 5">
+                  <path d="M0 40h600M0 90h600M0 140h600M0 190h600" />
+                </g>
+                <path d="M0 165C30 160 65 178 100 135S165 125 200 143S265 63 300 87S360 122 400 73S465 95 500 52S560 67 600 25V210H0Z" fill="url(#chartFill)" />
+                <path class="chart-line" d="M0 165C30 160 65 178 100 135S165 125 200 143S265 63 300 87S360 122 400 73S465 95 500 52S560 67 600 25" stroke="#244f38" stroke-width="3" fill="none" />
+              </svg>
+              <div class="chart-labels">
+                <span>Thứ 2</span>
+                <span>Thứ 3</span>
+                <span>Thứ 4</span>
+                <span>Thứ 5</span>
+                <span>Thứ 6</span>
+                <span>Thứ 7</span>
+                <span>Chủ nhật</span>
+              </div>
+            </section>
+
+            <!-- Panel Phải: Tỷ Trọng Nhóm Đặc Sản (Progress Bar Animation) -->
+            <section class="admin-panel">
+              <div class="panel-title">
+                <h2>
+                  <Layers :size="16" style="color: var(--ad-primary);" />
+                  <span>Nhóm đặc sản bán chạy</span>
+                </h2>
+                <small>Tỷ trọng doanh số</small>
+              </div>
+              <div class="category-bars">
+                <div>
+                  <div class="bar-label">
+                    <span>Trái cây sấy dẻo & Mứt hoa hồng</span>
+                    <span>38%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width: 38%;"></div>
                   </div>
                 </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-purple-text);">
-                  {{ soDonDangGiao }}
+                <div>
+                  <div class="bar-label">
+                    <span>Cà phê Cầu Đất Arabica mộc</span>
+                    <span>26%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width: 26%;"></div>
+                  </div>
                 </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span>Bưu tá đang đồng kiểm tận tay</span>
+                <div>
+                  <div class="bar-label">
+                    <span>Hạt dinh dưỡng Macca & Hạt điều</span>
+                    <span>18%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width: 18%;"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="bar-label">
+                    <span>Trà Oolong Cầu Đất & Trà Atiso</span>
+                    <span>18%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width: 18%;"></div>
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
           </div>
 
           <!-- QUY TRÌNH PIPELINE VẬN HÀNH ĐƠN HÀNG TRỰC QUAN (FLOW PIPELINE) -->
@@ -983,21 +1079,20 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- DANH SÁCH ĐƠN HÀNG CẦN XỬ LÝ GẤP (ACTION LIST) -->
-          <div class="admin-card p-4 mb-4">
-            <div class="d-flex align-items-center justify-content-between mb-3.5">
+          <!-- DANH SÁCH ĐƠN HÀNG CẦN XỬ LÝ GẤP (FITFOOD CAT-CARD STYLE) -->
+          <section class="cat-card mb-4">
+            <div class="cat-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="d-flex align-items-center gap-2">
                 <div class="p-1.5 rounded-3 bg-warning-subtle text-warning">
                   <AlertTriangle :size="18" />
                 </div>
                 <div>
                   <h2 class="h6 fw-bold text-heading mb-0">Đơn Hàng Cần Liên Hệ & Xử Lý Ưu Tiên</h2>
-                  <span class="text-muted extra-small">Cần nhân viên bán hàng gọi điện xác nhận trong 24h</span>
+                  <p class="text-muted extra-small mb-0">Cần nhân viên bán hàng gọi điện xác nhận trong 24h</p>
                 </div>
               </div>
-              <span class="admin-badge admin-badge-warning">
-                <span class="admin-dot bg-warning"></span>
-                <span>{{ donHangUuTien.length }} đơn cần gọi</span>
+              <span class="cat-pill cat-pill-off">
+                {{ donHangUuTien.length }} đơn cần gọi
               </span>
             </div>
 
@@ -1007,135 +1102,154 @@ onMounted(async () => {
               <p class="text-muted extra-small mb-0">Tất cả đơn hàng đều đã được gọi điện và bàn giao đóng gói.</p>
             </div>
 
-            <div v-else class="admin-table-container">
-              <div class="table-responsive">
-                <table class="admin-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 130px;">Mã Đơn</th>
-                      <th>Khách Hàng & SĐT</th>
-                      <th>Địa Chỉ Nhận</th>
-                      <th class="text-end" style="width: 140px;">Thu COD</th>
-                      <th class="text-center" style="width: 140px;">Trạng Thái</th>
-                      <th class="text-center" style="width: 180px;">Thao Tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="don in donHangUuTien" :key="don.id">
-                      <td>
-                        <strong class="text-success font-monospace small">{{ don.maDonHang }}</strong>
-                      </td>
-                      <td>
-                        <div class="fw-semibold text-heading">{{ don.hoTenNguoiNhan }}</div>
-                        <a :href="`tel:${don.soDienThoai}`" class="text-decoration-none text-muted extra-small d-inline-flex align-items-center gap-1 mt-0.5">
-                          <Phone :size="12" class="text-success" />
-                          <span>{{ don.soDienThoai }}</span>
-                        </a>
-                      </td>
-                      <td class="text-muted small text-truncate" style="max-width: 220px;">
-                        {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
-                      </td>
-                      <td class="text-end fw-bold text-heading">
-                        {{ dinhDangTienVnd(don.tongCod) }}
-                      </td>
-                      <td class="text-center">
-                        <span class="admin-badge" :class="layMauTrangThai(don.trangThai)">
-                          <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
-                          <span>{{ layTenTrangThai(don.trangThai) }}</span>
-                        </span>
-                      </td>
-                      <td class="text-center">
-                        <div class="d-inline-flex gap-1.5">
-                          <button
-                            v-if="don.trangThai === 'CHO_XAC_NHAN'"
-                            class="admin-btn admin-btn-primary admin-btn-sm"
-                            @click="yeuCauXacNhanDon(don.id)"
-                            title="Xác nhận gọi điện và trừ kho"
-                          >
-                            <Check :size="13" />
-                            <span>Xác nhận</span>
-                          </button>
-                          <button
-                            class="admin-btn admin-btn-secondary admin-btn-sm"
-                            @click="xemChiTiet(don.id)"
-                            title="Xem chi tiết đơn"
-                          >
-                            <Eye :size="13" />
-                            <span>Chi tiết</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            <div v-else class="cat-table-wrap">
+              <table class="cat-table">
+                <thead>
+                  <tr>
+                    <th style="width: 140px;">MÃ ĐƠN</th>
+                    <th>KHÁCH HÀNG & SĐT</th>
+                    <th>ĐỊA CHỈ NHẬN HÀNG</th>
+                    <th class="text-end" style="width: 140px;">THU COD</th>
+                    <th class="text-center" style="width: 140px;">TRẠNG THÁI</th>
+                    <th class="text-center" style="width: 180px;">THAO TÁC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="don in donHangUuTien" :key="don.id">
+                    <td>
+                      <strong class="cat-id font-monospace small">{{ don.maDonHang }}</strong>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-heading">{{ don.hoTenNguoiNhan }}</div>
+                      <a :href="`tel:${don.soDienThoai}`" class="text-decoration-none text-muted extra-small d-inline-flex align-items-center gap-1 mt-0.5">
+                        <Phone :size="12" class="text-success" />
+                        <span>{{ don.soDienThoai }}</span>
+                      </a>
+                    </td>
+                    <td class="text-muted small text-truncate" style="max-width: 240px;">
+                      {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
+                    </td>
+                    <td class="text-end fw-bold text-heading">
+                      {{ dinhDangTienVnd(don.tongCod) }}
+                    </td>
+                    <td class="text-center">
+                      <span class="cat-pill" :class="don.trangThai === 'CHO_XAC_NHAN' ? 'cat-pill-off' : 'cat-pill-on'">
+                        {{ layTenTrangThai(don.trangThai) }}
+                      </span>
+                    </td>
+                    <td class="text-center">
+                      <div class="d-inline-flex gap-1.5">
+                        <button
+                          v-if="don.trangThai === 'CHO_XAC_NHAN'"
+                          class="admin-btn admin-btn-primary admin-btn-sm"
+                          @click="yeuCauXacNhanDon(don.id)"
+                          title="Xác nhận gọi điện và trừ kho"
+                        >
+                          <Check :size="13" />
+                          <span>Xác nhận</span>
+                        </button>
+                        <button
+                          class="admin-btn admin-btn-secondary admin-btn-sm"
+                          @click="xemChiTiet(don.id)"
+                          title="Xem chi tiết đơn"
+                        >
+                          <Eye :size="13" />
+                          <span>Chi tiết</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </div>
+          </section>
         </div>
 
         <!-- ============================================================
              TAB 2: QUẢN LÝ ĐƠN HÀNG & VẬN HÀNH COD (ORDERS MANAGEMENT)
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'don-hang'" class="tab-don-hang">
-          <!-- Thanh công cụ tìm kiếm và lọc trạng thái -->
-          <div class="admin-card p-3 mb-4">
-            <div class="row g-2.5 align-items-center">
-              <div class="col-12 col-md-5">
-                <div class="position-relative">
-                  <input
-                    v-model="tuKhoa"
-                    type="text"
-                    class="admin-input ps-5"
-                    placeholder="Tìm mã đơn (NDL-...), số điện thoại, người nhận..."
-                    @keyup.enter="taiDanhSachDonHang"
-                  />
-                  <Search :size="16" class="position-absolute text-muted" style="left: 14px; top: 50%; transform: translateY(-50%);" />
-                  <button
-                    v-if="tuKhoa"
-                    type="button"
-                    class="btn btn-sm btn-link text-muted position-absolute p-0"
-                    style="right: 12px; top: 50%; transform: translateY(-50%);"
-                    @click="tuKhoa = ''; taiDanhSachDonHang()"
-                  >
-                    <X :size="14" />
-                  </button>
-                </div>
+        <div v-else-if="tabHienTai === 'don-hang'" class="tab-don-hang admin-page-enter">
+          <!-- Page Heading NutriDaLat Phong Cách Chuẩn -->
+          <div class="admin-heading mb-4">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="cat-overline">NUTRIDALAT / ĐƠN HÀNG COD</span>
+                <span class="live-tag">● HỆ THỐNG TRỰC TUYẾN</span>
               </div>
-
-              <div class="col-12 col-md-7 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-                <select v-model="trangThaiLoc" class="admin-select w-auto" @change="taiDanhSachDonHang">
-                  <option value="">Tất cả trạng thái ({{ tongSoDon }})</option>
-                  <option value="CHO_XAC_NHAN">Chờ xác nhận ({{ soDonChoXacNhan }})</option>
-                  <option value="DANG_CHUAN_BI">Đang chuẩn bị ({{ soDonDangChuanBi }})</option>
-                  <option value="DANG_GIAO">Đang giao COD ({{ soDonDangGiao }})</option>
-                  <option value="GIAO_THANH_CONG">Giao thành công ({{ soDonHoanThanh }})</option>
-                  <option value="GIAO_THAT_BAI">Giao thất bại</option>
-                  <option value="CHO_HOAN_HANG">Chờ hoàn hàng</option>
-                  <option value="DA_HOAN_HANG">Đã hoàn hàng</option>
-                  <option value="DA_HUY">Đã hủy</option>
-                </select>
-
-                <button class="admin-btn admin-btn-primary admin-btn-sm px-3" @click="taiDanhSachDonHang">
-                  <Search :size="14" />
-                  <span>Tìm kiếm</span>
-                </button>
-              </div>
+              <h1>Quản lý đơn hàng</h1>
+              <p>Theo dõi từ lúc tiếp nhận, gọi xác nhận đến khi bưu tá giao COD tận tay khách hàng (Quy trình V2.1 REV2).</p>
             </div>
           </div>
 
-          <!-- Bảng danh sách đơn hàng -->
-          <div class="admin-table-container">
-            <div class="table-responsive">
-              <table class="admin-table">
+          <section class="cat-card mb-4">
+            <div class="cat-card-header">
+              <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
+                <div>
+                  <h2 class="h5 fw-bold text-heading mb-0">Danh sách đơn hàng</h2>
+                  <p class="text-muted small mb-0">Tìm thấy {{ danhSachDonHang.length }} đơn hàng trên hệ thống.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fitfood style Filter Form -->
+            <div class="cat-filters">
+              <label class="cat-search-label" for="tuKhoaTimKiem">Tìm kiếm</label>
+              <input
+                id="tuKhoaTimKiem"
+                v-model="tuKhoa"
+                type="search"
+                placeholder="Mã đơn (NDL-...), số điện thoại, người nhận…"
+                @keyup.enter="taiDanhSachDonHang"
+              />
+
+              <label class="cat-search-label" for="locTrangThai">Trạng thái</label>
+              <select
+                id="locTrangThai"
+                v-model="trangThaiLoc"
+                @change="taiDanhSachDonHang"
+              >
+                <option value="">Tất cả trạng thái ({{ tongSoDon }})</option>
+                <option value="CHO_XAC_NHAN">Chờ xác nhận ({{ soDonChoXacNhan }})</option>
+                <option value="DANG_CHUAN_BI">Đang chuẩn bị ({{ soDonDangChuanBi }})</option>
+                <option value="DANG_GIAO">Đang giao COD ({{ soDonDangGiao }})</option>
+                <option value="GIAO_THANH_CONG">Giao thành công ({{ soDonHoanThanh }})</option>
+                <option value="GIAO_THAT_BAI">Giao thất bại</option>
+                <option value="CHO_HOAN_HANG">Chờ hoàn hàng</option>
+                <option value="DA_HOAN_HANG">Đã hoàn hàng</option>
+                <option value="DA_HUY">Đã hủy</option>
+              </select>
+
+              <button
+                type="button"
+                class="cat-filter-btn"
+                :disabled="dangTai"
+                @click="taiDanhSachDonHang"
+              >
+                <Search :size="14" class="me-1" />
+                <span>Tìm kiếm</span>
+              </button>
+
+              <button
+                type="button"
+                class="cat-clear btn btn-link p-0 text-decoration-none"
+                @click="tuKhoa = ''; trangThaiLoc = ''; taiDanhSachDonHang()"
+              >
+                Xóa lọc
+              </button>
+            </div>
+
+            <!-- Fitfood Table Wrap -->
+            <div class="cat-table-wrap">
+              <table class="cat-table">
                 <thead>
                   <tr>
-                    <th style="width: 140px;">Mã Đơn Hàng</th>
-                    <th>Người Nhận & SĐT</th>
-                    <th>Địa Chỉ Giao Hàng</th>
-                    <th class="text-end" style="width: 130px;">Thu COD</th>
-                    <th class="text-center" style="width: 150px;">Trạng Thái</th>
-                    <th class="text-center" style="width: 140px;">Thời Gian</th>
-                    <th class="text-center" style="min-width: 180px;">Thao Tác Nghiệp Vụ</th>
+                    <th style="width: 140px;">MÃ ĐƠN HÀNG</th>
+                    <th>NGƯỜI NHẬN & SĐT</th>
+                    <th>ĐỊA CHỈ GIAO HÀNG</th>
+                    <th class="text-end" style="width: 130px;">THU COD</th>
+                    <th class="text-center" style="width: 150px;">TRẠNG THÁI</th>
+                    <th class="text-center" style="width: 130px;">NGÀY ĐẶT</th>
+                    <th class="text-center" style="min-width: 180px;">THAO TÁC</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1278,48 +1392,48 @@ onMounted(async () => {
                 </tbody>
               </table>
             </div>
-          </div>
+          </section>
         </div>
 
         <!-- ============================================================
              TAB 3: KHO HÀNG & BIẾN THỂ (INVENTORY & PRODUCT MANAGEMENT)
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'kho-san-pham'" class="tab-kho-san-pham">
+        <div v-else-if="tabHienTai === 'kho-san-pham'" class="tab-kho-san-pham admin-page-enter">
           <QuanLyKhoSanPhamTab />
         </div>
 
         <!-- ============================================================
              TAB 4: QUẢN LÝ VOUCHER & KHUYẾN MÃI
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'voucher'" class="tab-voucher">
+        <div v-else-if="tabHienTai === 'voucher'" class="tab-voucher admin-page-enter">
           <QuanLyVoucherTab />
         </div>
 
         <!-- ============================================================
              TAB 5: BÁO CÁO DOANH THU & THỐNG KÊ
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'thong-ke'" class="tab-thong-ke">
+        <div v-else-if="tabHienTai === 'thong-ke'" class="tab-thong-ke admin-page-enter">
           <BaoCaoThongKeTab />
         </div>
 
         <!-- ============================================================
              TAB 6: HỖ TRỢ CSKH TRỰC TUYẾN
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'chat'" class="tab-chat">
+        <div v-else-if="tabHienTai === 'chat'" class="tab-chat admin-page-enter">
           <HoTroChatAdminTab />
         </div>
 
         <!-- ============================================================
              TAB 7: QUẢN LÝ TÀI KHOẢN NHÂN SỰ NỘI BỘ
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'tai-khoan'" class="tab-tai-khoan">
+        <div v-else-if="tabHienTai === 'tai-khoan'" class="tab-tai-khoan admin-page-enter">
           <QuanLyTaiKhoanTab />
         </div>
 
         <!-- ============================================================
              TAB 8: MA TRẬN PHÂN QUYỀN RBAC (33 QUYỀN)
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'phan-quyen'" class="tab-phan-quyen">
+        <div v-else-if="tabHienTai === 'phan-quyen'" class="tab-phan-quyen admin-page-enter">
           <QuanLyPhanQuyenTab />
         </div>
       </main>

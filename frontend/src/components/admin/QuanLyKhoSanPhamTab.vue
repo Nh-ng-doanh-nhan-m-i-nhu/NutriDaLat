@@ -205,6 +205,38 @@ onMounted(() => {
 
 <template>
   <div class="quan-ly-kho-san-pham">
+    <!-- Heading phong cách NutriDaLat Xem Thử -->
+    <div class="admin-heading mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="cat-overline">KHO HÀNG & QUY CÁCH</span>
+          <span class="live-tag">● TỒN KHO THỜI GIAN THỰC</span>
+        </div>
+        <h1>Danh mục sản phẩm & Tồn kho</h1>
+        <p>Quản lý quy cách đóng gói, định mức an toàn và điều chỉnh xuất nhập kho theo chuẩn D-06.</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          v-if="xacThucStore.coQuyen('SAN_PHAM_THEM')"
+          type="button"
+          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
+          @click="moModalTaoSanPham = true"
+        >
+          <Plus :size="15" />
+          <span>Thêm sản phẩm</span>
+        </button>
+        <button
+          type="button"
+          class="admin-btn admin-btn-secondary admin-btn-sm"
+          :disabled="dangTai"
+          @click="taiDanhSachTonKho"
+        >
+          <RefreshCw :size="14" :class="{ 'spin-anim': dangTai }" />
+          <span>Làm mới</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Banner thông báo -->
     <div v-if="thongBaoThanhCong" class="alert alert-success d-flex align-items-center justify-content-between p-3 rounded-3 shadow-sm mb-3">
       <div class="d-flex align-items-center gap-2">
@@ -222,64 +254,56 @@ onMounted(() => {
       <button type="button" class="btn-close btn-close-sm" @click="thongBaoLoi = ''"></button>
     </div>
 
-    <!-- Thanh chỉ số tổng quan kho nhanh -->
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Tổng Quy Cách / SKU</span>
-            <div class="admin-kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
-              <Package :size="20" />
-            </div>
-          </div>
-          <div class="h3 fw-bold text-heading mb-1">{{ tongSoBienThe }}</div>
-          <span class="text-muted extra-small">Quy cách đóng gói đặc sản Đà Lạt</span>
+    <!-- 4 Thẻ KPI Kho chuẩn NutriDaLat Xem Thử -->
+    <div class="admin-kpis">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Tổng SKU quy cách</span>
+          <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
+            <Package :size="18" />
+          </span>
         </div>
+        <strong>{{ tongSoBienThe }}</strong>
+        <small>Quy cách đóng gói đặc sản Đà Lạt</small>
       </div>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Đủ Tồn Kho An Toàn</span>
-            <div class="admin-kpi-icon" style="background-color: var(--ad-info-bg); color: var(--ad-info-text);">
-              <CheckCircle2 :size="20" />
-            </div>
-          </div>
-          <div class="h3 fw-bold mb-1" style="color: var(--ad-success-text);">
-            {{ danhSachTonKho.filter((b) => b.soLuongTon > 10).length }}
-          </div>
-          <span class="text-muted extra-small">Tồn > 10 gói, sẵn sàng xuất kho</span>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Đủ tồn an toàn</span>
+          <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
+            <CheckCircle2 :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-success-text);">
+          {{ danhSachTonKho.filter((b) => b.soLuongTon > 10).length }}
+        </strong>
+        <small>Tồn &gt; 10 gói, sẵn sàng xuất kho</small>
       </div>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Cảnh Báo Sắp Hết Hàng</span>
-            <div class="admin-kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
-              <AlertTriangle :size="20" />
-            </div>
-          </div>
-          <div class="h3 fw-bold mb-1" style="color: var(--ad-warning-text);">
-            {{ danhSachTonKho.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10).length }}
-          </div>
-          <span class="text-muted extra-small">Tồn từ 1 - 10 gói, cần đóng gói thêm</span>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Cảnh báo sắp hết</span>
+          <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
+            <AlertTriangle :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-warning-text);">
+          {{ danhSachTonKho.filter((b) => b.soLuongTon > 0 && b.soLuongTon <= 10).length }}
+        </strong>
+        <small>Tồn 1 - 10 gói, cần đóng gói thêm</small>
       </div>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="admin-kpi-card h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-medium">Hết Hàng Trong Kho</span>
-            <div class="admin-kpi-icon" style="background-color: var(--ad-danger-bg); color: var(--ad-danger-text);">
-              <Archive :size="20" />
-            </div>
-          </div>
-          <div class="h3 fw-bold mb-1" style="color: var(--ad-danger-text);">
-            {{ danhSachTonKho.filter((b) => b.soLuongTon <= 0).length }}
-          </div>
-          <span class="text-muted extra-small">Tồn = 0 (Website tự hiện Tạm hết)</span>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Hết hàng trong kho</span>
+          <span class="kpi-icon" style="background-color: var(--ad-danger-bg); color: var(--ad-danger-text);">
+            <Archive :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-danger-text);">
+          {{ danhSachTonKho.filter((b) => b.soLuongTon <= 0).length }}
+        </strong>
+        <small>Tồn = 0 (Website tự hiện Tạm hết)</small>
       </div>
     </div>
 

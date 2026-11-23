@@ -116,14 +116,7 @@ function dangXuat() {
             <span class="chu-chay-theo d-none d-sm-inline-block ms-1">Đang giao nhanh COD</span>
           </div>
         </div>
-        <!-- Thông điệp cam kết tinh gọn bên phải -->
-        <div class="d-none d-lg-flex align-items-center justify-content-end gap-3 extra-small text-muted h-100 pe-2">
-          <span>🌲 Đặc sản Đà Lạt chính gốc 1.500m</span>
-          <span>•</span>
-          <span>📦 Kiểm tra hàng trước thanh toán (Đồng kiểm COD)</span>
-          <span>•</span>
-          <span>📞 Hotline: 0388.880.701</span>
-        </div>
+
       </div>
     </div>
 

@@ -1,49 +1,38 @@
 <template>
   <div class="quan-ly-phan-quyen">
-    <!-- 1. Header & Quick Overview -->
-    <div class="admin-card p-3 p-md-4 mb-4">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="header-icon-box">
-            <Shield :size="24" />
-          </div>
-          <div>
-            <div class="d-flex align-items-center gap-2">
-              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Ma Trận Phân Quyền RBAC</h5>
-              <span class="admin-badge admin-badge-success">
-                33 Quyền Nguyên Tử
-              </span>
-            </div>
-            <div class="text-muted small mt-1">
-              Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege)
-            </div>
-          </div>
+    <!-- 1. Header & Quick Overview chuẩn NutriDaLat Xem Thử -->
+    <div class="admin-heading mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="cat-overline">AN NINH & BẢO MẬT</span>
+          <span class="live-tag">● 33 QUYỀN NGUYÊN TỬ RBAC</span>
         </div>
+        <h1>Vai trò & Phân quyền</h1>
+        <p>Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege).</p>
+      </div>
 
-        <div class="d-flex align-items-center gap-2">
-          <button
-            @click="taiDuLieu"
-            class="admin-btn-ghost"
-            :disabled="dangTai"
-            title="Tải lại ma trận quyền"
-          >
-            <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
-            <span class="d-none d-sm-inline">Làm mới</span>
-          </button>
-
-          <button
-            @click="luuPhanQuyen"
-            class="admin-btn-primary"
-            :disabled="dangLuu || !coThayDoi"
-          >
-            <span v-if="dangLuu" class="spinner-border spinner-border-sm"></span>
-            <Save v-else :size="16" />
-            <span>Lưu Ma Trận Quyền</span>
-            <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill x-small">
-              Đã sửa
-            </span>
-          </button>
-        </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          @click="luuPhanQuyen"
+          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
+          :disabled="dangLuu || !coThayDoi"
+        >
+          <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
+          <Save v-else :size="15" />
+          <span>Lưu ma trận quyền</span>
+          <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill extra-small">
+            Đã sửa
+          </span>
+        </button>
+        <button
+          @click="taiDuLieu"
+          class="admin-btn admin-btn-secondary admin-btn-sm"
+          :disabled="dangTai"
+          title="Tải lại ma trận quyền"
+        >
+          <RotateCw :size="14" :class="{ 'spin-anim': dangTai }" />
+          <span class="d-none d-sm-inline">Làm mới</span>
+        </button>
       </div>
     </div>
 

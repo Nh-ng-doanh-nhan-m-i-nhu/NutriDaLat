@@ -246,95 +246,85 @@ onMounted(() => {
 
 <template>
   <div class="quan-ly-voucher">
-    <!-- Tiêu đề & Nút hành động -->
-    <div class="admin-card p-3 p-md-4 mb-4">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="voucher-icon-header">
-            <Ticket :size="24" />
-          </div>
-          <div>
-            <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Quản Lý Mã Khuyến Mãi & Voucher</h5>
-            <div class="text-muted small">Chính sách ưu đãi, coupon chiết khấu và kích cầu giỏ hàng đặc sản Đà Lạt</div>
-          </div>
+    <!-- Tiêu đề & Nút hành động phong cách NutriDaLat Xem Thử -->
+    <div class="admin-heading mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="cat-overline">TIẾP THỊ & KHUYẾN MÃI</span>
+          <span class="live-tag">● CHÍNH SÁCH ƯU ĐÃI</span>
         </div>
+        <h1>Quản lý mã khuyến mãi & Voucher</h1>
+        <p>Thiết lập coupon chiết khấu, hạn mức đơn tối thiểu và kích cầu giỏ hàng đặc sản Đà Lạt.</p>
+      </div>
 
-        <div class="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            class="admin-btn-ghost"
-            :disabled="dangTai"
-            @click="taiDanhSach"
-            title="Làm mới danh sách"
-          >
-            <RefreshCw :size="15" :class="{ 'spin-animation': dangTai }" />
-            <span class="d-none d-sm-inline">Làm mới</span>
-          </button>
-
-          <button
-            v-if="xacThucStore.laAdmin"
-            type="button"
-            class="admin-btn-primary"
-            @click="moFormTaoMoi"
-          >
-            <Plus :size="16" />
-            <span>Tạo Voucher Mới</span>
-          </button>
-        </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          v-if="xacThucStore.laAdmin"
+          type="button"
+          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
+          @click="moFormTaoMoi"
+        >
+          <Plus :size="15" />
+          <span>Tạo voucher mới</span>
+        </button>
+        <button
+          type="button"
+          class="admin-btn admin-btn-secondary admin-btn-sm"
+          :disabled="dangTai"
+          @click="taiDanhSach"
+          title="Làm mới danh sách"
+        >
+          <RefreshCw :size="14" :class="{ 'spin-anim': dangTai }" />
+          <span>Làm mới</span>
+        </button>
       </div>
     </div>
 
     <!-- 3 Thẻ KPI tóm tắt chính sách ưu đãi -->
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-md-4">
-        <div
-          class="admin-kpi-card cursor-pointer"
-          :class="{ 'kpi-active': boLocTrangThai === 'TAT_CA' }"
-          @click="boLocTrangThai = 'TAT_CA'"
-        >
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">TỔNG MÃ KHUYẾN MÃI</span>
-            <div class="admin-kpi-icon icon-emerald">
-              <Ticket :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value">{{ tongSoVoucher }}</div>
-          <div class="text-muted small mt-1">Toàn bộ chương trình đã thiết lập</div>
+    <div class="admin-kpis" style="grid-template-columns: repeat(3, 1fr);">
+      <div
+        class="kpi cursor-pointer"
+        :class="{ 'border-success': boLocTrangThai === 'TAT_CA' }"
+        @click="boLocTrangThai = 'TAT_CA'"
+      >
+        <div class="kpi-top">
+          <span>Tổng mã khuyến mãi</span>
+          <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
+            <Ticket :size="18" />
+          </span>
         </div>
+        <strong>{{ tongSoVoucher }}</strong>
+        <small>Toàn bộ chương trình đã thiết lập</small>
       </div>
 
-      <div class="col-12 col-md-4">
-        <div
-          class="admin-kpi-card cursor-pointer"
-          :class="{ 'kpi-active': boLocTrangThai === 'DANG_AP_DUNG' }"
-          @click="boLocTrangThai = 'DANG_AP_DUNG'"
-        >
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">ĐANG HIỆU LỰC</span>
-            <div class="admin-kpi-icon icon-emerald">
-              <CheckCircle2 :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value text-success">{{ voucherDangApDung }}</div>
-          <div class="text-muted small mt-1">Khách hàng có thể nhập tại giỏ hàng</div>
+      <div
+        class="kpi cursor-pointer"
+        :class="{ 'border-success': boLocTrangThai === 'DANG_AP_DUNG' }"
+        @click="boLocTrangThai = 'DANG_AP_DUNG'"
+      >
+        <div class="kpi-top">
+          <span>Đang hiệu lực</span>
+          <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
+            <CheckCircle2 :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-success-text);">{{ voucherDangApDung }}</strong>
+        <small><b>Sẵn sàng</b> khách nhập tại giỏ hàng</small>
       </div>
 
-      <div class="col-12 col-md-4">
-        <div
-          class="admin-kpi-card cursor-pointer"
-          :class="{ 'kpi-active': boLocTrangThai === 'DA_TAT' }"
-          @click="boLocTrangThai = 'DA_TAT'"
-        >
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-muted small fw-semibold">HẾT HẠN / TẠM DỪNG</span>
-            <div class="admin-kpi-icon icon-amber">
-              <AlertCircle :size="18" />
-            </div>
-          </div>
-          <div class="admin-kpi-value text-muted">{{ voucherDaTat }}</div>
-          <div class="text-muted small mt-1">Đã tắt kích hoạt hoặc quá hạn</div>
+      <div
+        class="kpi cursor-pointer"
+        :class="{ 'border-success': boLocTrangThai === 'DA_TAT' }"
+        @click="boLocTrangThai = 'DA_TAT'"
+      >
+        <div class="kpi-top">
+          <span>Hết hạn / Tạm dừng</span>
+          <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
+            <AlertCircle :size="18" />
+          </span>
         </div>
+        <strong style="color: var(--ad-warning-text);">{{ voucherDaTat }}</strong>
+        <small>Đã tắt kích hoạt hoặc quá hạn</small>
       </div>
     </div>
 
