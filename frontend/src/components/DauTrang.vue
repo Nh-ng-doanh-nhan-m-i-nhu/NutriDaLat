@@ -130,12 +130,8 @@ function dangXuat() {
 
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <LogoNutriDaLat rut-gon an-mo-ta class="dau-hieu-nutri" />
-          <span class="thuong-hieu-ten">
-            <strong>NutriDaLat</strong>
-            <small>Quà tặng &amp; Đặc sản Đà Lạt</small>
-          </span>
+        <RouterLink to="/" class="thuong-hieu thuong-hieu-chuan text-decoration-none flex-shrink-0" aria-label="NutriDaLat – Trang chủ">
+          <LogoNutriDaLat bien-the="dau-trang" :dao-mau="cheDoToi" an-mo-ta />
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -323,9 +319,6 @@ function dangXuat() {
   color: var(--mau-vang-da-quy);
 }
 
-.thuong-hieu-ten { display: grid; color: var(--mau-chu-chinh); line-height: 1.15; }
-.thuong-hieu-ten strong { font-family: Georgia, serif; font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
-.thuong-hieu-ten small { font-size: clamp(0.58rem, 1.4vw, 0.72rem); }
 
 /* Header */
 .dau-trang {
@@ -499,10 +492,17 @@ function dangXuat() {
   border-color: #384b3e !important;
 }
 
-.dau-hieu-nutri { --rong-logo: 50px; --bo-logo: 4px; }
 .dau-trang { background:rgb(253 251 245 / .96); }
-.thuong-hieu-ten strong { color:#173c2a; }
-:global([data-theme="dark"]) .thuong-hieu-ten strong { color:var(--mau-chu-chinh); }
 @media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
-@media (max-width: 420px) { .dau-hieu-nutri { --rong-logo: 38px; } }
+
+.thuong-hieu-chuan { display: block; padding: 9px; }
+@media (min-width: 1400px) { .thuong-hieu-chuan { padding: 19.5px; } }
+@media (min-width: 576px) and (max-width: 1199px) {
+  .dau-trang .khung-tim-kiem { max-width: 132px; }
+  .dau-trang nav { gap: .7rem !important; }
+}
+@media (max-width: 375px) {
+  .dau-trang .container > div { gap: .5rem !important; }
+  .thuong-hieu-chuan { padding-inline: 5px; }
+}
 </style>

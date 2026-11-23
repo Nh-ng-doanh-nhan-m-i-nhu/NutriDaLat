@@ -328,10 +328,10 @@ onBeforeUnmount(() => {
       >
         <!-- Header đầu trang -->
         <header ref="topRef" class="nd-top">
-          <LogoNutriDaLat rut-gon an-mo-ta class="nd-symbol" />
+          <LogoNutriDaLat bien-the="bieu-tuong" an-mo-ta class="nd-symbol" />
           <div>
             <div class="nd-brand">NutriDaLat</div>
-            <div class="nd-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
+            <div class="nd-tagline">Cao nguyên trong từng món quà</div>
           </div>
           <div class="nd-top-note">KHÔNG GIAN QUẢN TRỊ</div>
         </header>
@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
           <!-- Cột phải: Lời chào đón nhận diện thương hiệu -->
           <div ref="welcomeRef" class="nd-welcome" aria-hidden="true">
             <div class="nd-eyebrow">NUTRIDALAT</div>
-            <h3>Tinh hoa Đà Lạt<br>trong từng món quà.</h3>
+            <h3>Cao nguyên<br>trong từng món quà</h3>
             <p>Chào mừng bạn trở lại với không gian làm việc NutriDaLat.</p>
             <div class="nd-welcome-rule"></div>
           </div>
@@ -459,7 +459,7 @@ onBeforeUnmount(() => {
 
         <!-- Chân trang -->
         <div ref="bottomRef" class="nd-bottom">
-          NutriDaLat · Từ cao nguyên, gửi trọn yêu thương
+          NutriDaLat · Cao nguyên trong từng món quà
         </div>
       </section>
 
@@ -468,10 +468,10 @@ onBeforeUnmount(() => {
 
       <!-- Màn hình chào mừng quét qua khi vừa vào trang (Center Intro) -->
       <div ref="introRef" class="nd-intro" aria-hidden="true">
-        <LogoNutriDaLat rut-gon an-mo-ta class="nd-intro-symbol" />
+        <LogoNutriDaLat bien-the="chao" an-mo-ta class="nd-intro-symbol" />
         <div class="nd-intro-kicker">CHÀO MỪNG BẠN ĐẾN VỚI</div>
         <div class="nd-intro-brand">NutriDaLat</div>
-        <div class="nd-intro-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
+        <div class="nd-intro-tagline">Cao nguyên trong từng món quà</div>
       </div>
     </div>
 
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-.nd-symbol { --rong-logo: 48px; }
+.nd-symbol { --rong-logo: 44px; margin: 11px; }
 
 .nd-brand {
   font: 26px/1.1 'Be Vietnam Pro', Georgia, serif;
@@ -853,7 +853,7 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
-.nd-intro-symbol { --rong-logo: 88px; margin-bottom: 6px; }
+.nd-intro-symbol { margin: 14px; }
 
 .nd-intro-kicker {
   font-size: 11px;

@@ -363,7 +363,7 @@ onUnmounted(() => {
       <div class="container bo-cuc-bia">
         <div class="loi-gioi-thieu-bia">
           <p class="thuong-hieu-bia">Quà tặng &amp; Đặc sản Đà Lạt</p>
-          <h1 id="slogan">Tinh hoa Đà Lạt<br />trong từng <em>món quà</em></h1>
+          <h1 id="slogan">Cao nguyên<br />trong từng <em>món quà</em></h1>
           <p class="mo-ta-bia">Hành trình thưởng thức đặc sản nguyên bản từ đỉnh đồi sương mù Cầu Đất đến thung lũng màu mỡ Đơn Dương.</p>
           <div class="nut-bia">
             <RouterLink to="/san-pham" class="btn nut-chinh">Khám phá đặc sản <ArrowRight :size="17" /></RouterLink>
@@ -911,7 +911,7 @@ onUnmounted(() => {
       <div class="container">
         <div class="row align-items-center g-4">
           <div class="col-12 col-md-6 reveal">
-            <LogoNutriDaLat class="logo-gioi-thieu" />
+            <div class="vung-logo-gioi-thieu"><LogoNutriDaLat class="logo-gioi-thieu" /></div>
           </div>
           <div class="col-12 col-md-6 reveal">
             <h2 id="tieu-de-thuong-hieu" class="tieu-de-phan-doan">NutriDaLat</h2>
@@ -1627,8 +1627,8 @@ onUnmounted(() => {
 .fade-leave-to {
   opacity: 0;
 }
-.logo-gioi-thieu { --rong-logo: 100%; --bo-logo: 14px; }
-.khoi-thuong-hieu { background: #f8f5ec; color: #193b29; }
+.logo-gioi-thieu { margin: 0 auto; }
+.khoi-thuong-hieu { background: var(--mau-kem-sang); color: var(--mau-chu-chinh); }
 
 @media (prefers-reduced-motion: reduce) {
   .trang-chu-trinh-chieu * {
@@ -1798,4 +1798,12 @@ onUnmounted(() => {
   to { opacity: 1; transform: none; }
 }
 
+
+.vung-logo-gioi-thieu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding-block: 48px;
+  padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
+}
 </style>

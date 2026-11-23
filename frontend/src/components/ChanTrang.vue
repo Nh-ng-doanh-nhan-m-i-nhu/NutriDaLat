@@ -56,9 +56,12 @@ onUnmounted(() => {
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
         <div class="col-12 col-md-6 col-lg-4">
-          <RouterLink to="/" class="logo-chan-trang mb-3" aria-label="NutriDaLat — Trang chủ">
-            <LogoNutriDaLat an-mo-ta />
-          </RouterLink>
+          <div class="thuong-hieu-chan mb-3">
+            <RouterLink to="/" aria-label="NutriDaLat – Trang chủ" class="logo-chan-trang">
+              <LogoNutriDaLat bien-the="chan-trang" an-mo-ta />
+            </RouterLink>
+            <p class="slogan-thuong-hieu small mb-0">Cao nguyên trong từng món quà</p>
+          </div>
 
           <h3 class="tieu-de-cot-chan">
             Thông Tin Chung
@@ -255,7 +258,6 @@ onUnmounted(() => {
   border: 1px solid rgba(229, 169, 60, 0.3);
 }
 
-.logo-chan-trang { display: inline-flex; --rong-logo: 160px; }
 
 /* Kích thước và kiểu chữ đồng nhất cho toàn bộ tiêu đề cột chân trang */
 .tieu-de-cot-chan {
@@ -293,4 +295,7 @@ onUnmounted(() => {
 :global([data-theme="dark"]) .chan-trang {
   background-color: #121c16 !important;
 }
+
+.logo-chan-trang { display: inline-block; padding: 11px; margin-left: -11px; }
+.thuong-hieu-chan .slogan-thuong-hieu { color: #faf5ea; }
 </style>

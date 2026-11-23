@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { RouterLink } from 'vue-router'
 import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-vue-next'
 </script>
@@ -13,7 +14,7 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
             Về NutriDaLat
           </span>
           <h1 class="h2 fw-bold text-success mb-3">
-            Tinh hoa Đà Lạt trong từng món quà
+            Cao nguyên trong từng món quà
           </h1>
           <p class="lead text-muted mb-4">
             NutriDaLat ra đời từ tình yêu sâu đậm với vùng đất sương mù, nơi khí hậu ôn đới mát mẻ
@@ -30,14 +31,7 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
           </RouterLink>
         </div>
         <div class="col-12 col-lg-6">
-          <div class="position-relative">
-            <img
-              src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80"
-              alt="Đồi chè Đà Lạt"
-              class="img-fluid rounded-4 shadow-lg w-100 object-fit-cover"
-              style="max-height: 420px;"
-            />
-          </div>
+          <div class="vung-logo-gioi-thieu"><LogoNutriDaLat /></div>
         </div>
       </div>
 
@@ -118,5 +112,13 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
 .nut-chinh:hover {
   background-color: var(--mau-xanh-dam);
   color: var(--mau-kem-sang);
+}
+
+.vung-logo-gioi-thieu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding-block: 48px;
+  padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
 }
 </style>
