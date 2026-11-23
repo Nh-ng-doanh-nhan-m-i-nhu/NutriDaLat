@@ -12,7 +12,7 @@ body {
   background-color: var(--mau-kem-sang);
   color: var(--mau-chu-chinh);
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a {
