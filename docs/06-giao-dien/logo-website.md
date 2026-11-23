@@ -1,5 +1,7 @@
 # Quy chuẩn logo NutriDaLat trên website
 
+Đây là quy chuẩn logo chính thức của dự án. Xem [bản PDF quy chuẩn](NutriDaLat-Quy-chuan-logo-website.pdf) để đối chiếu các biến thể, bảng màu và khoảng trống bảo vệ.
+
 - **Tên thương hiệu** NutriDaLat
 - **Dòng mô tả** Quà tặng & Đặc sản Đà Lạt
 - **Slogan** Cao nguyên trong từng món quà
