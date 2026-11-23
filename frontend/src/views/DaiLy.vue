@@ -93,7 +93,7 @@ const cacCapDo = [
 </script>
 
 <template>
-  <div class="trang-dai-ly">
+  <main class="trang-dai-ly">
     <!-- Hero Banner Đại Lý mang phong cách DaLaVi -->
     <section class="banner-dai-ly text-white py-5 position-relative overflow-hidden">
       <div class="lop-phu-nen"></div>
@@ -103,7 +103,7 @@ const cacCapDo = [
             <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-3">
               HỢP TÁC PHÁT TRIỂN NÔNG SẢN ĐÀ LẠT
             </span>
-            <h1 class="display-4 fw-bold mb-3">
+            <h1 class="display-5 fw-semibold mb-3">
               Chính Sách Hợp Tác Đại Lý & Nhà Phân Phối
             </h1>
             <p class="lead mb-4 text-white-50" style="max-width: 650px;">
@@ -250,7 +250,7 @@ const cacCapDo = [
         </div>
       </div>
     </section>
-  </div>
+  </main>
 </template>
 
 <style scoped>

@@ -208,6 +208,7 @@ onMounted(() => {
 <template>
   <main class="tra-cuu-bill py-5">
     <div class="container" style="max-width: 900px;">
+      <div class="dau-trang-noi-dung khong-in"><h1 class="tieu-de-cua-hang">Tra cứu đơn hàng</h1></div>
       <!-- Banner chúc mừng nếu vừa đặt xong -->
       <div
         v-if="laDatThanhCong"
@@ -227,14 +228,15 @@ onMounted(() => {
       </div>
 
       <!-- Ô tìm kiếm mã đơn hoặc token nếu chưa có trong URL -->
-      <div v-if="!tokenTraCuu && !maDonHangQuery" class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
-        <h2 class="h5 fw-bold mb-2 text-dark">Tra cứu phiếu giao hàng & Tiến trình đơn</h2>
+      <div v-if="!donHang && !tokenTraCuu" class="card bang-tra-cuu p-4 mb-4">
+        <h2 class="h6 fw-semibold mb-2">Tìm đơn của bạn</h2>
         <p class="text-muted small mb-3">
           Nhập mã đơn hàng (VD: NDL-...) hoặc dán Token bảo mật để theo dõi tiến trình và in hóa đơn.
         </p>
         <div class="input-group">
           <input
             v-model="maDonHangQuery"
+            aria-label="Mã đơn hàng hoặc token"
             type="text"
             class="form-control"
             placeholder="Nhập mã đơn hàng (VD: NDL-261119-88123) hoặc Token..."

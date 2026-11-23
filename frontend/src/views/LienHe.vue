@@ -29,12 +29,12 @@ function guiLienHe() {
   <main class="lien-he py-5">
     <div class="container">
       <!-- Tiêu đề trang -->
-      <div class="text-center mb-5">
+      <div class="dau-trang-noi-dung">
         <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">
           HỆ THỐNG TRỰC TIẾP & TRỰC TUYẾN
         </span>
-        <h1 class="h2 fw-bold text-success mb-2">Liên Hệ & Showroom NutriDaLat</h1>
-        <p class="text-muted mx-auto" style="max-width: 650px;">
+        <h1 class="tieu-de-cua-hang mb-2">Liên hệ NutriDaLat</h1>
+        <p class="mo-ta-cua-hang">
           NutriDaLat sẵn sàng tư vấn đặc sản cao nguyên, chính sách phân phối quà biếu doanh nghiệp và hỗ trợ đơn hàng COD toàn quốc.
         </p>
       </div>

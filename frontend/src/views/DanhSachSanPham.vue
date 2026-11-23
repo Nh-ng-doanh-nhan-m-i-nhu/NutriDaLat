@@ -1,342 +1,222 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Search, Filter, ShoppingBag, ArrowUpDown, AlertCircle, CheckCircle2 } from 'lucide-vue-next'
+import { AlertCircle, ArrowRight, Package, Search } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
-import { useGioHangStore } from '@/stores/gioHang'
 
 const route = useRoute()
 const router = useRouter()
-const gioHangStore = useGioHangStore()
-
 const danhSachDanhMuc = ref([])
 const danhSachSanPham = ref([])
-const dangTai = ref(false)
+const tuKhoa = ref('')
+const danhMucDuocChon = ref('')
+const sapXep = ref('mac-dinh')
+const dangTai = ref(true)
 const thongBaoLoi = ref('')
+const anhLoi = ref(new Set())
+const trangDaTai = ref(0)
+const tongSoTrang = ref(0)
+const tongSoSanPham = ref(0)
+let taiDanhMuc
 
-const tuKhoa = ref(route.query.timKiem || route.query.tuKhoa || '')
-const danhMucDuocChon = ref(route.query.danhMuc || '')
-const sapXep = ref(route.query.sapXep || 'mac-dinh')
+const danhMucHienTai = computed(() => danhSachDanhMuc.value.find(dm => dm.slug === danhMucDuocChon.value))
+const sanPhamHienThi = computed(() => {
+  const sanPham = [...danhSachSanPham.value]
+  const gia = sp => Number(sp.giaThapNhat ?? sp.giaTu ?? 0)
+  if (sapXep.value === 'gia-tang') return sanPham.sort((a, b) => gia(a) - gia(b))
+  if (sapXep.value === 'gia-giam') return sanPham.sort((a, b) => gia(b) - gia(a))
+  if (sapXep.value === 'ten-az') return sanPham.sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))
+  return sanPham
+})
 
-async function taiDanhMuc() {
-  try {
-    const res = await goiApi('/cong-khai/danh-muc')
-    danhSachDanhMuc.value = res?.duLieu || []
-  } catch (err) {
-    console.error('Lỗi tải danh mục:', err)
-  }
-}
-
-async function taiDanhSachSanPham() {
+let lanTai = 0
+async function taiSanPham(trang = 0) {
+  const lanNay = ++lanTai
   dangTai.value = true
   thongBaoLoi.value = ''
   try {
-    const params = new URLSearchParams()
-    const danhMuc = danhSachDanhMuc.value.find(dm => dm.slug === danhMucDuocChon.value)
-    if (danhMuc) params.set('danhMucId', danhMuc.id)
-    if (tuKhoa.value) params.append('tuKhoa', tuKhoa.value)
-
-    const queryStr = params.toString() ? `?${params.toString()}` : ''
-    const res = await goiApi(`/cong-khai/san-pham${queryStr}`)
-    danhSachSanPham.value = res?.duLieu?.content || res?.duLieu || []
+    taiDanhMuc ??= goiApi('/cong-khai/danh-muc').then(res => {
+      danhSachDanhMuc.value = res?.duLieu ?? []
+    }).catch(err => {
+      taiDanhMuc = null
+      throw err
+    })
+    await taiDanhMuc
+    if (lanNay !== lanTai) return
+    const params = new URLSearchParams({ trang, kichThuoc: 24 })
+    if (danhMucHienTai.value) params.set('danhMucId', danhMucHienTai.value.id)
+    const tuKhoaDaApDung = route.query.timKiem ?? route.query.tuKhoa
+    if (typeof tuKhoaDaApDung === 'string' && tuKhoaDaApDung.trim()) params.set('tuKhoa', tuKhoaDaApDung.trim())
+    const { duLieu } = await goiApi('/cong-khai/san-pham?' + params)
+    if (lanNay !== lanTai) return
+    const moi = duLieu?.content ?? []
+    danhSachSanPham.value = trang ? [...danhSachSanPham.value, ...moi] : moi
+    trangDaTai.value = trang
+    tongSoTrang.value = duLieu?.totalPages ?? 0
+    tongSoSanPham.value = duLieu?.totalElements ?? moi.length
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không thể tải danh sách sản phẩm'
+    if (lanNay === lanTai) thongBaoLoi.value = err.message || 'Không thể tải sản phẩm.'
   } finally {
-    dangTai.value = false
+    if (lanNay === lanTai) dangTai.value = false
   }
 }
 
-const sanPhamHienThi = computed(() => {
-  let list = [...danhSachSanPham.value]
-  if (sapXep.value === 'gia-tang') {
-    list.sort((a, b) => Number(a.giaThapNhat || a.giaTu || 0) - Number(b.giaThapNhat || b.giaTu || 0))
-  } else if (sapXep.value === 'gia-giam') {
-    list.sort((a, b) => Number(b.giaThapNhat || b.giaTu || 0) - Number(a.giaThapNhat || a.giaTu || 0))
-  } else if (sapXep.value === 'ten-az') {
-    list.sort((a, b) => a.ten.localeCompare(b.ten))
-  }
-  return list
-})
+function capNhatBoLoc() {
+  const query = {}
+  if (tuKhoa.value.trim()) query.timKiem = tuKhoa.value.trim()
+  if (danhMucDuocChon.value) query.danhMuc = danhMucDuocChon.value
+  if (sapXep.value !== 'mac-dinh') query.sapXep = sapXep.value
+  if (router.resolve({ query }).fullPath === route.fullPath) return taiSanPham()
+  return router.replace({ query })
+}
 
 function chonDanhMuc(slug) {
   danhMucDuocChon.value = slug
-  capNhatUrl()
-  taiDanhSachSanPham()
+  capNhatBoLoc()
 }
 
-function xuLyTimKiem() {
-  capNhatUrl()
-  taiDanhSachSanPham()
+function xoaBoLoc() {
+  tuKhoa.value = ''
+  danhMucDuocChon.value = ''
+  sapXep.value = 'mac-dinh'
+  capNhatBoLoc()
 }
 
-function capNhatUrl() {
-  const query = {}
-  if (danhMucDuocChon.value) query.danhMuc = danhMucDuocChon.value
-  if (tuKhoa.value) query.timKiem = tuKhoa.value
-  if (sapXep.value !== 'mac-dinh') query.sapXep = sapXep.value
-  router.replace({ query })
-}
-
-onMounted(async () => {
-  await taiDanhMuc()
-  await taiDanhSachSanPham()
-})
+watch(() => route.fullPath, () => {
+  if (route.path !== '/san-pham') return
+  const queryTimKiem = route.query.timKiem ?? route.query.tuKhoa
+  tuKhoa.value = typeof queryTimKiem === 'string' ? queryTimKiem : ''
+  danhMucDuocChon.value = typeof route.query.danhMuc === 'string' ? route.query.danhMuc : ''
+  sapXep.value = ['gia-tang', 'gia-giam', 'ten-az'].includes(route.query.sapXep) ? route.query.sapXep : 'mac-dinh'
+  danhSachSanPham.value = []
+  taiSanPham()
+}, { immediate: true })
 </script>
 
 <template>
   <main class="danh-sach-san-pham py-5">
     <div class="container">
-      <!-- Tiêu đề trang -->
-      <div class="text-center mb-5">
-        <span class="badge text-uppercase px-3 py-2 huy-hieu-danh-muc mb-2">
-          Đặc sản chọn lọc Đà Lạt
-        </span>
-        <h1 class="tieu-de-chinh h2 fw-bold mb-2">Danh mục sản phẩm NutriDaLat</h1>
-        <p class="text-muted mx-auto" style="max-width: 650px;">
-          Các sản phẩm nông sản sạch, được thu hoạch và chế biến từ vùng cao nguyên Đà Lạt và Cầu Đất,
-          đóng gói đạt tiêu chuẩn vệ sinh an toàn thực phẩm.
-        </p>
+      <div class="dau-trang-noi-dung dau-muc-dac-san">
+        <nav class="buoc-mua-hang" aria-label="Đường dẫn">
+          <RouterLink to="/">Trang chủ</RouterLink><span aria-hidden="true">/</span><span aria-current="page">Sản phẩm</span>
+        </nav>
+        <h1 class="tieu-de-cua-hang mb-2">Đặc sản Đà Lạt</h1>
+        <p class="mo-ta-cua-hang">Khám phá trà, cà phê Cầu Đất, matcha, trái cây sấy và hạt dinh dưỡng từ NutriDaLat.</p>
       </div>
 
-      <!-- Thanh công cụ tìm kiếm và lọc -->
-      <div class="card card-bo-goc p-3 mb-4 shadow-sm border-0">
-        <div class="row g-3 align-items-center">
-          <div class="col-12 col-md-5">
-            <div class="input-group">
-              <span class="input-group-text bg-white border-end-0 text-muted">
-                <Search :size="18" />
-              </span>
-              <input
-                v-model="tuKhoa"
-                type="text"
-                class="form-control border-start-0 ps-0"
-                placeholder="Tìm tên sản phẩm, atiso, cà phê, matcha..."
-                @keyup.enter="xuLyTimKiem"
-              />
-              <button class="btn nut-chinh px-3" type="button" @click="xuLyTimKiem">
-                Tìm
-              </button>
-            </div>
-          </div>
+      <div class="bo-cuc-danh-muc">
+        <aside class="bo-loc-danh-muc">
+          <h2 class="h6 mb-3">Danh mục sản phẩm</h2>
+          <nav aria-label="Lọc sản phẩm theo danh mục">
+            <button type="button" :aria-pressed="!danhMucDuocChon" @click="chonDanhMuc('')">Tất cả sản phẩm</button>
+            <button v-for="dm in danhSachDanhMuc" :key="dm.id" type="button"
+              :aria-pressed="danhMucDuocChon === dm.slug" @click="chonDanhMuc(dm.slug)">{{ dm.ten }}</button>
+          </nav>
+        </aside>
 
-          <div class="col-12 col-md-7 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-            <div class="d-flex align-items-center gap-1 text-muted small me-2">
-              <ArrowUpDown :size="16" />
-              <span>Sắp xếp:</span>
+        <section class="vung-ket-qua" aria-labelledby="ten-nhom-san-pham" :aria-busy="dangTai">
+          <div class="dau-ket-qua">
+            <div>
+              <h2 id="ten-nhom-san-pham" class="h5 mb-1">{{ danhMucHienTai?.ten || 'Tất cả sản phẩm' }}</h2>
+              <p class="text-muted small mb-0" aria-live="polite">{{ dangTai ? 'Đang tải…' : tongSoSanPham + ' sản phẩm' }}</p>
             </div>
-            <select v-model="sapXep" class="form-select form-select-sm w-auto" @change="capNhatUrl">
-              <option value="mac-dinh">Thứ tự mặc định</option>
-              <option value="gia-tang">Giá: Thấp đến cao</option>
-              <option value="gia-giam">Giá: Cao đến thấp</option>
-              <option value="ten-az">Tên: A - Z</option>
+            <select v-model="sapXep" class="form-select sap-xep-san-pham" aria-label="Sắp xếp sản phẩm" @change="capNhatBoLoc">
+              <option value="mac-dinh">Mới nhất</option>
+              <option value="gia-tang">Giá thấp đến cao</option>
+              <option value="gia-giam">Giá cao đến thấp</option>
+              <option value="ten-az">Tên A–Z</option>
             </select>
           </div>
-        </div>
-      </div>
 
-      <!-- Tabs 5 nhóm danh mục sản phẩm chính -->
-      <div class="d-flex align-items-center gap-2 overflow-auto pb-3 mb-4 thanh-cuon-ngang">
-        <button
-          type="button"
-          class="btn btn-sm px-3 py-2 rounded-pill text-nowrap"
-          :class="!danhMucDuocChon ? 'nut-chinh' : 'nut-phu'"
-          @click="chonDanhMuc('')"
-        >
-          Tất cả sản phẩm
-        </button>
-        <button
-          v-for="dm in danhSachDanhMuc"
-          :key="dm.id"
-          type="button"
-          class="btn btn-sm px-3 py-2 rounded-pill text-nowrap"
-          :class="danhMucDuocChon === dm.slug ? 'nut-chinh' : 'nut-phu'"
-          @click="chonDanhMuc(dm.slug)"
-        >
-          {{ dm.ten }}
-        </button>
-      </div>
-
-      <!-- Trạng thái tải dữ liệu -->
-      <div v-if="dangTai" class="text-center py-5">
-        <div class="spinner-border text-success" role="status">
-          <span class="visually-hidden">Đang tải...</span>
-        </div>
-        <p class="text-muted mt-2">Đang tải danh sách đặc sản...</p>
-      </div>
-
-      <!-- Thông báo lỗi nếu có -->
-      <div v-else-if="thongBaoLoi" class="alert alert-danger d-flex align-items-center gap-2" role="alert">
-        <AlertCircle :size="20" />
-        <div>{{ thongBaoLoi }}</div>
-      </div>
-
-      <!-- Danh sách sản phẩm rỗng -->
-      <div v-else-if="sanPhamHienThi.length === 0" class="text-center py-5 card border-0 bg-light">
-        <div class="py-4">
-          <ShoppingBag :size="48" class="text-muted mb-3" />
-          <h4 class="h5 text-muted">Không tìm thấy sản phẩm nào</h4>
-          <p class="text-muted small">Hãy thử tìm với từ khóa khác hoặc chuyển sang danh mục khác.</p>
-          <button class="btn nut-phu btn-sm mt-2" @click="danhMucDuocChon = ''; tuKhoa = ''; taiDanhSachSanPham()">
-            Xem tất cả sản phẩm
-          </button>
-        </div>
-      </div>
-
-      <!-- Grid danh sách sản phẩm -->
-      <div v-else class="row g-4">
-        <div
-          v-for="sp in sanPhamHienThi"
-          :key="sp.id"
-          class="col-12 col-sm-6 col-lg-4 col-xl-3"
-        >
-          <div class="card h-100 card-san-pham card-bo-goc border-0 shadow-sm overflow-hidden">
-            <div class="vi-tri-anh position-relative bg-light">
-              <img
-                :src="sp.anhDaiDien || sp.danhSachAnh?.[0]?.duongDanUrl || '/placeholder-product.jpg'"
-                :alt="sp.ten"
-                class="card-img-top object-fit-cover"
-                style="height: 220px;"
-                loading="lazy"
-                @error="$event.target.src = 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'"
-              />
-              <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-loai">
-                {{ sp.danhMucTen || sp.tenDanhMuc || 'Đặc sản Đà Lạt' }}
-              </span>
-              <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011: Chỉ hiển thị Còn hàng / Tạm hết hàng, KHÔNG hiển thị số dư tồn -->
-              <span
-                class="badge position-absolute bottom-0 end-0 m-2"
-                :class="sp.conHang ? 'bg-success' : 'bg-warning text-dark'"
-              >
-                {{ sp.conHang ? 'Còn hàng' : 'Tạm hết hàng' }}
-              </span>
+          <form class="tim-kiem-danh-muc" role="search" @submit.prevent="capNhatBoLoc">
+            <div class="o-tim-dac-san">
+              <Search :size="18" aria-hidden="true" />
+              <input v-model="tuKhoa" class="form-control" type="search" placeholder="Tìm trà, cà phê, hồng treo gió…" aria-label="Tìm theo tên đặc sản" />
             </div>
+            <button class="btn nut-chinh px-3" type="submit">Tìm kiếm</button>
+          </form>
 
-            <div class="card-body d-flex flex-column p-3">
-              <h2 class="card-title h6 fw-bold mb-2 dong-tieu-de">
-                <RouterLink :to="`/san-pham/${sp.slug}`" class="text-dark text-decoration-none">
-                  {{ sp.ten }}
-                </RouterLink>
-              </h2>
-              <p class="card-text text-muted small mb-3 text-truncate-2 flex-grow-1">
-                {{ sp.moTaNgan || 'Sản phẩm đặc sản đóng gói chất lượng cao từ Đà Lạt.' }}
-              </p>
-
-              <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                <div>
-                  <small class="text-muted d-block" style="font-size: 0.75rem;">Giá từ</small>
-                  <strong class="gia-san-pham">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
-                </div>
-                <RouterLink
-                  :to="`/san-pham/${sp.slug}`"
-                  class="btn btn-sm nut-xem-chi-tiet px-3 py-1"
-                >
-                  Xem chi tiết
-                </RouterLink>
-              </div>
-            </div>
+          <div v-if="thongBaoLoi" role="alert" class="alert alert-danger d-flex align-items-center gap-2">
+            <AlertCircle :size="20" /> {{ thongBaoLoi }}
           </div>
-        </div>
+          <div v-else-if="!dangTai && !sanPhamHienThi.length" class="khong-co-san-pham">
+            <Search :size="30" class="mb-3" />
+            <h3 class="h6">Không tìm thấy sản phẩm</h3>
+            <p class="text-muted small">Thử từ khóa khác hoặc chọn một danh mục.</p>
+            <button type="button" class="btn nut-phu btn-sm" @click="xoaBoLoc">Xóa bộ lọc</button>
+          </div>
+
+          <div v-if="sanPhamHienThi.length" class="luoi-san-pham">
+            <article v-for="sp in sanPhamHienThi" :key="sp.id" class="the-dac-san">
+              <RouterLink :to="'/san-pham/' + sp.slug" class="anh-the-dac-san" :aria-label="sp.ten">
+                <img v-if="sp.anhDaiDien && !anhLoi.has(sp.id)" :src="sp.anhDaiDien" alt="" loading="lazy" @error="anhLoi.add(sp.id)" />
+                <Package v-else :size="36" aria-hidden="true" />
+              </RouterLink>
+              <div class="noi-dung-the-dac-san">
+                <div class="loai-va-ton">
+                  <small>{{ sp.danhMucTen || 'Đặc sản Đà Lạt' }}</small>
+                  <span v-if="!sp.conHang" class="trang-thai-het">Tạm hết</span>
+                </div>
+                <h3 class="h6"><RouterLink :to="'/san-pham/' + sp.slug">{{ sp.ten }}</RouterLink></h3>
+                <div class="gia-va-lien-ket">
+                  <strong>{{ dinhDangTienVnd(sp.giaThapNhat ?? sp.giaTu) }}</strong>
+                  <RouterLink :to="'/san-pham/' + sp.slug" :aria-label="'Xem chi tiết ' + sp.ten"><ArrowRight :size="19" /></RouterLink>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div v-if="trangDaTai + 1 < tongSoTrang && sanPhamHienThi.length" class="text-center mt-4">
+            <button type="button" class="btn nut-phu" :disabled="dangTai" @click="taiSanPham(trangDaTai + 1)">
+              {{ dangTai ? 'Đang tải…' : 'Xem thêm sản phẩm' }}
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   </main>
 </template>
 
 <style scoped>
-.huy-hieu-danh-muc {
-  background-color: var(--mau-kem-sang);
-  color: var(--mau-nau-tra);
-  font-weight: 600;
-  letter-spacing: 0.5px;
+.dau-muc-dac-san { padding: clamp(1.25rem, 4vw, 2.6rem); background: var(--nen-phu); border-radius: 18px; }
+.bo-cuc-danh-muc { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: clamp(16px, 3vw, 34px); }
+.bo-loc-danh-muc { align-self: start; background: var(--nen-the); padding: .95rem; border: 1px solid var(--vien-cua-hang); border-radius: 13px; }
+.bo-loc-danh-muc nav { display: grid; gap: 4px; }
+.bo-loc-danh-muc button { border: 0; text-align: left; background: transparent; color: var(--chu-phu-cua-hang); padding: .58rem .58rem; border-radius: 7px; font-size: .83rem; }
+.bo-loc-danh-muc button:hover, .bo-loc-danh-muc button[aria-pressed="true"] { color: var(--chu-cua-hang); background: #e7ecdf; }
+.bo-loc-danh-muc button[aria-pressed="true"] { font-weight: 700; }
+.dau-ket-qua { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .9rem; }
+.sap-xep-san-pham { width: auto; max-width: 55%; font-size: .82rem; }
+.tim-kiem-danh-muc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; margin-bottom: 1.1rem; }
+.o-tim-dac-san { position: relative; }
+.o-tim-dac-san svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.o-tim-dac-san input { padding-left: 37px; height: 100%; }
+.luoi-san-pham { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.5vw, 20px); }
+.the-dac-san { min-width: 0; display: flex; flex-direction: column; overflow: clip; background: var(--nen-the); border: 1px solid var(--vien-cua-hang); border-radius: 13px; }
+.anh-the-dac-san { aspect-ratio: 5 / 4; display: grid; place-items: center; overflow: hidden; color: #657268; background: #f3eee2; }
+.anh-the-dac-san img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.noi-dung-the-dac-san { flex: 1; display: flex; flex-direction: column; gap: .45rem; padding: clamp(.65rem, 1.4vw, 1rem); }
+.noi-dung-the-dac-san h3 { flex: 1; font-size: .88rem; margin: 0; line-height: 1.45; }
+.noi-dung-the-dac-san a { color: inherit; text-decoration: none; }
+.noi-dung-the-dac-san h3 a:hover { text-decoration: underline; }
+.loai-va-ton { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; font-size: .75rem; color: var(--chu-phu-cua-hang); }
+.trang-thai-het { font-size: .66rem; padding: .14rem .36rem; background: #f0e2cd; color: #70431e; border-radius: 5px; }
+.gia-va-lien-ket { display: flex; align-items: center; justify-content: space-between; gap: .3rem; color: var(--nhan-cua-hang); margin-top: .2rem; }
+.gia-va-lien-ket a { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: #e7ecdf; }
+.gia-va-lien-ket a:hover { color: #fff; background: var(--nhan-cua-hang); }
+.khong-co-san-pham { padding: 3rem 1rem; border: 1px dashed var(--vien-cua-hang); border-radius: 14px; text-align: center; }
+@media (max-width: 991px) {
+  .bo-cuc-danh-muc { grid-template-columns: minmax(0, 1fr); gap: 1.05rem; }
+  .bo-loc-danh-muc nav { display:flex; overflow: auto; }
+  .bo-loc-danh-muc button { white-space: nowrap; }
 }
-
-.tieu-de-chinh {
-  color: var(--mau-xanh-thong);
+@media (max-width: 575px) {
+  .luoi-san-pham { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gia-va-lien-ket strong { font-size: .82rem; }
+  .tim-kiem-danh-muc .btn { font-size: .78rem; padding-inline: .55rem !important; }
 }
-
-.card-bo-goc {
-  border-radius: var(--bo-goc-vua);
-}
-
-.card-san-pham {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.card-san-pham:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(36, 79, 56, 0.12) !important;
-}
-
-.dong-tieu-de {
-  line-height: 1.4;
-  height: 2.8rem;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.text-truncate-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.gia-san-pham {
-  color: var(--mau-xanh-thong);
-  font-size: 1.1rem;
-}
-
-.huy-hieu-loai {
-  background-color: rgba(36, 79, 56, 0.85);
-  backdrop-filter: blur(4px);
-  color: var(--mau-kem-sang);
-  font-size: 0.7rem;
-}
-
-.nut-chinh {
-  background-color: var(--mau-xanh-thong);
-  border-color: var(--mau-xanh-thong);
-  color: var(--mau-kem-sang);
-  font-weight: 500;
-}
-
-.nut-chinh:hover {
-  background-color: var(--mau-xanh-dam);
-  border-color: var(--mau-xanh-dam);
-  color: var(--mau-kem-sang);
-}
-
-.nut-phu {
-  background-color: var(--mau-kem-sang);
-  border-color: var(--mau-vien);
-  color: var(--mau-chu-chinh);
-  font-weight: 500;
-}
-
-.nut-phu:hover {
-  background-color: #ede7d8;
-  color: var(--mau-chu-chinh);
-}
-
-.nut-xem-chi-tiet {
-  background-color: var(--mau-xanh-thong);
-  color: var(--mau-trang);
-  border-radius: var(--bo-goc-nho);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.nut-xem-chi-tiet:hover {
-  background-color: var(--mau-xanh-dam);
-  color: var(--mau-kem-sang);
-}
-
-.thanh-cuon-ngang::-webkit-scrollbar {
-  height: 4px;
-}
-.thanh-cuon-ngang::-webkit-scrollbar-thumb {
-  background-color: var(--mau-vien);
-  border-radius: 4px;
+@media (prefers-reduced-motion: no-preference) {
+  .anh-the-dac-san img { transition: transform .25s ease; }
+  .the-dac-san:hover img { transform: scale(1.035); }
 }
 </style>

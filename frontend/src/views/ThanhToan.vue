@@ -255,22 +255,15 @@ onMounted(() => {
 <template>
   <main class="thanh-toan py-5">
     <div class="container">
-      <!-- Breadcrumb -->
-      <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb small">
-          <li class="breadcrumb-item">
-            <RouterLink to="/" class="text-muted text-decoration-none">Trang chủ</RouterLink>
-          </li>
-          <li class="breadcrumb-item">
-            <RouterLink to="/gio-hang" class="text-muted text-decoration-none">Giỏ hàng</RouterLink>
-          </li>
-          <li class="breadcrumb-item active text-dark" aria-current="page">
-            Đặt hàng COD
-          </li>
-        </ol>
-      </nav>
-
-      <h1 class="h3 fw-bold mb-4 tieu-de-trang">Thông tin giao nhận & Đặt hàng COD</h1>
+      <div class="dau-trang-noi-dung">
+        <nav class="buoc-mua-hang" aria-label="Các bước đặt hàng">
+          <RouterLink to="/san-pham">Đặc sản</RouterLink><span aria-hidden="true">/</span>
+          <RouterLink to="/gio-hang">Giỏ hàng</RouterLink><span aria-hidden="true">/</span>
+          <span aria-current="step">Thanh toán</span>
+        </nav>
+        <h1 class="tieu-de-cua-hang mb-2">Thanh toán</h1>
+        <p class="mo-ta-cua-hang">Điền địa chỉ để xem phí giao hàng. Bạn thanh toán khi nhận hàng.</p>
+      </div>
 
       <div class="row g-4">
         <!-- Cột Form nhập địa chỉ giao hàng -->
@@ -278,7 +271,7 @@ onMounted(() => {
           <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
             <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
               <MapPin :size="20" class="text-success" />
-              <span>Địa chỉ nhận hàng (Không cần đăng nhập)</span>
+              <span>Thông tin giao hàng</span>
             </h2>
 
             <!-- Thông báo lỗi tổng quát nếu có -->
@@ -299,13 +292,15 @@ onMounted(() => {
               <div class="row g-3">
                 <!-- Họ tên -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-bold small text-muted">Họ và tên người nhận: *</label>
+                  <label class="form-label fw-semibold small" for="ten-nhan-hang">Họ và tên người nhận *</label>
                   <div class="input-group">
                     <span class="input-group-text bg-white text-muted">
                       <User :size="16" />
                     </span>
                     <input
                       v-model="hoTen"
+                      id="ten-nhan-hang"
+                      autocomplete="shipping name"
                       type="text"
                       class="form-control"
                       placeholder="Nguyễn Văn A"
@@ -316,13 +311,15 @@ onMounted(() => {
 
                 <!-- Số điện thoại -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-bold small text-muted">Số điện thoại di động: *</label>
+                  <label class="form-label fw-semibold small" for="dien-thoai-nhan-hang">Số điện thoại *</label>
                   <div class="input-group">
                     <span class="input-group-text bg-white text-muted">
                       <Phone :size="16" />
                     </span>
                     <input
                       v-model="soDienThoai"
+                      id="dien-thoai-nhan-hang"
+                      autocomplete="shipping tel"
                       type="tel"
                       class="form-control"
                       placeholder="0987654321 (10 chữ số)"
@@ -337,9 +334,10 @@ onMounted(() => {
 
                 <!-- Tỉnh / Thành phố -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-bold small text-muted">Tỉnh / Thành phố: *</label>
+                  <label class="form-label fw-semibold small" for="tinh-nhan-hang">Tỉnh / thành phố *</label>
                   <select
                     v-model="tinhThanhId"
+                    id="tinh-nhan-hang"
                     class="form-select"
                     :disabled="dangTaiDiaChi"
                     required
@@ -357,9 +355,10 @@ onMounted(() => {
 
                 <!-- Phường / Xã -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-bold small text-muted">Phường / Xã: *</label>
+                  <label class="form-label fw-semibold small" for="xa-nhan-hang">Phường / xã *</label>
                   <select
                     v-model="phuongXaId"
+                    id="xa-nhan-hang"
                     class="form-select"
                     :disabled="!tinhThanhId || dangTaiDiaChi"
                     required
@@ -379,11 +378,13 @@ onMounted(() => {
 
                 <!-- Địa chỉ chi tiết -->
                 <div class="col-12">
-                  <label class="form-label fw-bold small text-muted">
-                    Địa chỉ chi tiết (Số nhà, tên đường, ngõ xóm): *
+                  <label class="form-label fw-semibold small" for="dia-chi-nhan-hang">
+                    Số nhà, tên đường *
                   </label>
                   <input
                     v-model="diaChiChiTiet"
+                    id="dia-chi-nhan-hang"
+                    autocomplete="shipping address-line1"
                     type="text"
                     class="form-control"
                     placeholder="VD: 12 Lê Đại Hành, Tổ 3"
@@ -393,9 +394,10 @@ onMounted(() => {
 
                 <!-- Ghi chú giao hàng -->
                 <div class="col-12">
-                  <label class="form-label fw-bold small text-muted">Ghi chú cho shipper (Tùy chọn):</label>
+                  <label class="form-label fw-semibold small" for="ghi-chu-giao-hang">Ghi chú giao hàng (tùy chọn)</label>
                   <textarea
                     v-model="ghiChuGiaoHang"
+                    id="ghi-chu-giao-hang"
                     class="form-control"
                     rows="2"
                     placeholder="VD: Giao giờ hành chính, gọi trước 15 phút..."
@@ -480,8 +482,8 @@ onMounted(() => {
 
         <!-- Cột Tóm tắt đơn hàng & Cước vận chuyển Real-time -->
         <div class="col-12 col-lg-5">
-          <div class="card border-0 shadow-sm card-bo-goc p-4 bg-light position-sticky" style="top: 90px;">
-            <h2 class="h5 fw-bold mb-3 tieu-de-trang">Kiểm tra kiện hàng</h2>
+          <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
+            <h2 class="mb-3">Đơn hàng của bạn</h2>
 
             <!-- Danh sách rút gọn các sản phẩm -->
             <div class="d-flex flex-column gap-2 mb-3 max-h-240 overflow-auto pe-1">
@@ -514,7 +516,7 @@ onMounted(() => {
 
             <!-- Tóm tắt chi phí -->
             <div class="d-flex justify-content-between mb-2 small">
-              <span class="text-muted">Tổng tiền hàng:</span>
+              <span class="text-muted">Tiền hàng</span>
               <strong>{{ dinhDangTienVnd(gioHangStore.tongTienTamTinh) }}</strong>
             </div>
 
@@ -528,7 +530,7 @@ onMounted(() => {
             <div class="d-flex justify-content-between align-items-center mb-2 small">
               <span class="text-muted d-flex align-items-center gap-1">
                 <Truck :size="15" />
-                <span>Cước vận chuyển:</span>
+                <span>Phí giao hàng</span>
               </span>
               <div>
                 <span v-if="dangTinhCuoc" class="spinner-border spinner-border-sm text-success" role="status"></span>
@@ -560,14 +562,14 @@ onMounted(() => {
             <!-- Nút bấm chốt đơn -->
             <button
               type="button"
-              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 shadow btn-shine"
+              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2"
               :disabled="dangGuiDon || dangTinhCuoc || !thongTinBaoGia"
               @click="xacNhanDatHang"
             >
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else>Xác nhận Đặt Hàng COD (Đồng kiểm tận nơi)</span>
+              <span v-else>Đặt hàng COD</span>
             </button>
 
             <div class="text-center mt-3">
@@ -611,11 +613,8 @@ onMounted(() => {
 }
 
 .thanh-toan { background: #fcfaf4; }
-.thanh-toan h1, .thanh-toan h2 { font-family: Georgia, serif; color:#193b29; }
-.thanh-toan h1 { font-size:clamp(2rem, 4vw, 3rem); }
-.thanh-toan .card { border:1px solid #ddd9cb !important; box-shadow:none !important; border-radius:8px; }
-.thanh-toan .position-sticky { background:#f4efe3 !important; }
 .thanh-toan .form-control, .thanh-toan .form-select { border-color:#bfc9be; }
 .thanh-toan .form-control:focus, .thanh-toan .form-select:focus { border-color:#4a7655; box-shadow:0 0 0 3px #244f381a; }
-.thanh-toan .position-sticky img { width:62px !important; height:62px !important; }
+
+.thanh-toan .khoi-thanh-toan-don img { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
 </style>

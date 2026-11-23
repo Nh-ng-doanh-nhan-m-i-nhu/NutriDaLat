@@ -120,6 +120,11 @@ onUnmounted(() => {
               </RouterLink>
             </li>
             <li>
+              <RouterLink to="/tra-cuu-don-hang" class="lien-ket-chan text-decoration-none">
+                <span class="text-warning me-1">›</span> Tra cứu đơn hàng
+              </RouterLink>
+            </li>
+            <li>
               <RouterLink to="/dai-ly" class="lien-ket-chan text-decoration-none">
                 <span class="text-warning me-1">›</span> Chính sách Đại lý & CTV
               </RouterLink>

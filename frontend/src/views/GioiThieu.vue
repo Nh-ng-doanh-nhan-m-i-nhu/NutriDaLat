@@ -13,7 +13,7 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
           <span class="badge text-uppercase px-3 py-2 huy-hieu-gioi-thieu mb-2">
             Về NutriDaLat
           </span>
-          <h1 class="h2 fw-bold text-success mb-3">
+          <h1 class="tieu-de-cua-hang mb-3">
             Cao nguyên trong từng món quà
           </h1>
           <p class="lead text-muted mb-4">

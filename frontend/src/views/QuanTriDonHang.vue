@@ -74,7 +74,12 @@ const daSaoChepMa = ref('')
 const cheDoToi = ref(false)
 
 function toggleTheme() {
-  cheDoToi.value = !cheDoToi.value
+  apDungThemeQuanTri(!cheDoToi.value)
+  sessionStorage.setItem('nutridalat_theme_quan_tri', cheDoToi.value ? 'dark' : 'light')
+}
+
+function apDungThemeQuanTri(laToi) {
+  cheDoToi.value = laToi
   if (typeof document !== 'undefined') {
     if (cheDoToi.value) {
       document.documentElement.setAttribute('data-theme', 'dark')
@@ -616,7 +621,7 @@ onMounted(async () => {
     return
   }
   if (typeof document !== 'undefined') {
-    cheDoToi.value = document.documentElement.getAttribute('data-theme') === 'dark'
+    apDungThemeQuanTri(sessionStorage.getItem('nutridalat_theme_quan_tri') === 'dark')
   }
   if (danhSachMenu.value.some(item => item.ma === route.query.tab)) chuyenTab(route.query.tab)
   taiDanhSachDonHang()
@@ -628,6 +633,7 @@ onMounted(async () => {
     <!-- ============================================================
          SIDEBAR ĐIỀU HÀNH CHUYÊN NGHIỆP (ENTERPRISE SIDEBAR)
          ============================================================ -->
+    <div class="cot-sidebar-quan-tri">
     <aside class="thanh-dieu-huong-sidebar" :class="{ 'thu-gon': thuGonSidebar }">
       <div class="dau-sidebar">
         <RouterLink to="/" class="thuong-hieu-quan-tri" aria-label="NutriDaLat — Trở lại cửa hàng">
@@ -682,6 +688,7 @@ onMounted(async () => {
         <span>Trở lại cửa hàng</span>
       </RouterLink>
     </aside>
+    </div>
 
     <div class="khung-chinh-portal">
       <header class="topbar-portal">
@@ -1503,6 +1510,8 @@ onMounted(async () => {
   --ad-radius-lg: 15px;
   --ad-radius-md: 10px;
 }
+
+.cot-sidebar-quan-tri { background: var(--ad-sidebar-bg); }
 
 .thanh-dieu-huong-sidebar {
   position: sticky;

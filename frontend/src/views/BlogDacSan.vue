@@ -63,15 +63,15 @@ const danhSachBaiViet = [
 </script>
 
 <template>
-  <div class="trang-blog py-5">
+  <main class="trang-blog py-5">
     <div class="container">
       <!-- Tiêu đề trang Blog -->
-      <div class="text-center mb-5">
+      <div class="dau-trang-noi-dung">
         <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-2">
           GÓC CHIA SẺ CAO NGUYÊN
         </span>
-        <h1 class="display-5 fw-bold text-success">Cẩm Nang Đặc Sản Đà Lạt</h1>
-        <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
+        <h1 class="tieu-de-cua-hang">Cẩm nang đặc sản Đà Lạt</h1>
+        <p class="mo-ta-cua-hang">
           Khám phá những câu chuyện nông sản, bí quyết thưởng thức và kinh nghiệm lựa chọn quà biếu chuẩn vị cao nguyên.
         </p>
       </div>
@@ -111,7 +111,7 @@ const danhSachBaiViet = [
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>

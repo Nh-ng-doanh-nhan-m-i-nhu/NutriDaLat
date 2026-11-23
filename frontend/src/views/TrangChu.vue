@@ -248,7 +248,7 @@ async function themNhanhVaoGio(sp) {
         sku: bienThe.sku,
         quyCach: bienThe.quyCach || 'Quy cách chuẩn',
         donGiaTamTinh: Number(bienThe.giaBan),
-        anhUrl: sp.anhDaiDien || chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
+        anhDaiDien: sp.anhDaiDien || chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
         soLuong: 1,
       })
       thongBaoThem.value = `Đã thêm "${chiTiet.ten} (${bienThe.tenBienThe})" vào giỏ hàng!`
@@ -345,7 +345,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="trang-chu-trinh-chieu">
+  <main class="trang-chu-trinh-chieu">
     <!-- Thanh Thông Báo Giỏ Hàng Nổi (Toast) -->
     <Transition name="fade">
       <div v-if="thongBaoThem" class="thong-bao-noi-gio-hang shadow-lg">
@@ -396,7 +396,7 @@ onUnmounted(() => {
     <section class="khu-danh-muc py-5" aria-labelledby="tieu-de-danh-muc">
       <div class="container">
         <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 reveal">
-          <h2 id="tieu-de-danh-muc" class="tieu-de-phan-doan mb-0">5 dòng đặc sản Đà Lạt tuyển chọn</h2>
+          <h2 id="tieu-de-danh-muc" class="tieu-de-phan-doan mb-0">Khám phá theo danh mục</h2>
           <RouterLink to="/san-pham" class="lien-ket-danh-muc">Xem tất cả <ArrowRight :size="16" /></RouterLink>
         </div>
         <div class="luoi-danh-muc">
@@ -417,19 +417,15 @@ onUnmounted(() => {
       <div class="container py-lg-4">
         <div class="d-flex align-items-end justify-content-between mb-4 flex-wrap gap-3 reveal">
           <div>
-            <div class="d-inline-flex align-items-center gap-2 text-uppercase fw-bold text-success small mb-1">
-              <Sparkles :size="16" />
-              <span>Sản Phẩm Đóng Gói Sẵn Sàng</span>
-            </div>
             <h2 class="display-6 fw-bold tieu-de-phan-doan mb-0">
-              Sàn Diễn Đặc Sản Tiêu Biểu & Phong Phú
+              Đặc sản nổi bật
             </h2>
             <p class="text-muted small mb-0 mt-1">Tuyển chọn các dòng Trà, Cà phê Cầu Đất, Trái cây sấy & Hạt dinh dưỡng chất lượng cao</p>
           </div>
 
           <div class="d-flex align-items-center gap-2">
             <RouterLink to="/san-pham" class="btn nut-phu btn-sm d-inline-flex align-items-center gap-1">
-              <span>Xem toàn bộ danh mục</span>
+              <span>Xem tất cả sản phẩm</span>
               <ArrowRight :size="16" />
             </RouterLink>
           </div>
@@ -491,15 +487,6 @@ onUnmounted(() => {
               </div>
 
               <div class="card-body d-flex flex-column p-3">
-                <div class="d-flex align-items-center gap-1 text-warning small mb-1">
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <span class="text-muted extra-small ms-1">5.0 (Chính gốc)</span>
-                </div>
-
                 <h3 class="card-title h6 fw-bold mb-2 dong-tieu-de-sp">
                   <RouterLink :to="`/san-pham/${sp.slug}`" class="text-dark text-decoration-none">
                     {{ sp.ten }}
@@ -687,73 +674,6 @@ onUnmounted(() => {
         </div>
       </div>
     </section>
-
-    <!-- DẢI MARQUEE CHẠY LIÊN TỤC CAM KẾT MỘC & COD ĐỒNG KIỂM (FITFOOD MOTION STYLE) -->
-    <div class="khung-marquee-chay py-2 bg-dark text-white border-bottom position-relative z-2">
-      <div class="duong-chay-marquee d-flex align-items-center gap-4 text-nowrap small">
-        <span class="d-inline-flex align-items-center gap-2">
-          <Leaf :size="15" class="text-warning" />
-          <span>100% Nông Sản Mộc Cao Nguyên 1.500m</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Truck :size="15" class="text-warning" />
-          <span>Giao Hàng COD Toàn Quốc — Đồng Kiểm 100% Trước Khi Trả Tiền</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Sparkles :size="15" class="text-warning" />
-          <span>Hồng Treo Gió Đơn Dương & Cà Phê Arabica Cầu Đất Hảo Hạng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <ShieldCheck :size="15" class="text-warning" />
-          <span>Đạt Chuẩn VSATTP & OCOP Lâm Đồng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <RotateCcw :size="15" class="text-warning" />
-          <span>Đổi Trả Miễn Phí Trong 7 Ngày Nếu Hư Hỏng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Phone :size="15" class="text-warning" />
-          <span>Hotline CSKH: 0388.880.701</span>
-        </span>
-        <span class="text-white-50">•</span>
-
-        <!-- Lặp lại track để chạy vô tận mượt mà -->
-        <span class="d-inline-flex align-items-center gap-2">
-          <Leaf :size="15" class="text-warning" />
-          <span>100% Nông Sản Mộc Cao Nguyên 1.500m</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Truck :size="15" class="text-warning" />
-          <span>Giao Hàng COD Toàn Quốc — Đồng Kiểm 100% Trước Khi Trả Tiền</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Sparkles :size="15" class="text-warning" />
-          <span>Hồng Treo Gió Đơn Dương & Cà Phê Arabica Cầu Đất Hảo Hạng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <ShieldCheck :size="15" class="text-warning" />
-          <span>Đạt Chuẩn VSATTP & OCOP Lâm Đồng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <RotateCcw :size="15" class="text-warning" />
-          <span>Đổi Trả Miễn Phí Trong 7 Ngày Nếu Hư Hỏng</span>
-        </span>
-        <span class="text-white-50">•</span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <Phone :size="15" class="text-warning" />
-          <span>Hotline CSKH: 0388.880.701</span>
-        </span>
-      </div>
-    </div>
 
     <!-- MÀN 2: BỘ TRÌNH CHIẾU ĐIỆN ẢNH — 5 VỊ HƯƠNG ĐẶC SẢN ĐÀ LẠT -->
     <section id="man-2-chuong" class="san-khau-chuong py-5 position-relative">
@@ -1214,7 +1134,7 @@ onUnmounted(() => {
         </div>
       </div>
     </section>
-  </div>
+  </main>
 </template>
 
 <style scoped>
@@ -1640,8 +1560,8 @@ onUnmounted(() => {
 
 
 .bia-cao-nguyen {
-  background: radial-gradient(ellipse at 12% 20%, #e5e8d876, transparent 55%), #f8f5ec;
-  color: #193b29;
+  background: radial-gradient(ellipse at 12% 20%, #e5e8d876, transparent 55%), var(--nen-giay);
+  color: var(--chu-cua-hang);
 }
 
 .bo-cuc-bia {

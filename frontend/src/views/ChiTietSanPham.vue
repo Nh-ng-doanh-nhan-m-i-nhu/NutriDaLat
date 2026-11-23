@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
   ShoppingBag,
+  Package,
   Check,
   ChevronRight,
   ShieldCheck,
@@ -27,14 +28,22 @@ const dangTai = ref(true)
 const thongBaoLoi = ref('')
 const thongBaoThemThanhCong = ref(false)
 const anhChinh = ref('')
+const anhBiLoi = ref(false)
+watch(anhChinh, () => { anhBiLoi.value = false })
 
-async function taiChiTietSanPham() {
+let lanTai = 0
+async function taiChiTietSanPham(slug) {
+  const lanNay = ++lanTai
   dangTai.value = true
+  sanPham.value = null
+  bienTheDuocChon.value = null
+  soLuong.value = 1
+  anhChinh.value = ''
+  anhBiLoi.value = false
   thongBaoLoi.value = ''
   try {
-    const slug = route.params.slug
     const res = await goiApi(`/cong-khai/san-pham/${slug}`)
-    if (res?.duLieu) {
+    if (lanNay === lanTai && res?.duLieu) {
       sanPham.value = res.duLieu
       if (sanPham.value.bienThes && sanPham.value.bienThes.length > 0) {
         // Mặc định chọn biến thể đầu tiên còn hàng hoặc biến thể 0
@@ -46,9 +55,9 @@ async function taiChiTietSanPham() {
       }
     }
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không tìm thấy sản phẩm yêu cầu'
+    if (lanNay === lanTai) thongBaoLoi.value = err.message || 'Không tìm thấy sản phẩm yêu cầu'
   } finally {
-    dangTai.value = false
+    if (lanNay === lanTai) dangTai.value = false
   }
 }
 
@@ -91,9 +100,7 @@ function muaNgay() {
   router.push('/thanh-toan')
 }
 
-onMounted(() => {
-  taiChiTietSanPham()
-})
+watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { immediate: true })
 </script>
 
 <template>
@@ -128,17 +135,13 @@ onMounted(() => {
       </div>
 
       <!-- Nội dung chi tiết sản phẩm -->
-      <div v-else-if="sanPham" class="row g-5">
+      <div v-else-if="sanPham" class="row g-4 g-lg-5">
         <!-- Cột ảnh sản phẩm -->
         <div class="col-12 col-md-6">
-          <div class="card border-0 shadow-sm card-bo-goc overflow-hidden bg-light mb-3">
-            <img
-              :src="anhChinh || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80'"
-              :alt="sanPham.ten"
-              class="img-fluid w-100 object-fit-cover"
-              style="max-height: 450px;"
-            />
-          </div>
+          <figure class="anh-chi-tiet mb-3">
+            <img v-if="anhChinh && !anhBiLoi" :src="anhChinh" :alt="sanPham.ten" @error="anhBiLoi = true" />
+            <Package v-else :size="48" aria-hidden="true" />
+          </figure>
 
           <!-- Thumbnail gallery -->
           <div
@@ -165,23 +168,11 @@ onMounted(() => {
             {{ sanPham.tenDanhMuc || 'Đặc sản Đà Lạt' }}
           </span>
 
-          <h1 class="h3 fw-bold tieu-de-san-pham mb-2">{{ sanPham.ten }}</h1>
-
-          <!-- Đánh giá sao tóm tắt -->
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <div class="d-flex text-warning">
-              <Star :size="16" class="fill-warning" />
-              <Star :size="16" class="fill-warning" />
-              <Star :size="16" class="fill-warning" />
-              <Star :size="16" class="fill-warning" />
-              <Star :size="16" class="fill-warning" />
-            </div>
-            <span class="small text-muted">100% Đánh giá từ người mua thực tế</span>
-          </div>
+          <h1 class="tieu-de-cua-hang mb-3">{{ sanPham.ten }}</h1>
 
           <!-- Giá niêm yết theo biến thể -->
-          <div class="bg-light p-3 card-bo-goc mb-4">
-            <span class="text-muted small d-block">Giá niêm yết:</span>
+          <div class="gia-chi-tiet p-3 card-bo-goc mb-4">
+            <span class="text-muted small d-block">Giá sản phẩm</span>
             <div class="d-flex align-items-baseline gap-2">
               <span class="h2 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(bienTheDuocChon?.giaBan || sanPham.giaTu) }}
@@ -198,12 +189,13 @@ onMounted(() => {
             <label class="form-label fw-bold small text-uppercase text-muted">
               Chọn phân loại quy cách:
             </label>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="danh-sach-bien-the" role="group" aria-label="Phân loại sản phẩm">
               <button
                 v-for="bt in sanPham.bienThes"
                 :key="bt.id"
                 type="button"
-                class="btn btn-outline-secondary card-bo-goc py-2 px-3 text-start"
+                class="btn nut-bien-the py-2 px-3 text-start"
+                :aria-pressed="bienTheDuocChon?.id === bt.id"
                 :class="{
                   'active-bien-the': bienTheDuocChon?.id === bt.id,
                   'opacity-50': !bt.conHang,
@@ -211,7 +203,7 @@ onMounted(() => {
                 @click="chonBienThe(bt)"
               >
                 <div class="fw-bold">{{ bt.tenBienThe }}</div>
-                <small class="d-block" :class="bienTheDuocChon?.id === bt.id ? 'text-white' : 'text-muted'">
+                <small class="d-block text-muted">
                   {{ bt.quyCach }} — {{ dinhDangTienVnd(bt.giaBan) }}
                 </small>
                 <!-- Trạng thái còn hàng BR-011: Không lộ số tồn kho -->
@@ -230,16 +222,17 @@ onMounted(() => {
             <label class="form-label fw-bold small text-uppercase text-muted">Số lượng đặt:</label>
             <div class="d-flex align-items-center gap-3">
               <div class="input-group" style="width: 140px;">
-                <button class="btn btn-outline-secondary" type="button" @click="giamSoLuong">
+                <button class="btn btn-outline-secondary" type="button" aria-label="Giảm số lượng" @click="giamSoLuong">
                   <Minus :size="16" />
                 </button>
                 <input
                   v-model.number="soLuong"
+                  aria-label="Số lượng đặt"
                   type="text"
                   class="form-control text-center fw-bold"
                   readonly
                 />
-                <button class="btn btn-outline-secondary" type="button" @click="tangSoLuong">
+                <button class="btn btn-outline-secondary" type="button" aria-label="Tăng số lượng" @click="tangSoLuong">
                   <Plus :size="16" />
                 </button>
               </div>
@@ -266,7 +259,7 @@ onMounted(() => {
               :disabled="!bienTheDuocChon?.conHang"
               @click="muaNgay"
             >
-              <span>Mua ngay (COD)</span>
+              <span>Mua ngay</span>
               <ChevronRight :size="18" />
             </button>
           </div>
@@ -344,21 +337,11 @@ onMounted(() => {
   border-radius: var(--bo-goc-vua);
 }
 
-.tieu-de-san-pham {
-  color: var(--mau-chu-chinh);
-}
-
 .huy-hieu-danh-muc {
   background-color: var(--mau-kem-sang);
   color: var(--mau-nau-tra);
   font-weight: 600;
   width: fit-content;
-}
-
-.active-bien-the {
-  background-color: var(--mau-xanh-thong) !important;
-  color: var(--mau-kem-sang) !important;
-  border-color: var(--mau-xanh-thong) !important;
 }
 
 .nut-chinh {
@@ -382,4 +365,11 @@ onMounted(() => {
   background-color: #ede7d8;
   color: var(--mau-chu-chinh);
 }
+
+.anh-chi-tiet { aspect-ratio: 1.2; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--vien-cua-hang); border-radius: 18px; background: var(--nen-phu); color: var(--chu-phu-cua-hang); }
+.anh-chi-tiet img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.gia-chi-tiet { background: var(--nen-phu); }
+.danh-sach-bien-the { display: flex; flex-wrap: wrap; gap: .6rem; }
+.nut-bien-the { border: 1px solid var(--vien-cua-hang); border-radius: 9px; background: var(--nen-the); color: var(--chu-cua-hang); }
+.nut-bien-the:hover, .nut-bien-the.active-bien-the { border-color: #55715c; background: #e5ecdf; color: var(--chu-cua-hang); box-shadow: none; }
 </style>

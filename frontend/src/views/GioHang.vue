@@ -119,7 +119,13 @@ function chuyenSangThanhToan() {
 <template>
   <main class="gio-hang py-5">
     <div class="container">
-      <h1 class="h3 fw-bold mb-4 tieu-de-trang">Giỏ hàng đặc sản NutriDaLat</h1>
+      <div class="dau-trang-noi-dung">
+        <nav class="buoc-mua-hang" aria-label="Các bước đặt hàng">
+          <RouterLink to="/san-pham">Đặc sản</RouterLink><span aria-hidden="true">/</span>
+          <span aria-current="step">Giỏ hàng</span><span aria-hidden="true">/</span><span>Thanh toán</span>
+        </nav>
+        <h1 class="tieu-de-cua-hang mb-2">Giỏ hàng</h1>
+      </div>
 
       <!-- Khi giỏ hàng trống -->
       <div
@@ -161,7 +167,7 @@ function chuyenSangThanhToan() {
             <div
               v-for="muc in gioHangStore.danhSachMuc"
               :key="muc.bienTheId"
-              class="d-flex align-items-center justify-content-between py-3 border-bottom flex-wrap gap-3"
+              class="dong-hang-gio d-flex align-items-center justify-content-between py-3 border-bottom flex-wrap gap-2"
             >
               <div class="d-flex align-items-center gap-3">
                 <img
@@ -182,11 +188,12 @@ function chuyenSangThanhToan() {
               </div>
 
               <!-- Bộ tăng giảm số lượng & Thành tiền -->
-              <div class="d-flex align-items-center gap-4 ms-auto">
+              <div class="tac-vu-dong-hang d-flex align-items-center gap-2 gap-md-3 ms-auto">
                 <div class="input-group" style="width: 110px;">
                   <button
                     class="btn btn-sm btn-outline-secondary"
                     type="button"
+                    aria-label="Giảm số lượng"
                     @click="giamSoLuong(muc.bienTheId, muc.soLuong)"
                   >
                     <Minus :size="14" />
@@ -200,6 +207,7 @@ function chuyenSangThanhToan() {
                   <button
                     class="btn btn-sm btn-outline-secondary"
                     type="button"
+                    aria-label="Tăng số lượng"
                     @click="tangSoLuong(muc.bienTheId, muc.soLuong)"
                   >
                     <Plus :size="14" />
@@ -305,11 +313,11 @@ function chuyenSangThanhToan() {
 
         <!-- Cột tóm tắt thanh toán -->
         <div class="col-12 col-lg-4">
-          <div class="card border-0 shadow-sm card-bo-goc p-4 bg-light">
-            <h2 class="h5 fw-bold mb-3 tieu-de-trang">Tóm tắt đơn hàng</h2>
+          <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
+            <h2 class="mb-3">Tóm tắt đơn hàng</h2>
 
             <div class="d-flex justify-content-between mb-2">
-              <span class="text-muted">Tạm tính tiền hàng:</span>
+              <span class="text-muted">Tiền hàng</span>
               <strong class="text-dark">{{ dinhDangTienVnd(gioHangStore.tongTienTamTinh) }}</strong>
             </div>
 
@@ -320,7 +328,7 @@ function chuyenSangThanhToan() {
             </div>
 
             <div class="d-flex justify-content-between mb-3">
-              <span class="text-muted">Phí vận chuyển:</span>
+              <span class="text-muted">Phí giao hàng</span>
               <span class="text-muted small">Tính tại bước tiếp theo</span>
             </div>
 
@@ -381,5 +389,11 @@ function chuyenSangThanhToan() {
   border-style: dashed;
   font-size: 0.8rem;
   padding: 0.35rem 0.65rem;
+}
+
+.dong-hang-gio:last-child { border-bottom: 0 !important; }
+.tac-vu-dong-hang { min-width: 0; flex-wrap: wrap; }
+@media (max-width: 575px) {
+  .tac-vu-dong-hang { width: 100%; justify-content: space-between; }
 }
 </style>
