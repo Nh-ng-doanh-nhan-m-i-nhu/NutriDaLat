@@ -55,6 +55,19 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
         </div>
       </div>
 
+      <picture class="khung-logo-gioi-thieu">
+        <source
+          media="(prefers-color-scheme: dark)"
+          srcset="/thuong-hieu/nutridalat-stacked-reverse.svg"
+        />
+        <img
+          src="/thuong-hieu/nutridalat-stacked-color.svg"
+          alt="NutriDaLat – Quà tặng &amp; Đặc sản Đà Lạt. Cao nguyên trong từng món quà."
+          width="480"
+          height="312"
+        />
+      </picture>
+
       <!-- 4 Cam kết cốt lõi -->
       <div class="row g-4 py-5 border-top border-bottom my-4">
         <div class="col-12 text-center mb-3">
@@ -113,6 +126,26 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
 
 .text-xanh-thong {
   color: var(--mau-xanh-thong);
+}
+
+.khung-logo-gioi-thieu {
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem;
+  border-radius: var(--bo-goc-vua);
+  background-color: var(--mau-kem-sang);
+}
+
+.khung-logo-gioi-thieu img {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+}
+
+@media (min-width: 576px) {
+  .khung-logo-gioi-thieu {
+    padding: 3rem;
+  }
 }
 
 .bieu-tuong-cam-ket {

@@ -17,7 +17,7 @@ const routes = [
     path: '/',
     name: 'trang-chu',
     component: TrangChu,
-    meta: { tieuDe: 'Trang chủ — NutriDaLat' },
+    meta: { tieuDe: 'NutriDaLat – Quà tặng & Đặc sản Đà Lạt' },
   },
   {
     path: '/san-pham',

@@ -571,16 +571,18 @@ onMounted(async () => {
     >
       <!-- Khối Thương Hiệu & Logo Portal (Logo chính thức NutriDaLat) -->
       <div class="dau-sidebar px-3 d-flex align-items-center justify-content-between">
-        <RouterLink to="/" class="d-flex align-items-center gap-2.5 text-decoration-none text-white overflow-hidden">
-          <div class="admin-logo-circle flex-shrink-0">
-            <img src="/logo-nutridalat.png" alt="NutriDaLat Logo" class="admin-logo-img" />
-          </div>
+        <RouterLink
+          to="/"
+          aria-label="NutriDaLat – Trang chủ"
+          class="d-flex align-items-center gap-2.5 text-decoration-none text-white overflow-hidden"
+        >
+          <img src="/thuong-hieu/favicon.svg" alt="" width="40" height="40" class="flex-shrink-0 me-2" />
           <div v-show="!thuGonSidebar" class="khoi-ten-portal">
             <div class="d-flex align-items-center gap-1.5">
               <strong class="text-white fs-6 fw-bold lh-1 font-brand">NutriDaLat</strong>
               <span class="badge-portal-pro">ADMIN PANEL</span>
             </div>
-            <span class="text-emerald-subtle extra-small tracking-wider text-uppercase">Đặc Sản Cao Nguyên</span>
+            <span class="text-emerald-subtle extra-small tracking-wider text-uppercase">Đặc sản Đà Lạt</span>
           </div>
         </RouterLink>
 

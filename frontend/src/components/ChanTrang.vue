@@ -53,8 +53,10 @@ import {
         <div class="col-12 col-md-6 col-lg-4">
           <div class="mb-3">
             <img
-              src="/logo-nutridalat.png"
-              alt="NutriDaLat — Quà tặng & Đặc sản Đà Lạt"
+              src="/thuong-hieu/nutridalat-compact-reverse.svg"
+              alt="NutriDaLat"
+              width="420"
+              height="100"
               class="logo-chan-trang-anh"
             />
             <p class="slogan-thuong-hieu font-serif mt-2 mb-0">
@@ -223,18 +225,10 @@ import {
   font-size: 1.4rem;
 }
 
-/* Logo chân trang theo quy chuẩn kích thước PDF (tối thiểu 200px - 280px) */
 .logo-chan-trang-anh {
-  height: 56px;
-  width: auto;
-  max-width: 250px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.2));
-  transition: transform 0.25s ease;
-}
-
-.logo-chan-trang-anh:hover {
-  transform: scale(1.02);
+  display: block;
+  width: 186px;
+  height: auto;
 }
 
 .slogan-thuong-hieu {

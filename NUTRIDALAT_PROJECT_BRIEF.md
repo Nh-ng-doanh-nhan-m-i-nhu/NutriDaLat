@@ -6,11 +6,11 @@
 
 ## 1. Tầm nhìn, phạm vi và thương hiệu
 
-**NutriDaLat** là website thương mại điện tử bán **đặc sản Đà Lạt đóng gói**, hướng tới hệ thống triển khai thật, có bảo mật, quản trị và dữ liệu nhất quán. Slogan: **“Tinh hoa Đà Lạt trong từng món quà”** — đây là slogan, **không có danh mục hộp quà**.
+**NutriDaLat** là website thương mại điện tử bán **đặc sản Đà Lạt đóng gói**, hướng tới hệ thống triển khai thật, có bảo mật, quản trị và dữ liệu nhất quán. Dòng mô tả thương hiệu là **“Quà tặng & Đặc sản Đà Lạt”**. Slogan là **“Cao nguyên trong từng món quà”**. Phạm vi danh mục sản phẩm theo danh sách dưới đây, không có danh mục hộp quà. Xem [quy chuẩn logo website](docs/06-giao-dien/logo-website.md) để chọn đúng tệp.
 
 **Năm nhóm sản phẩm chính thức:** (1) Trà Đà Lạt; (2) Cà phê Cầu Đất và các dòng cà phê; (3) Matcha và sản phẩm liên quan; (4) Trái cây sấy, hồng treo gió và mứt; (5) Hạt dinh dưỡng như mắc ca và hạt điều.
 
-Màu thương hiệu: xanh thông `#244F38`, xanh đậm `#193B29`, kem `#F8F5EC`, nâu trà `#A97A48`, chữ `#252A27`, chữ phụ `#66736B`, viền `#E5E8DF`, trắng `#FFFFFF`. Font: **Be Vietnam Pro**. Phong cách tự nhiên, tinh tế, hiện đại, đậm bản sắc Đà Lạt. Thiết kế responsive thực sự cho mobile/tablet/desktop. Logo/ảnh sản phẩm phải có bản quyền hoặc được chủ dự án cung cấp; không mặc nhiên tái sử dụng các file prototype cũ.
+Màu giao diện theo [quy chuẩn logo website](docs/06-giao-dien/logo-website.md). Font: **Be Vietnam Pro**. Phong cách tự nhiên, tinh tế, hiện đại, đậm bản sắc Đà Lạt. Thiết kế responsive thực sự cho mobile/tablet/desktop. Logo/ảnh sản phẩm phải có bản quyền hoặc được chủ dự án cung cấp; không mặc nhiên tái sử dụng các file prototype cũ.
 
 ## 2. Người dùng và nghiệp vụ
 

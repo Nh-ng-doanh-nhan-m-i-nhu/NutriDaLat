@@ -327,12 +327,10 @@ onBeforeUnmount(() => {
       >
         <!-- Header đầu trang -->
         <header ref="topRef" class="nd-top">
-          <div class="nd-symbol" aria-hidden="true">
-            <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-top-that" />
-          </div>
+          <img src="/thuong-hieu/favicon.svg" alt="" width="44" height="44" class="nd-symbol" />
           <div>
             <div class="nd-brand">NutriDaLat</div>
-            <div class="nd-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
+            <div class="nd-tagline">Cao nguyên trong từng món quà</div>
           </div>
           <div class="nd-top-note">KHÔNG GIAN QUẢN TRỊ</div>
         </header>
@@ -460,7 +458,7 @@ onBeforeUnmount(() => {
 
         <!-- Chân trang -->
         <div ref="bottomRef" class="nd-bottom">
-          NutriDaLat · Từ cao nguyên, gửi trọn yêu thương
+          NutriDaLat · Cao nguyên trong từng món quà
         </div>
       </section>
 
@@ -469,12 +467,16 @@ onBeforeUnmount(() => {
 
       <!-- Màn hình chào mừng quét qua khi vừa vào trang (Center Intro) -->
       <div ref="introRef" class="nd-intro" aria-hidden="true">
-        <div class="nd-intro-symbol">
-          <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-intro-that" />
-        </div>
+        <img
+          src="/thuong-hieu/nutridalat-symbol-reverse.svg"
+          alt=""
+          width="88"
+          height="53"
+          class="nd-intro-symbol"
+        />
         <div class="nd-intro-kicker">CHÀO MỪNG BẠN ĐẾN VỚI</div>
         <div class="nd-intro-brand">NutriDaLat</div>
-        <div class="nd-intro-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
+        <div class="nd-intro-tagline">Cao nguyên trong từng món quà</div>
       </div>
     </div>
 
@@ -560,23 +562,7 @@ onBeforeUnmount(() => {
 }
 
 .nd-symbol {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(199, 166, 98, 0.4);
-  border-radius: 50%;
-  color: #d1bd80;
-  background: #1a3324;
   flex-shrink: 0;
-  overflow: hidden;
-}
-
-.logo-top-that {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  filter: brightness(1.2);
 }
 
 .nd-brand {
@@ -875,22 +861,8 @@ onBeforeUnmount(() => {
 }
 
 .nd-intro-symbol {
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(233, 210, 156, 0.45);
-  border-radius: 50%;
-  color: #e8d6a5;
+  height: auto;
   margin-bottom: 6px;
-  background: #1a3324;
-}
-
-.logo-intro-that {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-  filter: brightness(1.25);
 }
 
 .nd-intro-kicker {

@@ -364,7 +364,13 @@ onMounted(() => {
           <div class="chi-hien-khi-in mb-4 border-bottom pb-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <img src="/logo-nutridalat.png" alt="NutriDaLat" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+                <img
+                  src="/thuong-hieu/nutridalat-compact-black.svg"
+                  alt="NutriDaLat"
+                  width="160"
+                  height="38"
+                  class="mb-2"
+                />
                 <h1 class="h4 fw-bold text-success mb-0 tieu-de-serif">NUTRIDALAT SPECIALTIES</h1>
                 <div class="small fw-semibold text-muted mb-1">Cao nguyên trong từng món quà</div>
                 <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
