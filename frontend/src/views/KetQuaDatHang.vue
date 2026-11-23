@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
@@ -210,12 +211,16 @@ onMounted(() => {
       <!-- Banner chúc mừng nếu vừa đặt xong -->
       <div
         v-if="laDatThanhCong"
-        class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
+        class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4 border-0"
+        style="background: linear-gradient(135deg, rgba(85, 113, 92, 0.15), rgba(186, 122, 72, 0.1));"
         role="alert"
       >
-        <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
+        <CheckCircle2 :size="42" class="text-success flex-shrink-0" />
         <div>
-          <h2 class="h5 fw-bold mb-1 text-success">
+          <div class="extra-small text-uppercase fw-bold text-success mb-1" style="letter-spacing: 0.5px;">
+            NutriDaLat — Cao nguyên trong từng món quà
+          </div>
+          <h2 class="h5 fw-bold mb-1 text-success tieu-de-serif">
             Đặt hàng thành công — Giao hàng & Đồng kiểm tận nơi (COD)!
           </h2>
           <p class="mb-0 small text-muted">
@@ -226,8 +231,8 @@ onMounted(() => {
       </div>
 
       <!-- Ô tìm kiếm mã đơn hoặc token nếu chưa có trong URL -->
-      <div v-if="!tokenTraCuu && !maDonHangQuery" class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
-        <h2 class="h5 fw-bold mb-2 text-dark">Tra cứu phiếu giao hàng & Tiến trình đơn</h2>
+      <div v-if="!tokenTraCuu && !maDonHangQuery" class="card border-0 shadow-sm card-bo-goc p-4 mb-4 bg-white">
+        <h2 class="h5 fw-bold mb-1 text-dark tieu-de-serif">Tra cứu phiếu giao hàng & Tiến trình đơn</h2>
         <p class="text-muted small mb-3">
           Nhập mã đơn hàng (VD: NDL-...) hoặc dán Token bảo mật để theo dõi tiến trình và in hóa đơn.
         </p>
@@ -240,7 +245,7 @@ onMounted(() => {
             @keyup.enter="traCuuDonHang()"
           />
           <button
-            class="btn nut-chinh px-4"
+            class="btn nut-chinh-shine px-4 btn-shine"
             type="button"
             :disabled="!maDonHangQuery"
             @click="traCuuDonHang()"
@@ -360,14 +365,8 @@ onMounted(() => {
           <div class="chi-hien-khi-in mb-4 border-bottom pb-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <img
-                  src="/thuong-hieu/nutridalat-compact-black.svg"
-                  alt="NutriDaLat"
-                  width="160"
-                  height="38"
-                  class="mb-2"
-                />
-                <h1 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h1>
+                <LogoNutriDaLat bien-the="in" class="logo-phieu-in" />
+                <div class="small fw-semibold text-muted mb-1">Cao nguyên trong từng món quà</div>
                 <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
                 <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
               </div>
@@ -701,4 +700,6 @@ onMounted(() => {
     box-shadow: none !important;
   }
 }
+
+.logo-phieu-in { margin: 9.5px; }
 </style>

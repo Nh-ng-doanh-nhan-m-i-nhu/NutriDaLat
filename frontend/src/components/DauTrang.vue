@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
+  Leaf,
   Menu,
   ShieldCheck,
   ShoppingBag,
@@ -20,7 +22,6 @@ const moMenuDiDong = ref(false)
 
 // Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
-const tepLogo = computed(() => cheDoToi.value ? 'reverse' : 'color')
 const tuKhoaTimKiem = ref('')
 const phanTramCuon = ref(0)
 let boLangNgheTheme = null
@@ -122,22 +123,8 @@ function dangXuat() {
 
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <RouterLink to="/" class="thuong-hieu flex-shrink-0">
-          <picture>
-            <source
-              media="(min-width: 1400px)"
-              :srcset="`/thuong-hieu/nutridalat-horizontal-${tepLogo}.svg`"
-              width="580"
-              height="161"
-            />
-            <img
-              :src="`/thuong-hieu/nutridalat-compact-${tepLogo}.svg`"
-              alt="NutriDaLat – Trang chủ"
-              width="420"
-              height="100"
-              class="logo-thuong-hieu-anh"
-            />
-          </picture>
+        <RouterLink to="/" class="thuong-hieu thuong-hieu-chuan text-decoration-none flex-shrink-0" aria-label="NutriDaLat – Trang chủ">
+          <LogoNutriDaLat bien-the="dau-trang" :dao-mau="cheDoToi" an-mo-ta />
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -325,22 +312,12 @@ function dangXuat() {
   color: var(--mau-vang-da-quy);
 }
 
-.logo-thuong-hieu-anh {
-  display: block;
-  width: 150px;
-  height: auto;
-}
-
-@media (min-width: 1400px) {
-  .logo-thuong-hieu-anh {
-    width: 280px;
-  }
-}
-
 /* Header */
 .dau-trang {
-  background-color: var(--mau-kem-sang);
-  backdrop-filter: blur(8px);
+  background-color: var(--mau-kem);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mau-vien) !important;
   z-index: 1020;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
@@ -507,5 +484,16 @@ function dangXuat() {
 :global([data-theme="dark"]) .nut-gio-hang {
   color: #f8f5ec !important;
   border-color: #384b3e !important;
+}
+
+.thuong-hieu-chuan { display: block; padding: 9px; }
+@media (min-width: 1400px) { .thuong-hieu-chuan { padding: 19.5px; } }
+@media (min-width: 576px) and (max-width: 1199px) {
+  .dau-trang .khung-tim-kiem { max-width: 132px; }
+  .dau-trang nav { gap: .7rem !important; }
+}
+@media (max-width: 375px) {
+  .dau-trang .container > div { gap: .5rem !important; }
+  .thuong-hieu-chuan { padding-inline: 5px; }
 }
 </style>

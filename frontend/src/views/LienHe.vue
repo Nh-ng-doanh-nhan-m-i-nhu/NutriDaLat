@@ -30,11 +30,11 @@ function guiLienHe() {
     <div class="container">
       <!-- Tiêu đề trang -->
       <div class="text-center mb-5">
-        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">
+        <span class="badge badge-dac-san px-3 py-2 fw-bold mb-2">
           HỆ THỐNG TRỰC TIẾP & TRỰC TUYẾN
         </span>
-        <h1 class="h2 fw-bold text-success mb-2">Liên Hệ & Showroom NutriDaLat</h1>
-        <p class="text-muted mx-auto" style="max-width: 650px;">
+        <h1 class="display-5 fw-bold text-xanh-thong tieu-de-serif mb-2">Liên Hệ & Showroom NutriDaLat</h1>
+        <p class="text-muted mx-auto" style="max-width: 650px; line-height: 1.6;">
           NutriDaLat sẵn sàng tư vấn đặc sản cao nguyên, chính sách phân phối quà biếu doanh nghiệp và hỗ trợ đơn hàng COD toàn quốc.
         </p>
       </div>
@@ -161,7 +161,7 @@ function guiLienHe() {
                   ></textarea>
                 </div>
                 <div class="col-12">
-                  <button type="submit" class="btn nut-chinh px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
+                  <button type="submit" class="btn nut-vang-nang-shine px-4 py-3 fw-bold d-inline-flex align-items-center gap-2 shadow btn-shine">
                     <Send :size="16" />
                     <span>Gửi tin nhắn yêu cầu</span>
                   </button>
@@ -223,6 +223,10 @@ function guiLienHe() {
 <style scoped>
 .card-bo-goc {
   border-radius: var(--bo-goc-vua);
+}
+
+.text-xanh-thong {
+  color: var(--mau-xanh-thong);
 }
 
 .dia-diem-card {

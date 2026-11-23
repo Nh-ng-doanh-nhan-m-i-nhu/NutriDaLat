@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
@@ -576,7 +577,7 @@ onMounted(async () => {
           aria-label="NutriDaLat – Trang chủ"
           class="d-flex align-items-center gap-2.5 text-decoration-none text-white overflow-hidden"
         >
-          <img src="/thuong-hieu/favicon.svg" alt="" width="40" height="40" class="flex-shrink-0 me-2" />
+          <LogoNutriDaLat bien-the="bieu-tuong" an-mo-ta class="dau-hieu-quan-tri" />
           <div v-show="!thuGonSidebar" class="khoi-ten-portal">
             <div class="d-flex align-items-center gap-1.5">
               <strong class="text-white fs-6 fw-bold lh-1 font-brand">NutriDaLat</strong>
@@ -1697,7 +1698,7 @@ onMounted(async () => {
     <div v-if="donHangChiTiet" id="vung-in-hoa-don-admin" class="d-none d-print-block p-4">
       <div class="border-bottom pb-3 mb-3 d-flex justify-content-between align-items-center">
         <div>
-          <h2 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h2>
+          <LogoNutriDaLat bien-the="in" class="logo-phieu-in" />
           <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
           <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
         </div>
@@ -2032,5 +2033,12 @@ onMounted(async () => {
     transform: translateX(0);
     filter: blur(0);
   }
+}
+
+.dau-hieu-quan-tri { --rong-logo: 40px; }
+.logo-phieu-in { margin: 9.5px; }
+@media print {
+  .bo-cuc-quan-tri:has(#vung-in-hoa-don-admin) { display: block !important; background: #fff; color: #111; }
+  .bo-cuc-quan-tri:has(#vung-in-hoa-don-admin) > :not(#vung-in-hoa-don-admin) { display: none !important; }
 }
 </style>

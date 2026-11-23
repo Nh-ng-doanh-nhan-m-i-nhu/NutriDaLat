@@ -161,11 +161,13 @@ onMounted(() => {
 
         <!-- Cột thông tin & đặt hàng -->
         <div class="col-12 col-md-6">
-          <span class="badge huy-hieu-danh-muc px-3 py-2 text-uppercase mb-2">
-            {{ sanPham.tenDanhMuc || 'Đặc sản Đà Lạt' }}
+          <span class="badge-dac-san mb-2">
+            {{ sanPham.tenDanhMuc || 'ĐẶC SẢN CHÍNH GỐC ĐÀ LẠT' }}
           </span>
 
-          <h1 class="h3 fw-bold tieu-de-san-pham mb-2">{{ sanPham.ten }}</h1>
+          <h1 class="h2 font-serif fw-bold tieu-de-san-pham mb-2" style="color: var(--mau-xanh-thong);">
+            {{ sanPham.ten }}
+          </h1>
 
           <!-- Đánh giá sao tóm tắt -->
           <div class="d-flex align-items-center gap-2 mb-3">
@@ -180,10 +182,10 @@ onMounted(() => {
           </div>
 
           <!-- Giá niêm yết theo biến thể -->
-          <div class="bg-light p-3 card-bo-goc mb-4">
-            <span class="text-muted small d-block">Giá niêm yết:</span>
+          <div class="bg-light p-3.5 card-bo-goc mb-4 border" style="border-color: var(--mau-vien) !important;">
+            <span class="text-muted small d-block mb-1">Giá niêm yết:</span>
             <div class="d-flex align-items-baseline gap-2">
-              <span class="h2 fw-bold text-success mb-0">
+              <span class="h2 fw-bold mb-0" style="color: var(--mau-xanh-thong);">
                 {{ dinhDangTienVnd(bienTheDuocChon?.giaBan || sanPham.giaTu) }}
               </span>
               <span class="small text-muted">/ {{ bienTheDuocChon?.quyCach || 'Gói/Hộp' }}</span>
@@ -191,19 +193,19 @@ onMounted(() => {
           </div>
 
           <!-- Mô tả ngắn -->
-          <p class="text-muted mb-4">{{ sanPham.moTaNgan }}</p>
+          <p class="text-muted mb-4" style="line-height: 1.7;">{{ sanPham.moTaNgan }}</p>
 
           <!-- Chọn biến thể (SKU, quy cách) -->
           <div class="mb-4">
             <label class="form-label fw-bold small text-uppercase text-muted">
-              Chọn phân loại quy cách:
+              Chọn phân loại quy cách đóng gói:
             </label>
             <div class="d-flex flex-wrap gap-2">
               <button
                 v-for="bt in sanPham.bienThes"
                 :key="bt.id"
                 type="button"
-                class="btn btn-outline-secondary card-bo-goc py-2 px-3 text-start"
+                class="btn btn-outline-secondary card-bo-goc py-2.5 px-3 text-start"
                 :class="{
                   'active-bien-the': bienTheDuocChon?.id === bt.id,
                   'opacity-50': !bt.conHang,
@@ -216,7 +218,7 @@ onMounted(() => {
                 </small>
                 <!-- Trạng thái còn hàng BR-011: Không lộ số tồn kho -->
                 <small
-                  class="badge mt-1"
+                  class="badge mt-1 rounded-pill"
                   :class="bt.conHang ? 'bg-success' : 'bg-warning text-dark'"
                 >
                   {{ bt.conHang ? 'Còn hàng' : 'Tạm hết' }}
@@ -244,12 +246,12 @@ onMounted(() => {
                 </button>
               </div>
               <span class="text-muted small">
-                Tạm tính: <strong>{{ dinhDangTienVnd((bienTheDuocChon?.giaBan || 0) * soLuong) }}</strong>
+                Tạm tính: <strong class="text-success fs-6">{{ dinhDangTienVnd((bienTheDuocChon?.giaBan || 0) * soLuong) }}</strong>
               </span>
             </div>
           </div>
 
-          <!-- Nút hành động Mua & Thêm giỏ -->
+          <!-- Nút hành động Mua & Thêm giỏ (PaulCodes4 & Fitfood style) -->
           <div class="d-flex gap-3 mb-4 flex-wrap">
             <button
               type="button"
@@ -262,11 +264,11 @@ onMounted(() => {
             </button>
             <button
               type="button"
-              class="btn nut-chinh flex-grow-1 py-3 px-4 d-inline-flex align-items-center justify-content-center gap-2 fw-bold"
+              class="btn nut-chinh nut-vang-nang-shine btn-shine flex-grow-1 py-3 px-4 d-inline-flex align-items-center justify-content-center gap-2 fw-bold"
               :disabled="!bienTheDuocChon?.conHang"
               @click="muaNgay"
             >
-              <span>Mua ngay (COD)</span>
+              <span>Mua ngay (Đồng kiểm COD)</span>
               <ChevronRight :size="18" />
             </button>
           </div>
