@@ -2,6 +2,7 @@ package vn.nutridalat.backend.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -98,26 +99,19 @@ public class DonHangCongKhaiController {
             @RequestParam(name = "token", required = false) String token,
             @RequestParam(name = "maDonHang", required = false) String maDonHang
     ) {
-        TraCuuBillResponse response;
-        if (token != null && !token.isBlank()) {
-            response = donHangService.traCuuBillCongKhai(token);
-        } else if (maDonHang != null && !maDonHang.isBlank()) {
-            response = donHangService.traCuuTheoMaDonHang(maDonHang);
-        } else {
-            return ResponseEntity.badRequest().body(PhanHoiApi.thatBai("BAD_REQUEST", "Vui lòng cung cấp token hoặc mã đơn hàng"));
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore())
+                    .body(PhanHoiApi.thatBai("CAN_QUYEN_XEM_BILL", "Vui lòng mở liên kết hoặc quét mã QR trên Bill để xem đơn hàng."));
         }
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
+        TraCuuBillResponse bill = donHangService.traCuuBillCongKhai(token, maDonHang);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(bill));
     }
 
-    public record KhachHuyDonRequest(String maDonHang, String soDienThoai, String lyDo) {}
-
-    /**
-     * Khách hàng tự hủy đơn hàng trực tuyến khi còn ở Chờ xác nhận (Port từ Fitfood)
-     */
+    // FR-017, BR-018: Nhân viên xử lý yêu cầu hủy đơn qua kênh hỗ trợ.
     @PostMapping("/don-hang/huy")
-    public ResponseEntity<PhanHoiApi<Void>> khachHuyDon(@RequestBody KhachHuyDonRequest req) {
-        donHangService.khachHangHuyDon(req.maDonHang(), req.soDienThoai(), req.lyDo());
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã hủy đơn hàng thành công!"));
+    public ResponseEntity<PhanHoiApi<Void>> khachHuyDon() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(PhanHoiApi.thatBai("LIEN_HE_DE_HUY_DON", "Vui lòng liên hệ cửa hàng để yêu cầu hủy đơn."));
     }
 
     /**

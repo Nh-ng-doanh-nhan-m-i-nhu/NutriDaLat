@@ -41,6 +41,12 @@ public class XuLyLoiToanCuc {
                 .body(PhanHoiApi.thatBai("KHONG_CO_QUYEN", "Bạn không có quyền thực hiện thao tác này.", null));
     }
 
+    @ExceptionHandler(XungDotIdempotencyException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyYeuCauTrungLap(XungDotIdempotencyException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(PhanHoiApi.thatBai("YEU_CAU_TRUNG_LAP", ex.getMessage()));
+    }
+
     @ExceptionHandler(XungDotGiaCuocException.class)
     public ResponseEntity<PhanHoiApi<Map<String, Object>>> xuLyXungDotGiaCuoc(XungDotGiaCuocException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)

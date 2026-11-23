@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
+import vn.nutridalat.backend.service.VanChuyenService;
 
 import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -68,6 +69,9 @@ class DonHangIntegrationTest {
 
     @Autowired
     private DonHangRepository donHangRepository;
+
+    @Autowired
+    private QuyenTruyCapDonHangRepository quyenTruyCapRepository;
 
     @Autowired
     private ChiTietDonHangRepository chiTietDonHangRepository;
@@ -314,7 +318,91 @@ class DonHangIntegrationTest {
         assertEquals("DA_HUY", donHangSauHuy.getTrangThai());
     }
     @Test
+    void billCanQuyenHopLeVaKhachYeuCauHuyQuaCuaHang() throws Exception {
+        var yeuCau = taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành");
+        var bill = objectMapper.readTree(guiDonCod(yeuCau).andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString()).get("duLieu");
+        String maDonHang = bill.get("maDonHang").asText();
+        String token = bill.get("billToken").asText();
+
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("maDonHang", maDonHang))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.duLieu").doesNotExist());
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", token)
+                        .param("maDonHang", "MA_DON_KHAC"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.duLieu").doesNotExist());
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", token).param("maDonHang", maDonHang))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang/huy").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of("maDonHang", maDonHang, "lyDo", "Yêu cầu hủy"))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.maLoi").value("LIEN_HE_DE_HUY_DON"));
+        DonHangEntity donHang = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
+        assertEquals("CHO_XAC_NHAN", donHang.getTrangThai());
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+
+        var grant = quyenTruyCapRepository.findByDonHangIdAndMucDich(donHang.getId(), "XEM_DON").orElseThrow();
+        grant.setExpiresAt(OffsetDateTime.now().minusMinutes(1));
+        quyenTruyCapRepository.saveAndFlush(grant);
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", token))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.duLieu").doesNotExist());
+
+        grant.setExpiresAt(OffsetDateTime.now().plusMinutes(1));
+        grant.setRevokedAt(OffsetDateTime.now());
+        quyenTruyCapRepository.saveAndFlush(grant);
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", token))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.duLieu").doesNotExist());
+    }
+
+    @Test
+    void guiLaiCungYeuCauKhongTaoHaiDonVaDoiDiaChiTra409() throws Exception {
+        var yeuCau = taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành");
+        var daDat = objectMapper.readTree(guiDonCod(yeuCau).andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString()).get("duLieu");
+        long tongSoDon = donHangRepository.count();
+        guiDonCod(yeuCau).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.duLieu.maDonHang").value(daDat.get("maDonHang").asText()))
+                .andExpect(jsonPath("$.duLieu.billToken").value(""));
+
+        var noiDungKhac = objectMapper.valueToTree(yeuCau);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) noiDungKhac).put("diaChiChiTiet", "14 Lê Đại Hành");
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(noiDungKhac)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.maLoi").value("YEU_CAU_TRUNG_LAP"));
+        assertEquals(tongSoDon, donHangRepository.count());
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+    }
+
+    @Test
+    void baoGiaQuaThoiHanKhongTheSuDung() {
+        var dichVu = new VanChuyenService(bangPhiRepository, phuongXaRepository, objectMapper,
+                UUID.randomUUID().toString(), -1, "", 3000, 0, 0);
+        String token = dichVu.tinhPhiVanChuyen(testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành").quoteToken();
+        var loi = assertThrows(IllegalArgumentException.class, () -> dichVu.giaiMaVaKiemTraQuoteToken(token));
+        assertTrue(loi.getMessage().contains("hết hạn"));
+    }
+
+    private String layQuoteCod() throws Exception {
+        var yeuCau = new BaoGiaVanChuyenRequest(testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành");
+        return objectMapper.readTree(mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(yeuCau)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .get("duLieu").get("quoteToken").asText();
+    }
+
+    private TaoDonHangRequest taoYeuCauCod(String quoteToken, String diaChi) {
+        return new TaoDonHangRequest(UUID.randomUUID().toString(), "Người nhận thử nghiệm", "0987654321",
+                testTinh.getId(), testPhuongXa.getId(), diaChi, "", quoteToken, BigDecimal.valueOf(100_000),
+                List.of(new TaoDonHangRequest.DongHangDatDto(testBienThe.getId(), 1)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions guiDonCod(TaoDonHangRequest yeuCau) throws Exception {
+        return mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(yeuCau)));
+    }
+
+    @Test
     void bieuPhiPhuongXaMoiDungChoBaoGiaVaGiuLichSu() throws Exception {
+        var yeuCauTheoGiaCu = taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành");
         var truoc = bangPhiRepository.timFallbackPhuongXa(testPhuongXa.getId()).orElseThrow();
         var taiKhoan = taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang").orElseThrow();
         var principal = new TaiKhoanPrincipal(taiKhoan);
@@ -331,5 +419,12 @@ class DonHangIntegrationTest {
         mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(diaChi)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.duLieu.phiVanChuyen").value(23500));
+
+        long tongSoDon = donHangRepository.count();
+        guiDonCod(yeuCauTheoGiaCu).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.maLoi").value("XUNG_DOT_GIA_CUOC"))
+                .andExpect(jsonPath("$.duLieu.tongCodCu").value(100_000))
+                .andExpect(jsonPath("$.duLieu.tongCodMoi").value(108_500));
+        assertEquals(tongSoDon, donHangRepository.count());
     }
 }

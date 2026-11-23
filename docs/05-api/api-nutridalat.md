@@ -363,7 +363,9 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   - `token` (string, bắt buộc): Chuỗi token xem đơn ngẫu nhiên 32 bytes.
 - **Xử lý Backend:**
   - Băm SHA-256 `token` gửi lên, tìm trong `quyen_truy_cap_don_hang` với `muc_dich = 'XEM_DON'`.
-  - Kiểm tra `revoked_at IS NULL` và `expires_at > NOW()`.
+  - Kiểm tra `revoked_at IS NULL`. Nếu quyền có hạn dùng, kiểm tra `expires_at > NOW()`.
+  - Thiếu token, token hết hạn, bị thu hồi hoặc gắn với đơn khác trả HTTP 403. Mã đơn dùng để đối chiếu khi có token hợp lệ.
+  - Khách yêu cầu hủy qua cửa hàng theo BR-018. API hủy công khai trả HTTP 403, nhân viên xử lý qua API quản trị.
   - Áp dụng Masking số điện thoại: chỉ hiển thị dạng `098***4321`.
   - Tuyệt đối không trả về tiến trình xử lý nội bộ của nhân viên (BR-004, BR-022).
 - **Phản hồi mẫu:**

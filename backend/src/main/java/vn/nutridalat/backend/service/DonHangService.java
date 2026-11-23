@@ -1,9 +1,11 @@
 package vn.nutridalat.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nutridalat.backend.common.XungDotGiaCuocException;
+import vn.nutridalat.backend.common.XungDotIdempotencyException;
 import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
@@ -79,12 +81,12 @@ public class DonHangService {
     @Transactional
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
         // 1. Kiểm tra Idempotency chống tạo trùng request
-        String hashYeuCau = tinhSha256Hex(request.hoTenNguoiNhan() + "|" + request.soDienThoai() + "|" + request.tongCodXacNhan());
+        String hashYeuCau = tinhSha256Hex(objectMapper.valueToTree(request).toString());
         Optional<DonHangEntity> existingOpt = donHangRepository.findByKhoaIdempotency(request.khoaIdempotency());
         if (existingOpt.isPresent()) {
             DonHangEntity old = existingOpt.get();
             if (!old.getHashYeuCau().equals(hashYeuCau)) {
-                throw new IllegalArgumentException("Khóa Idempotency đã tồn tại với nội dung yêu cầu khác!");
+                throw new XungDotIdempotencyException();
             }
             // Trả về kết quả đơn hàng đã tạo
             return new KetQuaDatHangResponse(
@@ -93,7 +95,7 @@ public class DonHangService {
                     old.getPhiVanChuyen(),
                     old.getTongCod(),
                     "", // Không cấp lại raw token cũ nếu gọi trùng
-                    "/tra-cuu-don-hang?maDonHang=" + old.getMaDonHang(),
+                    null,
                     old.getSoNgayGiaoMin(),
                     old.getSoNgayGiaoMax()
             );
@@ -140,7 +142,9 @@ public class DonHangService {
         }
 
         // 5. Tính toán mã khuyến mãi (nếu có) và cước vận chuyển
-        BigDecimal phiVanChuyen = quote.phiVanChuyen();
+        VanChuyenService.KetQuaTinhPhi cuocHienTai = vanChuyenService.tinhPhiVanChuyen(
+                request.tinhThanhId(), request.phuongXaId(), request.diaChiChiTiet());
+        BigDecimal phiVanChuyen = cuocHienTai.phiVanChuyen();
         BigDecimal tienGiamGia = BigDecimal.ZERO;
         String maKhuyenMaiApDung = null;
 
@@ -181,11 +185,11 @@ public class DonHangService {
         donHang.setTenPhuongXaSnapshot(px.getTen());
         donHang.setDiaChiChiTiet(request.diaChiChiTiet().trim());
         donHang.setGhiChuGiaoHang(request.ghiChuGiaoHang());
-        donHang.setBangPhiVanChuyenId(quote.bangPhiVanChuyenId());
-        donHang.setLoaiQuyTacPhi(quote.loaiQuyTacPhi());
-        donHang.setKhoangCachKm(quote.khoangCachKm());
-        donHang.setNguonKhoangCach(quote.nguonKhoangCach());
-        donHang.setPhuongThucTinhPhi(quote.phuongThucTinhPhi());
+        donHang.setBangPhiVanChuyenId(cuocHienTai.bangPhiVanChuyenId());
+        donHang.setLoaiQuyTacPhi(cuocHienTai.loaiQuyTacPhi());
+        donHang.setKhoangCachKm(cuocHienTai.khoangCachKm());
+        donHang.setNguonKhoangCach(cuocHienTai.nguonKhoangCach());
+        donHang.setPhuongThucTinhPhi(cuocHienTai.phuongThucTinhPhi());
         donHang.setKhuVucVanChuyenSnapshot(px.getKhuVucVanChuyen() != null ? px.getKhuVucVanChuyen().getMaVung() : "MAC_DINH");
         donHang.setTienHang(tienHang);
         donHang.setMaKhuyenMai(maKhuyenMaiApDung);
@@ -196,8 +200,8 @@ public class DonHangService {
                 ? request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT) : "COD";
         donHang.setPhuongThucThanhToan(ptThanhToan);
         donHang.setTrangThaiThanhToan("CHUA_THANH_TOAN");
-        donHang.setSoNgayGiaoMin(quote.soNgayMin());
-        donHang.setSoNgayGiaoMax(quote.soNgayMax());
+        donHang.setSoNgayGiaoMin(cuocHienTai.soNgayMin());
+        donHang.setSoNgayGiaoMax(cuocHienTai.soNgayMax());
 
         DonHangEntity savedDonHang = donHangRepository.save(donHang);
 
@@ -565,56 +569,18 @@ public class DonHangService {
     /**
      * FR-016, FR-017, D-02: Tra cứu Bill công khai qua Token an toàn
      */
-    public TraCuuBillResponse traCuuBillCongKhai(String rawToken) {
-        String tokenHash = tinhSha256Hex(rawToken);
-        QuyenTruyCapDonHangEntity grant = quyenTruyCapRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Liên kết tra cứu không tồn tại hoặc không hợp lệ"));
+    @Transactional(readOnly = true)
+    public TraCuuBillResponse traCuuBillCongKhai(String rawToken, String maDonHang) {
+        OffsetDateTime hienTai = OffsetDateTime.now();
+        QuyenTruyCapDonHangEntity grant = quyenTruyCapRepository.findByTokenHash(tinhSha256Hex(rawToken))
+                .filter(g -> "XEM_DON".equals(g.getMucDich()) && g.getRevokedAt() == null
+                        && (g.getExpiresAt() == null || g.getExpiresAt().isAfter(hienTai)))
+                .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
 
-        if (!"XEM_DON".equals(grant.getMucDich()) || grant.getRevokedAt() != null) {
-            throw new IllegalArgumentException("Quyền tra cứu Bill đã bị thu hồi hoặc không hợp lệ");
-        }
-
-        DonHangEntity d = donHangRepository.findById(grant.getDonHangId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-
-        return chuyenThanhTraCuuBillResponse(d);
-    }
-
-    /**
-     * Tra cứu tiến trình đơn hàng công khai theo Mã Đơn Hàng (Port từ Fitfood)
-     */
-    public TraCuuBillResponse traCuuTheoMaDonHang(String maDonHang) {
-        if (maDonHang == null || maDonHang.isBlank()) {
-            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
-        }
-        DonHangEntity d = donHangRepository.findByMaDonHang(maDonHang.trim())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng mang mã [" + maDonHang + "]"));
-        return chuyenThanhTraCuuBillResponse(d);
-    }
-
-    /**
-     * Khách hàng tự hủy đơn hàng trực tuyến khi còn ở Chờ xác nhận (Port từ Fitfood)
-     */
-    @Transactional
-    public void khachHangHuyDon(String maDonHang, String soDienThoai, String lyDo) {
-        if (maDonHang == null || maDonHang.isBlank()) {
-            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
-        }
-        DonHangEntity d = donHangRepository.findByMaDonHang(maDonHang.trim())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng mang mã [" + maDonHang + "]"));
-
-        if ("DA_HUY".equalsIgnoreCase(d.getTrangThai())) {
-            throw new IllegalStateException("Đơn hàng này đã được hủy trước đó.");
-        }
-        if (!"CHO_XAC_NHAN".equalsIgnoreCase(d.getTrangThai())) {
-            throw new IllegalStateException("Không thể tự hủy đơn: Đơn hàng đang ở trạng thái [" + d.getTrangThai() + "]. Vui lòng liên hệ Chat hỗ trợ để được trợ giúp.");
-        }
-        if ("DA_THANH_TOAN".equalsIgnoreCase(d.getTrangThaiThanhToan())) {
-            throw new IllegalStateException("Đơn hàng đã thanh toán trực tuyến qua VNPay. Vui lòng liên hệ Chat hỗ trợ để được hoàn tiền.");
-        }
-
-        String lyDoHuy = (lyDo != null && !lyDo.isBlank()) ? lyDo.trim() : "Khách hàng yêu cầu hủy đơn trên website";
-        huyDonHang(d.getId(), lyDoHuy, null, "KHACH_HANG");
+        DonHangEntity donHang = donHangRepository.findById(grant.getDonHangId())
+                .filter(d -> maDonHang == null || maDonHang.isBlank() || d.getMaDonHang().equals(maDonHang.trim()))
+                .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
+        return chuyenThanhTraCuuBillResponse(donHang);
     }
 
     private TraCuuBillResponse chuyenThanhTraCuuBillResponse(DonHangEntity d) {
