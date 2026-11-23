@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {
   LayoutDashboard,
@@ -66,6 +66,7 @@ const lanLamMoiBaoCao = ref(0)
 // Quản lý Tab & Bố cục Sidebar
 const tabHienTai = ref('tong-quan')
 const thuGonSidebar = ref(false)
+const moMenuDiDong = ref(false)
 const daSaoChepMa = ref('')
 
 // Quản lý Giao diện Sáng / Tối trong Admin
@@ -168,6 +169,7 @@ const danhSachMenu = computed(() => {
 function chuyenTab(maTab) {
   moModalChiTiet.value = false
   tabHienTai.value = maTab
+  moMenuDiDong.value = false
   if (maTab === 'tong-quan') {
     trangThaiLoc.value = ''
     tuKhoa.value = ''
@@ -300,24 +302,70 @@ const tongDoanhThuUocTinh = computed(() => {
 
 const donHangGanDay = computed(() => danhSachDonHang.value.slice(0, 5))
 
+const chiSoTongQuan = computed(() => [
+  { ten: 'COD đã giao', giaTri: dinhDangTienVnd(tongDoanhThuUocTinh.value), moTa: 'Theo danh sách đơn gần nhất', icon: DollarSign, mau: 'mau-la' },
+  { ten: 'Tổng đơn hàng', giaTri: tongSoDon.value, moTa: soDonHoanThanh.value + ' đơn gần đây đã giao', icon: Package, mau: 'mau-da' },
+  { ten: 'Chờ xác nhận', giaTri: soDonChoXacNhan.value, moTa: 'Cần liên hệ người nhận', icon: Phone, mau: 'mau-tra' },
+  { ten: 'Đang giao', giaTri: soDonDangGiao.value, moTa: 'Đã bàn giao vận chuyển', icon: Truck, mau: 'mau-suong' },
+])
+
+const trangThaiDonHang = [
+  ['CHO_XAC_NHAN', 'Chờ xác nhận'], ['DANG_CHUAN_BI', 'Đang chuẩn bị'],
+  ['DANG_GIAO', 'Đang giao COD'], ['GIAO_THANH_CONG', 'Giao thành công'],
+  ['GIAO_THAT_BAI', 'Giao thất bại'], ['CHO_HOAN_HANG', 'Chờ hoàn hàng'],
+  ['DA_HOAN_HANG', 'Đã hoàn hàng'], ['DA_HUY', 'Đã hủy'],
+]
+
 function locTheoTrangThaiNhanh(status) {
+  if (trangThaiLoc.value !== status) moModalChiTiet.value = false
   tabHienTai.value = 'don-hang'
   trangThaiLoc.value = status
   taiDanhSachDonHang()
 }
 
+const nutDongChiTiet = ref(null)
+let nutMoChiTiet = null
 let lanXemChiTiet = 0
+
+function giuTieuDiemChiTiet(event) {
+  if (!window.matchMedia('(max-width: 1199px)').matches) return
+  const cacNut = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled), a[href]'))
+  const dau = cacNut[0]
+  const cuoi = cacNut.at(-1)
+  if (event.shiftKey && document.activeElement === dau) {
+    event.preventDefault()
+    cuoi?.focus()
+  } else if (!event.shiftKey && document.activeElement === cuoi) {
+    event.preventDefault()
+    dau?.focus()
+  }
+}
+
+function dongChiTiet() {
+  moModalChiTiet.value = false
+  const nut = nutMoChiTiet
+  nutMoChiTiet = null
+  nextTick(() => nut?.focus())
+}
 async function xemChiTiet(donHangId) {
   const lanNay = ++lanXemChiTiet
+  const dangMo = moModalChiTiet.value
+  if (!dangMo) nutMoChiTiet = document.activeElement
   tabHienTai.value = 'don-hang'
   donHangChiTiet.value = null
   dangTaiChiTiet.value = true
   moModalChiTiet.value = true
+  if (!dangMo && window.matchMedia('(max-width: 1199px)').matches) {
+    nextTick(() => nutDongChiTiet.value?.focus())
+  }
   try {
     const res = await goiApi(`/quan-tri/don-hang/${donHangId}`)
     if (lanNay === lanXemChiTiet) donHangChiTiet.value = res?.duLieu || null
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không thể tải chi tiết đơn hàng'
+    if (lanNay === lanXemChiTiet) {
+      thongBaoLoi.value = err.message || 'Không thể tải chi tiết đơn hàng'
+      dongChiTiet()
+    }
   } finally {
     if (lanNay === lanXemChiTiet) dangTaiChiTiet.value = false
   }
@@ -601,9 +649,13 @@ onMounted(async () => {
         >
           <component :is="thuGonSidebar ? ChevronRight : ChevronLeft" :size="16" />
         </button>
+        <button type="button" class="nut-menu-di-dong d-lg-none" :aria-expanded="moMenuDiDong" aria-controls="menu-quan-tri"
+          @click="moMenuDiDong = !moMenuDiDong">
+          <component :is="moMenuDiDong ? X : Menu" :size="17" /> Menu
+        </button>
       </div>
 
-      <nav id="menu-quan-tri" class="danh-sach-menu-sidebar" aria-label="Điều hướng quản trị">
+      <nav id="menu-quan-tri" class="danh-sach-menu-sidebar" :class="{ 'menu-dang-mo': moMenuDiDong }" aria-label="Điều hướng quản trị">
         <div v-for="nhom in nhomMenu" :key="nhom.tieuDe" class="khoi-nhom-menu">
           <div class="adm-nav-cap">{{ nhom.tieuDe }}</div>
           <ul class="list-unstyled mb-0">
@@ -634,10 +686,10 @@ onMounted(async () => {
 
     <div class="khung-chinh-portal">
       <header class="topbar-portal">
-        <span class="duong-dan-quan-tri">Không gian làm việc <span aria-hidden="true">/</span> {{ nhanVaiTro }}</span>
+        <span class="duong-dan-quan-tri">Quản trị <span aria-hidden="true">/</span> <strong>{{ layTenTabHienTai() }}</strong></span>
         <div class="tai-khoan-quan-tri">
           <span class="avatar-quan-tri" aria-hidden="true">{{ layChuCaiDau(xacThucStore.nguoiDung?.hoTen) }}</span>
-          <span class="ten-tai-khoan-quan-tri">{{ xacThucStore.nguoiDung?.hoTen || nhanVaiTro }}</span>
+          <span class="ten-tai-khoan-quan-tri">{{ xacThucStore.nguoiDung?.hoTen || nhanVaiTro }}<small>{{ nhanVaiTro }}</small></span>
           <button type="button" class="nut-tai-khoan"
             :aria-label="cheDoToi ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'"
             @click="toggleTheme">
@@ -655,20 +707,29 @@ onMounted(async () => {
         :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
         style="--thu-tu: 2;"
       >
-        <div class="tieu-de-trang-quan-tri">
-          <div>
-            <h1>{{ layTenTabHienTai() }}</h1>
-            <p v-if="tabHienTai === 'tong-quan'">Theo dõi hoạt động bán hàng tại NutriDaLat.</p>
+        <div v-if="tabHienTai === 'tong-quan'" class="mo-dau-quan-tri">
+          <div class="mo-dau-noi-dung">
+            <h1>Tổng quan</h1>
+            <p>Đơn hàng, giá trị bán hàng và sản phẩm trong tuần.</p>
+            <button type="button" class="nut-lam-moi-tong-quan" :disabled="dangTai" @click="lamMoiQuanTri">
+              <RefreshCw :size="15" :class="{ 'spin-anim': dangTai }" /> Làm mới
+            </button>
           </div>
-          <button
-            v-if="tabHienTai === 'tong-quan' || tabHienTai === 'don-hang'"
-            type="button"
-            class="admin-btn admin-btn-secondary admin-btn-sm"
-            :disabled="dangTai"
-            @click="lamMoiQuanTri"
-          >
-            <RefreshCw :size="15" :class="{ 'spin-anim': dangTai }" />
-            Làm mới
+          <div class="viec-can-lam">
+            <span class="viec-can-lam-icon"><Clock :size="20" /></span>
+            <div>
+              <strong>{{ dangTai ? 'Đang tải đơn hàng' : thongBaoLoi ? 'Chưa tải được đơn hàng' : soDonChoXacNhan + ' đơn chờ xác nhận' }}</strong>
+              <button type="button" :disabled="dangTai" @click="locTheoTrangThaiNhanh(soDonChoXacNhan ? 'CHO_XAC_NHAN' : '')">
+                {{ soDonChoXacNhan ? 'Xem đơn cần xử lý' : 'Mở danh sách đơn' }} <ArrowRight :size="16" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-else class="tieu-de-trang-quan-tri">
+          <h1>{{ layTenTabHienTai() }}</h1>
+          <button v-if="tabHienTai === 'don-hang'" type="button" class="admin-btn admin-btn-secondary"
+            :disabled="dangTai" @click="lamMoiQuanTri">
+            <RefreshCw :size="15" :class="{ 'spin-anim': dangTai }" /> Làm mới
           </button>
         </div>
 
@@ -698,77 +759,15 @@ onMounted(async () => {
              TAB 1: TỔNG QUAN VẬN HÀNH (DASHBOARD EXECUTIVE)
              ============================================================ -->
         <div v-if="tabHienTai === 'tong-quan'" class="tab-tong-quan">
-          <!-- 4 Thẻ KPI Điều Hành Doanh Thu & Đơn Hàng -->
-          <div class="row g-3 mb-4 tong-quan-chi-so">
-            <!-- KPI 1: Doanh thu thực nhận COD -->
-            <div class="col-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">COD đã giao</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
-                    <DollarSign :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-success-text);">
-                  {{ dinhDangTienVnd(tongDoanhThuUocTinh) }}
-                </div>
-                <p class="extra-small text-muted mb-0">Theo các đơn đang hiển thị gần nhất</p>
+          <div class="tong-quan-chi-so" aria-label="Chỉ số đơn hàng">
+            <article v-for="muc in chiSoTongQuan" :key="muc.ten" class="admin-card the-chi-so">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="nhan-chi-so">{{ muc.ten }}</span>
+                <span class="dau-chi-so" :class="muc.mau"><component :is="muc.icon" :size="18" /></span>
               </div>
-            </div>
-
-            <!-- KPI 2: Tổng số đơn hàng -->
-            <div class="col-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Đơn hàng</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-info-bg); color: var(--ad-info-text);">
-                    <Package :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold text-heading mb-1">
-                  {{ tongSoDon }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span>{{ soDonHoanThanh }} đơn đã phát thành công</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- KPI 3: Đơn chờ gọi xác nhận -->
-            <div class="col-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Chờ xác nhận</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
-                    <Phone :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-warning-text);">
-                  {{ soDonChoXacNhan }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span>Gọi trong 24h trước khi gói</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- KPI 4: Đang vận chuyển bưu tá -->
-            <div class="col-6 col-xl-3">
-              <div class="admin-kpi-card h-100">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="text-muted small fw-medium">Đang giao</span>
-                  <div class="admin-kpi-icon" style="background-color: var(--ad-purple-bg); color: var(--ad-purple-text);">
-                    <Truck :size="20" />
-                  </div>
-                </div>
-                <div class="h3 fw-bold mb-1" style="color: var(--ad-purple-text);">
-                  {{ soDonDangGiao }}
-                </div>
-                <div class="d-flex align-items-center gap-1 extra-small text-muted">
-                  <span>Bưu tá đang đồng kiểm tận tay</span>
-                </div>
-              </div>
-            </div>
+              <strong>{{ dangTai && !danhSachDonHang.length ? '…' : muc.giaTri }}</strong>
+              <small>{{ muc.moTa }}</small>
+            </article>
           </div>
 
           <TongQuanBaoCao
@@ -867,76 +866,76 @@ onMounted(async () => {
 
             <div class="row g-2.5 text-center">
               <div class="col-12 col-sm-6 col-md">
-                <div
-                  class="step-pipeline-card p-3 rounded-3 border text-start cursor-pointer"
+                <button type="button"
+                  class="step-pipeline-card w-100 h-100 p-3 rounded-3 border text-start cursor-pointer"
                   :class="{ 'step-active-warning': soDonChoXacNhan > 0 }"
                   @click="locTheoTrangThaiNhanh('CHO_XAC_NHAN')"
                 >
-                  <div class="d-flex align-items-center justify-content-between mb-1.5">
+                  <span class="d-flex align-items-center justify-content-between mb-1.5">
                     <span class="extra-small text-muted text-uppercase fw-bold">Bước 1</span>
                     <span class="badge rounded-pill bg-warning text-dark px-2 py-0.5 fw-bold">{{ soDonChoXacNhan }}</span>
-                  </div>
+                  </span>
                   <strong class="d-block small text-heading">Chờ Xác Nhận</strong>
                   <span class="extra-small text-muted">Gọi điện khách trong 24h</span>
-                </div>
+                </button>
               </div>
 
               <div class="col-12 col-sm-6 col-md">
-                <div
-                  class="step-pipeline-card p-3 rounded-3 border text-start cursor-pointer"
+                <button type="button"
+                  class="step-pipeline-card w-100 h-100 p-3 rounded-3 border text-start cursor-pointer"
                   @click="locTheoTrangThaiNhanh('DANG_CHUAN_BI')"
                 >
-                  <div class="d-flex align-items-center justify-content-between mb-1.5">
+                  <span class="d-flex align-items-center justify-content-between mb-1.5">
                     <span class="extra-small text-muted text-uppercase fw-bold">Bước 2</span>
                     <span class="badge rounded-pill bg-info text-white px-2 py-0.5 fw-bold">{{ soDonDangChuanBi }}</span>
-                  </div>
+                  </span>
                   <strong class="d-block small text-heading">Đang Đóng Gói</strong>
                   <span class="extra-small text-muted">Thủ kho xuất tem & thùng</span>
-                </div>
+                </button>
               </div>
 
               <div class="col-12 col-sm-6 col-md">
-                <div
-                  class="step-pipeline-card p-3 rounded-3 border text-start cursor-pointer"
+                <button type="button"
+                  class="step-pipeline-card w-100 h-100 p-3 rounded-3 border text-start cursor-pointer"
                   @click="locTheoTrangThaiNhanh('DANG_GIAO')"
                 >
-                  <div class="d-flex align-items-center justify-content-between mb-1.5">
+                  <span class="d-flex align-items-center justify-content-between mb-1.5">
                     <span class="extra-small text-muted text-uppercase fw-bold">Bước 3</span>
                     <span class="badge rounded-pill bg-primary text-white px-2 py-0.5 fw-bold">{{ soDonDangGiao }}</span>
-                  </div>
+                  </span>
                   <strong class="d-block small text-heading">Đang Giao COD</strong>
                   <span class="extra-small text-muted">Bưu tá phát đồng kiểm</span>
-                </div>
+                </button>
               </div>
 
               <div class="col-12 col-sm-6 col-md">
-                <div
-                  class="step-pipeline-card p-3 rounded-3 border text-start cursor-pointer"
+                <button type="button"
+                  class="step-pipeline-card w-100 h-100 p-3 rounded-3 border text-start cursor-pointer"
                   @click="locTheoTrangThaiNhanh('GIAO_THANH_CONG')"
                 >
-                  <div class="d-flex align-items-center justify-content-between mb-1.5">
+                  <span class="d-flex align-items-center justify-content-between mb-1.5">
                     <span class="extra-small text-muted text-uppercase fw-bold">Bước 4</span>
                     <span class="badge rounded-pill bg-success text-white px-2 py-0.5 fw-bold">{{ soDonHoanThanh }}</span>
-                  </div>
+                  </span>
                   <strong class="d-block small text-heading">Giao Thành Công</strong>
                   <span class="extra-small text-muted">Thu tiền COD hoàn tất</span>
-                </div>
+                </button>
               </div>
 
               <div class="col-12 col-sm-6 col-md">
-                <div
-                  class="step-pipeline-card p-3 rounded-3 border text-start cursor-pointer"
+                <button type="button"
+                  class="step-pipeline-card w-100 h-100 p-3 rounded-3 border text-start cursor-pointer"
                   @click="locTheoTrangThaiNhanh('CHO_HOAN_HANG')"
                 >
-                  <div class="d-flex align-items-center justify-content-between mb-1.5">
+                  <span class="d-flex align-items-center justify-content-between mb-1.5">
                     <span class="extra-small text-muted text-uppercase fw-bold">Khép kín</span>
                     <span class="badge rounded-pill bg-secondary text-white px-2 py-0.5 fw-bold">
                       {{ danhSachDonHang.filter(d => ['CHO_HOAN_HANG', 'DA_HOAN_HANG'].includes(d.trangThai)).length }}
                     </span>
-                  </div>
+                  </span>
                   <strong class="d-block small text-heading">Hàng Hoàn Kho</strong>
                   <span class="extra-small text-muted">Kiểm định chuẩn D-06</span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -947,58 +946,33 @@ onMounted(async () => {
              TAB 2: QUẢN LÝ ĐƠN HÀNG & VẬN HÀNH COD (ORDERS MANAGEMENT)
              ============================================================ -->
         <div v-else-if="tabHienTai === 'don-hang'" class="tab-don-hang" :class="{ 'co-chi-tiet': moModalChiTiet }">
-          <div class="thanh-loc-nhanh" aria-label="Lọc theo trạng thái">
-            <button v-for="[ma, ten] in [['', 'Tất cả'], ['CHO_XAC_NHAN','Chờ xác nhận'], ['DANG_GIAO','Đang giao'], ['GIAO_THANH_CONG','Đã giao']]" :key="ma"
-              type="button" :aria-pressed="trangThaiLoc === ma" @click="locTheoTrangThaiNhanh(ma)">{{ ten }}</button>
-          </div>
-          <!-- Thanh công cụ tìm kiếm và lọc trạng thái -->
-          <div class="admin-card p-3 mb-4">
-            <div class="row g-2.5 align-items-center">
-              <div class="col-12 col-md-5">
-                <div class="position-relative">
-                  <input
-                    v-model="tuKhoa"
-                    type="text"
-                    class="admin-input ps-5"
-                    placeholder="Tìm mã đơn (NDL-...), số điện thoại, người nhận..."
-                    @keyup.enter="taiDanhSachDonHang"
-                  />
-                  <Search :size="16" class="position-absolute text-muted" style="left: 14px; top: 50%; transform: translateY(-50%);" />
-                  <button
-                    v-if="tuKhoa"
-                    type="button"
-                    class="btn btn-sm btn-link text-muted position-absolute p-0"
-                    style="right: 12px; top: 50%; transform: translateY(-50%);"
-                    @click="tuKhoa = ''; taiDanhSachDonHang()"
-                  >
-                    <X :size="14" />
-                  </button>
-                </div>
-              </div>
-
-              <div class="col-12 col-md-7 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-                <select v-model="trangThaiLoc" class="admin-select w-auto" @change="taiDanhSachDonHang">
-                  <option value="">Tất cả trạng thái ({{ tongSoDon }})</option>
-                  <option value="CHO_XAC_NHAN">Chờ xác nhận ({{ soDonChoXacNhan }})</option>
-                  <option value="DANG_CHUAN_BI">Đang chuẩn bị ({{ soDonDangChuanBi }})</option>
-                  <option value="DANG_GIAO">Đang giao COD ({{ soDonDangGiao }})</option>
-                  <option value="GIAO_THANH_CONG">Giao thành công ({{ soDonHoanThanh }})</option>
-                  <option value="GIAO_THAT_BAI">Giao thất bại</option>
-                  <option value="CHO_HOAN_HANG">Chờ hoàn hàng</option>
-                  <option value="DA_HOAN_HANG">Đã hoàn hàng</option>
-                  <option value="DA_HUY">Đã hủy</option>
-                </select>
-
-                <button class="admin-btn admin-btn-primary admin-btn-sm px-3" @click="taiDanhSachDonHang">
-                  <Search :size="14" />
-                  <span>Tìm kiếm</span>
-                </button>
-              </div>
+          <div class="bo-loc-don admin-card">
+            <div class="thanh-loc-nhanh" role="group" aria-label="Lọc nhanh theo trạng thái">
+              <button
+                v-for="[ma, ten] in [['', 'Tất cả'], ['CHO_XAC_NHAN', 'Chờ xác nhận'], ['DANG_GIAO', 'Đang giao'], ['GIAO_THANH_CONG', 'Đã giao']]"
+                :key="ma" type="button" :aria-pressed="trangThaiLoc === ma" @click="locTheoTrangThaiNhanh(ma)"
+              >{{ ten }}</button>
             </div>
+
+            <form class="tim-va-loc-don" role="search" @submit.prevent="taiDanhSachDonHang">
+              <div class="o-tim-don">
+                <Search :size="17" aria-hidden="true" />
+                <input v-model="tuKhoa" type="text" class="admin-input" autocomplete="off"
+                  aria-label="Tìm đơn hàng" placeholder="Mã đơn, số điện thoại hoặc người nhận" />
+                <button v-if="tuKhoa" type="button" class="nut-xoa-tim" aria-label="Xóa từ khóa"
+                  @click="tuKhoa = ''; taiDanhSachDonHang()"><X :size="16" /></button>
+              </div>
+              <select v-model="trangThaiLoc" class="admin-select" aria-label="Trạng thái đơn hàng" @change="taiDanhSachDonHang">
+                <option value="">Tất cả trạng thái</option>
+                <option v-for="[ma, ten] in trangThaiDonHang" :key="ma" :value="ma">{{ ten }}</option>
+              </select>
+              <button class="admin-btn admin-btn-primary" type="submit">Tìm kiếm</button>
+            </form>
           </div>
 
           <!-- Bảng danh sách đơn hàng -->
-          <div class="admin-table-container bang-don-hang">
+          <div class="admin-table-container bang-don-hang" :aria-busy="dangTai">
+            <div class="so-ket-qua-don"><strong>Danh sách đơn</strong><span aria-live="polite">{{ dangTai ? 'Đang tải…' : tongSoDon + ' kết quả' }}</span></div>
             <div class="table-responsive">
               <table class="admin-table">
                 <thead>
@@ -1153,12 +1127,12 @@ onMounted(async () => {
               </table>
             </div>
           </div>
-          <div v-if="moModalChiTiet" class="admin-modal-backdrop chi-tiet-ben">
-            <div class="admin-modal-card" style="max-width: 780px;">
+          <div v-if="moModalChiTiet" class="admin-modal-backdrop chi-tiet-ben" @click.self="dongChiTiet" @keydown.esc.stop="dongChiTiet">
+            <section class="admin-modal-card" aria-labelledby="tieu-de-chi-tiet-don" @keydown.tab="giuTieuDiemChiTiet" style="max-width: 780px;">
               <div class="admin-modal-header">
                 <div class="d-flex align-items-center gap-2">
                   <Package :size="20" class="text-success" />
-                  <h5 class="h6 fw-bold text-heading mb-0">Đơn hàng: {{ donHangChiTiet?.maDonHang }}</h5>
+                  <h2 id="tieu-de-chi-tiet-don" class="h6 fw-bold text-heading mb-0">{{ donHangChiTiet?.maDonHang || 'Chi tiết đơn hàng' }}</h2>
                   <span class="admin-badge" :class="layMauTrangThai(donHangChiTiet?.trangThai)">
                     {{ layTenTrangThai(donHangChiTiet?.trangThai) }}
                   </span>
@@ -1167,12 +1141,13 @@ onMounted(async () => {
                   <button
                     type="button"
                     class="admin-btn admin-btn-secondary admin-btn-sm"
+                    :disabled="!donHangChiTiet"
                     @click="inHoaDon()"
                   >
                     <Printer :size="14" />
                     <span>In Phiếu COD</span>
                   </button>
-                  <button type="button" class="btn-close" aria-label="Đóng chi tiết đơn hàng" @click="moModalChiTiet = false"></button>
+                  <button ref="nutDongChiTiet" type="button" class="nut-tai-khoan" aria-label="Đóng chi tiết đơn hàng" @click="dongChiTiet"><X :size="19" /></button>
                 </div>
               </div>
 
@@ -1252,7 +1227,7 @@ onMounted(async () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </section>
           </div>
 
         </div>
@@ -1510,14 +1485,14 @@ onMounted(async () => {
   color: var(--ad-text-body);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  --ad-sidebar-bg: #173e2d;
+  --ad-sidebar-bg: #102f23;
   --ad-sidebar-text: #bed0be;
   --ad-sidebar-hover: #ffffff12;
-  --ad-sidebar-active-bg: #c3d3b729;
+  --ad-sidebar-active-bg: #cae6c929;
 }
 
 :global(:root:not([data-theme="dark"])) .bo-cuc-quan-tri {
-  --ad-bg: #edf2ed;
+  --ad-bg: #f4f6f3;
   --ad-surface-subtle: #f4f7f1;
   --ad-border: #dfe7dc;
   --ad-border-subtle: #e9eee6;
@@ -1526,7 +1501,8 @@ onMounted(async () => {
   --ad-text-muted: #536a59;
   --ad-primary-subtle: #e4ede1;
   --ad-shadow-sm: 0 1px 2px #173e2b08;
-  --ad-radius-lg: 9px;
+  --ad-radius-lg: 15px;
+  --ad-radius-md: 10px;
 }
 
 .thanh-dieu-huong-sidebar {
@@ -1536,7 +1512,7 @@ onMounted(async () => {
   flex-direction: column;
   height: 100dvh;
   width: 235px;
-  padding: 24px 15px 18px;
+  padding: 24px 14px 18px;
   background: var(--ad-sidebar-bg);
   color: var(--ad-sidebar-text);
   z-index: 20;
@@ -1631,19 +1607,16 @@ onMounted(async () => {
   .thanh-dieu-huong-sidebar, .thanh-dieu-huong-sidebar.thu-gon { position: static; height: auto; width: 100%; padding: 13px 14px 9px; }
   .thu-gon .dau-sidebar { flex-direction: row; }
   .thu-gon :is(.ten-thuong-hieu-quan-tri, .ten-menu) { display: grid; }
-  .danh-sach-menu-sidebar { display: flex; margin-top: .85rem; padding-bottom: .3rem; }
+  .danh-sach-menu-sidebar { display: none; }
+  .danh-sach-menu-sidebar.menu-dang-mo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
   .khoi-nhom-menu + .khoi-nhom-menu { margin-top: 0; }
-  .danh-sach-menu-sidebar .adm-nav-cap, .ve-cua-hang { display: none; }
-  .khoi-nhom-menu ul { display: flex; }
-  .nav-link-item { white-space: nowrap; padding: .55rem .65rem; }
+  .ve-cua-hang { display: none; }
   .topbar-portal { margin-bottom: 1.25rem; }
 }
 
 @media (max-width: 575px) {
   .ten-tai-khoan-quan-tri { display: none; }
   .topbar-portal { font-size: .71rem; }
-  .tong-quan-chi-so :deep(.admin-kpi-card) { padding: .75rem; }
-  .tong-quan-chi-so :deep(.h3) { font-size: 1.12rem; overflow-wrap: anywhere; }
 }
 
 .text-heading {
@@ -1709,13 +1682,10 @@ onMounted(async () => {
 }
 
 .tab-don-hang { min-width:0; }
-.tab-don-hang .thanh-loc-nhanh { display:flex; overflow-x:auto; gap:4px; margin-bottom:1rem; }
-.thanh-loc-nhanh button { border:1px solid var(--ad-border); border-radius:6px; padding:.5rem .8rem; background:var(--ad-surface); color:var(--ad-text-body); white-space:nowrap; }
-.thanh-loc-nhanh button[aria-pressed="true"] { background:var(--ad-primary); color:#fff; }
 .don-dang-chon > td { background:var(--ad-primary-subtle); }
 @media (min-width: 1200px) {
   .tab-don-hang.co-chi-tiet { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr); gap:1rem; align-items:start; }
-  .tab-don-hang.co-chi-tiet .thanh-loc-nhanh, .tab-don-hang.co-chi-tiet > .admin-card { grid-column:1/-1; }
+  .tab-don-hang.co-chi-tiet .bo-loc-don { grid-column: 1 / -1; }
   .tab-don-hang .chi-tiet-ben { position:sticky; top:5rem; inset-inline:auto; bottom:auto; width:100%; height:auto; display:block; padding:0; background:transparent; backdrop-filter:none; z-index:1; }
   .chi-tiet-ben .admin-modal-card { width:100%; max-height:80vh; border:1px solid var(--ad-border); box-shadow:none; }
   .chi-tiet-ben .admin-modal-header { flex-wrap:wrap; gap:.5rem; }
@@ -1750,5 +1720,71 @@ onMounted(async () => {
 
 .ma-don-lien-ket { white-space: nowrap; }
 .danh-sach-dong-don li { display: flex; justify-content: space-between; gap: .75rem; padding-block: .65rem; font-size: .83rem; border-block-end: 1px solid var(--ad-border-subtle); }
+
+
+.topbar-portal { padding-block: .25rem .85rem; border-bottom: 1px solid var(--ad-border); margin-bottom: 1.35rem; }
+.duong-dan-quan-tri strong { font-weight: 600; color: var(--ad-text-heading); }
+.ten-tai-khoan-quan-tri small { display: block; color: var(--ad-text-muted); font-size: .68rem; }
+.avatar-quan-tri { width: 36px; height: 36px; }
+.nut-tai-khoan, .nut-menu-di-dong { min-height: 36px; padding: .4rem .55rem; }
+.nut-menu-di-dong { display: inline-flex; align-items: center; gap: .35rem; border-radius: 8px; border: 1px solid #c3d4bf44; color: #fff; background: #ffffff0e; font-size: .78rem; }
+.bo-cuc-quan-tri :is(button, select, input, a):focus-visible { outline: 2px solid #ad8548; outline-offset: 3px; }
+.danh-sach-menu-sidebar .nav-link-item { min-height: 39px; }
+.nav-link-item.active-menu { box-shadow: inset 3px 0 #bad5a8; }
+.mo-dau-quan-tri { position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(235px, .48fr); gap: 1.6rem; padding: clamp(1.15rem, 3vw, 2.15rem); border-radius: 19px; margin-bottom: 1.2rem; background: linear-gradient(115deg,#133c2c,#225642 82%); color: #fffdf7; }
+.mo-dau-quan-tri::before { content: ''; position: absolute; z-index: -1; inset: 0; background: repeating-radial-gradient(ellipse at 100% 120%,transparent 0 20px,#ebf0da14 21px 22px,transparent 23px 29px); mask-image: linear-gradient(90deg,transparent 36%,black); }
+.mo-dau-noi-dung h1 { font: 500 clamp(1.85rem, 3vw, 2.85rem)/1.08 Georgia, serif; letter-spacing: -.035em; margin: 0; }
+.mo-dau-noi-dung p { color: #e0ebdc; margin-block: .6rem .95rem; font-size: .85rem; }
+.nut-lam-moi-tong-quan, .viec-can-lam button { display: inline-flex; align-items: center; gap: .45rem; border: 0; color: inherit; background: transparent; font-size: .76rem; font-weight: 600; min-height: 34px; }
+.nut-lam-moi-tong-quan { border: 1px solid #e1eddb59; padding: .24rem .65rem; border-radius: 7px; }
+.nut-lam-moi-tong-quan:hover, .viec-can-lam button:hover { background: #ffffff18; }
+.viec-can-lam { display: flex; align-items: center; gap: .7rem; border: 1px solid #d2efd454; border-radius: 12px; padding: .8rem; background: #ffffff0c; }
+.viec-can-lam strong { display: block; font-size: .92rem; }
+.viec-can-lam-icon, .dau-chi-so { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; }
+.viec-can-lam-icon { background: #f0d69d; color: #422f18; }
+.viec-can-lam button { margin-top: .15rem; padding: .25rem 0; color: #f7e1b1; }
+.tong-quan-chi-so { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .85rem; margin-bottom: 1.2rem; }
+.the-chi-so { padding: 1rem; display: grid; gap: .6rem; box-shadow: none; }
+.nhan-chi-so, .the-chi-so small { color: var(--ad-text-muted); font-size: .75rem; }
+.the-chi-so strong { font-variant-numeric: tabular-nums; color: var(--ad-text-heading); font-size: clamp(1.3rem, 1.85vw, 1.8rem); line-height: 1.1; letter-spacing: -.035em; }
+.mau-la { background: var(--ad-primary-subtle); color: var(--ad-text-heading); }
+.mau-da { background: var(--ad-surface-subtle); color: var(--ad-text-heading); }
+.mau-tra { background: var(--ad-warning-bg); color: var(--ad-warning-text); }
+.mau-suong { background: var(--ad-info-bg); color: var(--ad-info-text); }
+.bo-loc-don { padding: .9rem; margin-bottom: 1rem; }
+.thanh-loc-nhanh { display: flex; gap: .2rem; overflow: auto; border-bottom: 1px solid var(--ad-border); margin: -.45rem -.9rem .8rem; padding-inline: .7rem; }
+.thanh-loc-nhanh button { white-space: nowrap; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: .65rem .75rem; color: var(--ad-text-muted); font-size: .82rem; font-weight: 600; }
+.thanh-loc-nhanh button[aria-pressed="true"] { border-color: var(--ad-primary); color: var(--ad-text-heading); }
+.thanh-loc-nhanh button:hover { background: var(--ad-surface-subtle); }
+.thanh-loc-nhanh button:focus-visible { outline-offset: -3px !important; }
+.tim-va-loc-don { display: grid; grid-template-columns: minmax(0,1fr) minmax(145px, .38fr) auto; align-items: stretch; gap: .6rem; }
+.o-tim-don { position: relative; }
+.o-tim-don > svg { position: absolute; inset: 50% auto auto .72rem; transform: translateY(-50%); color: var(--ad-text-muted); pointer-events: none; }
+.o-tim-don .admin-input { padding-inline: 2.3rem; height: 100%; }
+.nut-xoa-tim { position: absolute; top: 50%; right: .3rem; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; background: transparent; color: var(--ad-text-muted); border-radius: 5px; border: 0; }
+.so-ket-qua-don { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem; }
+.so-ket-qua-don strong { font-size: .92rem; color: var(--ad-text-heading); }
+.so-ket-qua-don span { color: var(--ad-text-muted); font-size: .75rem; }
+.bang-don-hang .admin-table tbody td { vertical-align: middle; padding-block: .85rem; }
+.ma-don-lien-ket { text-decoration: none; font-size: .78rem; }
+.ma-don-lien-ket:hover { text-decoration: underline; }
+.chi-tiet-ben .admin-modal-header { padding: .8rem 1rem; background: var(--ad-surface-subtle); }
+.chi-tiet-ben .admin-modal-body { padding: 1rem; }
+.step-pipeline-card:focus-visible { border-color: var(--ad-primary) !important; }
+@media (max-width: 1199px) { .tong-quan-chi-so { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 767px) {
+  .mo-dau-quan-tri { grid-template-columns: minmax(0,1fr); gap: .85rem; border-radius: 14px; }
+  .tim-va-loc-don { grid-template-columns: minmax(0,1fr) auto; }
+  .o-tim-don { grid-column: 1 / -1; }
+  .bang-don-hang :is(td,th):is(:nth-child(3),:nth-child(6)) { display: none; }
+  .bang-don-hang td:nth-child(4) { white-space: nowrap; }
+  .bang-don-hang :is(td,th) { padding-inline: .65rem; }
+}
+@media (max-width: 575px) {
+  .the-chi-so { padding: .72rem; gap: .45rem; }
+  .the-chi-so strong { overflow-wrap: anywhere; }
+  .dau-chi-so { width: 31px; height: 31px; }
+  .thanh-loc-nhanh button { padding-inline: .54rem; font-size: .73rem; }
+}
 
 </style>

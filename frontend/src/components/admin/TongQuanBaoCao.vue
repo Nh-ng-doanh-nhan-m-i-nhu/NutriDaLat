@@ -9,6 +9,7 @@ defineEmits(['mo-bao-cao'])
 const baoCao = ref(null)
 const dangTai = ref(false)
 const loi = ref('')
+const ngayDangChon = ref('')
 const dinhDangNgay = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
   day: '2-digit',
@@ -47,7 +48,15 @@ const duLieuNgay = computed(() => {
   const giaTriTheoNgay = new Map(baoCao.value?.bieuDoDoanhThu?.map(item => [item.ngay, Number(item.doanhThu)]) ?? [])
   return ngayBaoCao.map(ngay => ({ ngay, giaTri: giaTriTheoNgay.get(ngay) ?? 0 }))
 })
-const mucCaoNhat = computed(() => Math.max(1, ...duLieuNgay.value.map(item => item.giaTri)))
+const mucCaoNhat = computed(() => {
+  const lonNhat = Math.max(0, ...duLieuNgay.value.map(item => item.giaTri))
+  if (lonNhat === 0) return 3000
+  const bac = 10 ** Math.floor(Math.log10(Math.max(3, lonNhat) / 3))
+  return Math.ceil(lonNhat / (3 * bac)) * 3 * bac
+})
+const mocTruc = computed(() => [1, 2 / 3, 1 / 3, 0].map(muc => Math.round(muc * mucCaoNhat.value)))
+const cotHienTai = computed(() => duLieuNgay.value.find(item => item.ngay === ngayDangChon.value) ?? duLieuNgay.value.at(-1))
+const soTienRutGon = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 })
 const banChay = computed(() => (baoCao.value?.topSanPham ?? []).slice(0, 5))
 const soLuongCaoNhat = computed(() => Math.max(1, ...banChay.value.map(item => item.soLuongBan)))
 </script>
@@ -57,7 +66,7 @@ const soLuongCaoNhat = computed(() => Math.max(1, ...banChay.value.map(item => i
     <section class="admin-card bao-cao-nhanh" aria-labelledby="tieu-de-nhip-ban">
       <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
         <div>
-          <h2 id="tieu-de-nhip-ban" class="h6 fw-semibold mb-1">Nhịp bán hàng trong tuần</h2>
+          <h2 id="tieu-de-nhip-ban" class="tieu-de-bao-cao">Nhịp bán hàng trong tuần</h2>
           <p class="text-muted small mb-0">Giá trị đơn hàng theo ngày</p>
         </div>
         <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" @click="$emit('mo-bao-cao')">
@@ -68,42 +77,52 @@ const soLuongCaoNhat = computed(() => Math.max(1, ...banChay.value.map(item => i
       <p v-if="loi" class="text-danger small mt-4" role="alert">{{ loi }}</p>
       <p v-else-if="dangTai && !baoCao" class="text-muted small mt-4" role="status">Đang tải số liệu…</p>
       <template v-else>
-        <p class="tong-gia-tri text-heading fs-4 fw-semibold mb-2 mt-3">
-          {{ dinhDangTienVnd(baoCao?.tongDoanhThu) }}
+        <div class="chi-so-bao-cao">
+          <strong>{{ dinhDangTienVnd(baoCao?.tongDoanhThu) }}</strong>
+          <span>Tổng 7 ngày</span>
+        </div>
+        <div class="khung-bieu-do-tuan" role="group" aria-label="Giá trị đơn theo ngày">
+          <div class="moc-truc-tuan" aria-hidden="true">
+            <span v-for="(so, i) in mocTruc" :key="i">{{ soTienRutGon.format(so) }}</span>
+          </div>
+          <ul class="bieu-do-tuan list-unstyled mb-0">
+            <li v-for="(cot, i) in duLieuNgay" :key="cot.ngay">
+              <button
+                class="nut-cot"
+                type="button"
+                :aria-pressed="cot.ngay === cotHienTai.ngay"
+                :aria-label="cot.ngay + ' · ' + dinhDangTienVnd(cot.giaTri)"
+                @click="ngayDangChon = cot.ngay"
+              >
+                <span class="vung-cot">
+                  <span v-if="cot.giaTri > 0" class="cot-doanh-thu"
+                    :style="{ height: (cot.giaTri / mucCaoNhat * 100) + '%', '--vi-tri-cot': i }"></span>
+                </span>
+                <span class="nhan-ngay">{{ cot.ngay.slice(0, -5) }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <p class="gia-tri-ngay" aria-live="polite">
+          <span>{{ cotHienTai.ngay }}</span><strong>{{ dinhDangTienVnd(cotHienTai.giaTri) }}</strong>
         </p>
-        <ul class="bieu-do-tuan list-unstyled mb-0">
-          <li
-            v-for="(cot, i) in duLieuNgay"
-            :key="cot.ngay"
-            :aria-label="cot.ngay + ' · ' + dinhDangTienVnd(cot.giaTri)"
-            :title="cot.ngay + ' · ' + dinhDangTienVnd(cot.giaTri)"
-          >
-            <div class="vung-cot">
-              <span
-                class="cot-doanh-thu"
-                :style="{ height: (cot.giaTri / mucCaoNhat * 100) + '%', '--vi-tri-cot': i }"
-              ></span>
-            </div>
-            <span class="nhan-ngay">{{ cot.ngay.slice(0, -5) }}</span>
-          </li>
-        </ul>
       </template>
     </section>
 
     <section class="admin-card bao-cao-nhanh" aria-labelledby="tieu-de-ban-chay">
       <div class="d-flex align-items-start justify-content-between gap-2">
         <div>
-          <h2 id="tieu-de-ban-chay" class="h6 fw-semibold mb-1">Đặc sản bán chạy</h2>
+          <h2 id="tieu-de-ban-chay" class="tieu-de-bao-cao">Đặc sản bán chạy</h2>
           <p class="text-muted small mb-0">Theo số lượng đặt trong tuần</p>
         </div>
         <TrendingUp :size="19" class="bieu-tuong-bao-cao" aria-hidden="true" />
       </div>
 
-      <ul v-if="banChay.length" class="list-unstyled d-grid gap-3 mb-0 mt-4">
+      <ul v-if="banChay.length" class="bang-ban-chay list-unstyled mb-0 mt-3">
         <li v-for="sp in banChay" :key="sp.sanPhamId + '-' + sp.quyCach">
-          <div class="d-flex justify-content-between gap-3 small mb-1">
+          <div class="d-flex align-items-start justify-content-between gap-3 small mb-2">
             <span>{{ sp.tenSanPham }}</span>
-            <strong>{{ sp.soLuongBan }}</strong>
+            <strong class="text-nowrap">{{ sp.soLuongBan }} món</strong>
           </div>
           <div class="thanh-so-luong" aria-hidden="true">
             <span :style="{ width: (sp.soLuongBan / soLuongCaoNhat * 100) + '%' }"></span>
@@ -118,32 +137,38 @@ const soLuongCaoNhat = computed(() => Math.max(1, ...banChay.value.map(item => i
 <style scoped>
 .tong-quan-bao-cao {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: .9rem;
   margin-bottom: 1.5rem;
 }
 
 .bao-cao-nhanh { padding: clamp(1rem, 2vw, 1.5rem); min-width: 0; }
 .bieu-tuong-bao-cao { flex: none; color: var(--ad-text-muted); }
 
+
+.tieu-de-bao-cao { font-size: 1rem; font-weight: 650; margin-bottom: .22rem; color: var(--ad-text-heading); }
+.bieu-tuong-bao-cao { color: var(--ad-text-heading); }
+.chi-so-bao-cao { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-block: 1rem; }
+.chi-so-bao-cao strong { font-size: clamp(1.3rem,2vw,1.8rem); color: var(--ad-text-heading); letter-spacing: -.035em; }
+.chi-so-bao-cao span { font-size: .76rem; color: var(--ad-text-muted); }
+.khung-bieu-do-tuan { --chieu-cao-bieu-do: 132px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: .55rem; }
+.moc-truc-tuan { display: flex; flex-direction: column; justify-content: space-between; height: var(--chieu-cao-bieu-do); font-size: .67rem; color: var(--ad-text-muted); }
 .bieu-do-tuan {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: clamp(.35rem, 1.1vw, 1rem);
-  background: repeating-linear-gradient(to top, transparent 0 27px, var(--ad-border-subtle) 27px 28px) top / 100% 112px no-repeat;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: clamp(.2rem, 1vw, .85rem);
+  background: repeating-linear-gradient(to top, transparent 0 43px, var(--ad-border) 43px 44px) top / 100% var(--chieu-cao-bieu-do) no-repeat;
 }
-
-.bieu-do-tuan li { display: grid; grid-template-rows: 112px auto; min-width: 0; }
-.vung-cot {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  border-bottom: 1px solid var(--ad-border);
-}
-
-.cot-doanh-thu { width: min(58%, 34px); border-radius: 5px 5px 0 0; background: #608868; }
-.nhan-ngay { text-align: center; color: var(--ad-text-muted); font-size: .71rem; padding-top: .6rem; }
-
+.nut-cot { position: relative; width: 100%; display: grid; gap: .35rem; border: 0; padding: 0; background: transparent; color: var(--ad-text-muted); border-radius: 6px; }
+.nut-cot:hover, .nut-cot[aria-pressed="true"] { background: var(--ad-primary-subtle); color: var(--ad-text-heading); }
+.vung-cot { display: flex; justify-content: center; align-items: end; height: var(--chieu-cao-bieu-do); border-bottom: 1px solid var(--ad-border); }
+.cot-doanh-thu { width: min(58%, 31px); border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #78a27a,#3d7153); }
+.nhan-ngay { font-size: clamp(.6rem,1vw,.73rem); padding-bottom: .25rem; }
+.gia-tri-ngay { display: flex; gap: .55rem; align-items: center; margin: .7rem 0 0; font-size: .76rem; color: var(--ad-text-muted); }
+.gia-tri-ngay strong { color: var(--ad-text-heading); }
+.bang-ban-chay li { padding: .62rem 0; }
+.bang-ban-chay li + li { border-top: 1px solid var(--ad-border-subtle); }
+.bang-ban-chay strong { color: var(--ad-text-heading); font-size: .75rem; }
 .thanh-so-luong { height: 5px; overflow: hidden; border-radius: 9px; background: var(--ad-surface-subtle); }
 .thanh-so-luong span { display: block; height: 100%; border-radius: inherit; background: #608868; }
 
@@ -156,6 +181,7 @@ const soLuongCaoNhat = computed(() => Math.max(1, ...banChay.value.map(item => i
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .nut-cot { transition: background .18s ease; }
   .cot-doanh-thu { transform-origin: bottom; animation: cot-hien-ra .5s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--vi-tri-cot) * 35ms); }
   .thanh-so-luong span { transform-origin: left; animation: thanh-hien-ra .5s ease-out both; }
 }
