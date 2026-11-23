@@ -15,13 +15,15 @@ import {
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
         <div class="col-12 col-md-6 col-lg-4">
-          <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt) -->
           <div class="mb-3">
             <img
-              src="/logo-nutridalat.png"
-              alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
+              src="/thuong-hieu/nutridalat-compact-reverse.svg"
+              alt="NutriDaLat"
+              width="420"
+              height="100"
               class="logo-chan-trang-anh"
             />
+            <p class="small mo-ta-chan mt-2 mb-0">Cao nguyên trong từng món quà</p>
           </div>
 
           <h3 class="tieu-de-cot-chan">
@@ -179,16 +181,10 @@ import {
 
 
 
-/* Logo chân trang từ bản demo (file PNG trong suốt) */
 .logo-chan-trang-anh {
-  height: 58px;
-  max-width: 190px;
-  object-fit: contain;
-  transition: transform 0.25s ease;
-}
-
-.logo-chan-trang-anh:hover {
-  transform: scale(1.03);
+  display: block;
+  width: 186px;
+  height: auto;
 }
 
 /* Kích thước và kiểu chữ đồng nhất cho toàn bộ tiêu đề cột chân trang */

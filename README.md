@@ -1,7 +1,9 @@
 
 # NutriDaLat
 
-**Tinh hoa Đà Lạt trong từng món quà**
+**Quà tặng & Đặc sản Đà Lạt**
+
+*Cao nguyên trong từng món quà*
 
 NutriDaLat là đồ án tốt nghiệp của nhóm 5 sinh viên, tập trung xây dựng website thương mại điện tử chuyên kinh doanh đặc sản Đà Lạt đóng gói.
 
@@ -180,7 +182,9 @@ Lưu ý: Repository Private hiện chưa được GitHub thực thi Ruleset bả
 
 ## 10. Thiết kế giao diện
 
-### Màu sắc thương hiệu
+Logo, favicon và quy tắc hiển thị nằm trong [quy chuẩn logo website](docs/06-giao-dien/logo-website.md). Bảng màu giao diện dưới đây dùng cho các thành phần của website.
+
+### Màu giao diện
 
 - Xanh thông: #244F38
 - Xanh đậm: #193B29
@@ -229,6 +233,6 @@ Chưa xác nhận hoàn thành:
 
 ---
 
-**NutriDaLat - Tinh hoa Đà Lạt trong từng món quà**
+**NutriDaLat – Cao nguyên trong từng món quà**
 
 Đồ án tốt nghiệp | Nhóm 5 sinh viên

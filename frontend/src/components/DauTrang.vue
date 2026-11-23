@@ -1,8 +1,7 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
-  Leaf,
   Menu,
   ShieldCheck,
   ShoppingBag,
@@ -21,6 +20,7 @@ const moMenuDiDong = ref(false)
 
 // Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
 const cheDoToi = ref(false)
+const tepLogo = computed(() => cheDoToi.value ? 'reverse' : 'color')
 const tuKhoaTimKiem = ref('')
 const phanTramCuon = ref(0)
 let boLangNgheTheme = null
@@ -122,13 +122,22 @@ function dangXuat() {
 
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt không nền) -->
-        <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <img
-            src="/logo-nutridalat.png"
-            alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
-            class="logo-thuong-hieu-anh"
-          />
+        <RouterLink to="/" class="thuong-hieu flex-shrink-0">
+          <picture>
+            <source
+              media="(min-width: 1400px)"
+              :srcset="`/thuong-hieu/nutridalat-horizontal-${tepLogo}.svg`"
+              width="580"
+              height="161"
+            />
+            <img
+              :src="`/thuong-hieu/nutridalat-compact-${tepLogo}.svg`"
+              alt="NutriDaLat – Trang chủ"
+              width="420"
+              height="100"
+              class="logo-thuong-hieu-anh"
+            />
+          </picture>
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -316,16 +325,16 @@ function dangXuat() {
   color: var(--mau-vang-da-quy);
 }
 
-/* Logo thương hiệu từ bản demo (file PNG trong suốt) */
 .logo-thuong-hieu-anh {
-  height: 48px;
-  max-width: 170px;
-  object-fit: contain;
-  transition: transform 0.25s ease;
+  display: block;
+  width: 150px;
+  height: auto;
 }
 
-.logo-thuong-hieu-anh:hover {
-  transform: scale(1.03);
+@media (min-width: 1400px) {
+  .logo-thuong-hieu-anh {
+    width: 280px;
+  }
 }
 
 /* Header */

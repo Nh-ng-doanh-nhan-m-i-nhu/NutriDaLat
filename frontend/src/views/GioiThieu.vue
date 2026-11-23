@@ -9,12 +9,7 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
       <!-- Hero giới thiệu -->
       <div class="row align-items-center g-5 mb-5">
         <div class="col-12 col-lg-6">
-          <span class="badge text-uppercase px-3 py-2 huy-hieu-gioi-thieu mb-2">
-            Về NutriDaLat
-          </span>
-          <h1 class="h2 fw-bold text-success mb-3">
-            Tinh hoa Đà Lạt trong từng món quà
-          </h1>
+          <h1 class="h2 fw-bold text-success mb-3">Về NutriDaLat</h1>
           <p class="lead text-muted mb-4">
             NutriDaLat ra đời từ tình yêu sâu đậm với vùng đất sương mù, nơi khí hậu ôn đới mát mẻ
             quanh năm và thổ nhưỡng bazan màu mỡ tạo nên những thức quà nông sản trác tuyệt.
@@ -30,14 +25,18 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
           </RouterLink>
         </div>
         <div class="col-12 col-lg-6">
-          <div class="position-relative">
-            <img
-              src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80"
-              alt="Đồi chè Đà Lạt"
-              class="img-fluid rounded-4 shadow-lg w-100 object-fit-cover"
-              style="max-height: 420px;"
+          <picture class="khung-logo-gioi-thieu">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/thuong-hieu/nutridalat-stacked-reverse.svg"
             />
-          </div>
+            <img
+              src="/thuong-hieu/nutridalat-stacked-color.svg"
+              alt="NutriDaLat – Quà tặng &amp; Đặc sản Đà Lạt. Cao nguyên trong từng món quà."
+              width="480"
+              height="312"
+            />
+          </picture>
         </div>
       </div>
 
@@ -92,10 +91,24 @@ import { Leaf, Award, Heart, ShieldCheck, CheckCircle2, ArrowRight } from 'lucid
   border-radius: var(--bo-goc-vua);
 }
 
-.huy-hieu-gioi-thieu {
+.khung-logo-gioi-thieu {
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem;
+  border-radius: var(--bo-goc-vua);
   background-color: var(--mau-kem-sang);
-  color: var(--mau-nau-tra);
-  font-weight: 600;
+}
+
+.khung-logo-gioi-thieu img {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+}
+
+@media (min-width: 576px) {
+  .khung-logo-gioi-thieu {
+    padding: 3rem;
+  }
 }
 
 .bieu-tuong-cam-ket {
