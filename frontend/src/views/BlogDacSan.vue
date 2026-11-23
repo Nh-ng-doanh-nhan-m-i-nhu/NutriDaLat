@@ -67,11 +67,11 @@ const danhSachBaiViet = [
     <div class="container">
       <!-- Tiêu đề trang Blog -->
       <div class="text-center mb-5">
-        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-2">
+        <span class="badge badge-dac-san px-3 py-1 fw-bold mb-2">
           GÓC CHIA SẺ CAO NGUYÊN
         </span>
-        <h1 class="display-5 fw-bold text-success">Cẩm Nang Đặc Sản Đà Lạt</h1>
-        <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
+        <h1 class="display-5 fw-bold text-xanh-thong tieu-de-serif">Cẩm Nang Đặc Sản Đà Lạt</h1>
+        <p class="text-muted" style="max-width: 600px; margin: 0 auto; line-height: 1.6;">
           Khám phá những câu chuyện nông sản, bí quyết thưởng thức và kinh nghiệm lựa chọn quà biếu chuẩn vị cao nguyên.
         </p>
       </div>
@@ -79,10 +79,10 @@ const danhSachBaiViet = [
       <!-- Danh sách bài viết -->
       <div class="row g-4">
         <div v-for="bv in danhSachBaiViet" :key="bv.id" class="col-12 col-md-6 col-lg-4">
-          <article class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden the-bai-viet">
-            <div class="khung-anh position-relative">
+          <article class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden the-san-pham-pro the-bai-viet bg-white">
+            <div class="khung-anh khung-anh-san-pham position-relative">
               <img :src="bv.hinhAnh" :alt="bv.tieuDe" class="img-fluid w-100 object-fit-cover" style="height: 220px;" />
-              <span class="badge bg-success position-absolute top-0 start-0 m-3 rounded-pill px-3 py-1 small">
+              <span class="badge badge-xanh-doi position-absolute top-0 start-0 m-3 px-3 py-1 small">
                 {{ bv.chuyenMuc }}
               </span>
             </div>
@@ -92,18 +92,18 @@ const danhSachBaiViet = [
                   <span class="d-inline-flex align-items-center gap-1"><Calendar :size="13" /> {{ bv.ngayDang }}</span>
                   <span class="d-inline-flex align-items-center gap-1"><Clock :size="13" /> {{ bv.thoiGianDoc }}</span>
                 </div>
-                <h2 class="h5 fw-bold mb-2 tieu-de-bai">
+                <h2 class="h5 fw-bold mb-2 tieu-de-serif tieu-de-bai">
                   {{ bv.tieuDe }}
                 </h2>
-                <p class="text-muted small mb-3">
+                <p class="text-muted small mb-3" style="line-height: 1.5;">
                   {{ bv.tomTat }}
                 </p>
               </div>
-              <div class="pt-2 border-top d-flex align-items-center justify-content-between">
-                <span class="text-muted extra-small">{{ bv.tacGia }}</span>
-                <RouterLink to="/san-pham" class="btn btn-sm btn-link text-success text-decoration-none p-0 fw-semibold d-inline-flex align-items-center gap-1">
+              <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                <span class="text-muted extra-small font-italic">{{ bv.tacGia }}</span>
+                <RouterLink to="/san-pham" class="btn btn-sm btn-link text-success text-decoration-none p-0 fw-semibold d-inline-flex align-items-center gap-1 lien-ket-kham-pha">
                   <span>Khám phá sản phẩm</span>
-                  <ArrowRight :size="14" />
+                  <ArrowRight :size="14" class="mui-ten" />
                 </RouterLink>
               </div>
             </div>
@@ -115,21 +115,28 @@ const danhSachBaiViet = [
 </template>
 
 <style scoped>
-.the-bai-viet {
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+.text-xanh-thong {
+  color: var(--mau-xanh-thong);
 }
 
-.the-bai-viet:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1) !important;
+.the-bai-viet {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .tieu-de-bai {
-  color: #193B29;
+  color: var(--mau-xanh-thong);
   line-height: 1.4;
 }
 
 .extra-small {
   font-size: 0.78rem;
+}
+
+.lien-ket-kham-pha .mui-ten {
+  transition: transform 0.2s ease;
+}
+
+.lien-ket-kham-pha:hover .mui-ten {
+  transform: translateX(4px);
 }
 </style>

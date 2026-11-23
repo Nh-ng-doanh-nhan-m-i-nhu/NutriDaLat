@@ -316,22 +316,35 @@ function dangXuat() {
   color: var(--mau-vang-da-quy);
 }
 
-/* Logo thương hiệu từ bản demo (file PNG trong suốt) */
+/* Logo thương hiệu từ bản demo (file PNG trong suốt quy chuẩn PDF) */
 .logo-thuong-hieu-anh {
-  height: 48px;
-  max-width: 170px;
+  height: 58px;
+  width: auto;
+  min-width: 200px;
+  max-width: 280px;
   object-fit: contain;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 4px 0;
+}
+
+@media (max-width: 991.98px) {
+  .logo-thuong-hieu-anh {
+    height: 44px;
+    min-width: 150px;
+    max-width: 180px;
+  }
 }
 
 .logo-thuong-hieu-anh:hover {
-  transform: scale(1.03);
+  transform: translateY(-1px) scale(1.02);
 }
 
 /* Header */
 .dau-trang {
-  background-color: var(--mau-kem-sang);
-  backdrop-filter: blur(8px);
+  background-color: var(--mau-kem);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mau-vien) !important;
   z-index: 1020;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }

@@ -408,24 +408,28 @@ onUnmounted(() => {
       <div class="container position-relative py-5 z-2">
         <div class="row align-items-center g-5 min-vh-75">
           <div class="col-12 col-lg-7 reveal-left">
-            <!-- Huy hiệu Vàng Dã Quỳ -->
-            <div class="d-inline-flex align-items-center gap-2 huy-hieu-da-quy mb-4">
+            <!-- Huy hiệu Vàng Nắng Cao Nguyên -->
+            <div class="d-inline-flex align-items-center gap-2 huy-hieu-da-quy mb-3">
               <Sparkles :size="16" />
-              <span>CAO NGUYÊN ĐÀ LẠT 1.500M • SƯƠNG PHỦ QUANH NĂM</span>
+              <span>ĐẶC SẢN NGUYÊN BẢN • CAO NGUYÊN ĐÀ LẠT 1.500M</span>
             </div>
 
-            <h1 class="display-3 fw-bold tieu-de-trinh-chieu mb-4 lh-tight">
+            <h1 class="display-3 font-serif fw-bold tieu-de-trinh-chieu mb-3 lh-tight">
               Tinh hoa Đà Lạt <br />
-              <span class="chu-nhan-da-quy">trong từng món quà</span>
+              <span class="chu-nhan-da-quy font-serif fst-italic">trong từng món quà</span>
             </h1>
 
-            <p class="lead dong-gioi-thieu-hero mb-4 text-light-emerald">
+            <p class="lead font-serif fst-italic mb-3" style="color: var(--mau-vang-sang); font-size: 1.25rem; letter-spacing: 0.02em;">
+              "Cao nguyên trong từng món quà"
+            </p>
+
+            <p class="dong-gioi-thieu-hero mb-4 text-light-emerald">
               Hành trình thưởng thức đặc sản nguyên bản từ đỉnh đồi sương mù Cầu Đất đến thung lũng màu mỡ Đơn Dương.
               Đóng gói sạch, chuẩn vị cao nguyên, mua sắm COD tiện lợi và được đồng kiểm 100% trước khi thanh toán.
             </p>
 
-            <div class="d-flex flex-wrap align-items-center gap-3 pt-2 mb-4">
-              <RouterLink to="/san-pham" class="btn nut-da-quy py-3 px-4 fw-bold btn-shine">
+            <div class="d-flex flex-wrap align-items-center gap-3 pt-1 mb-4">
+              <RouterLink to="/san-pham" class="btn nut-da-quy nut-vang-nang-shine py-3 px-4 fw-bold btn-shine">
                 <ShoppingBag :size="20" />
                 <span>Khám phá đặc sản ngay</span>
               </RouterLink>
@@ -880,7 +884,7 @@ onUnmounted(() => {
           <p class="text-muted mt-2 small">Đang chuẩn bị sản phẩm từ cao nguyên...</p>
         </div>
 
-        <!-- Danh sách sản phẩm theo danh mục lọc -->
+        <!-- Danh sách sản phẩm theo danh mục lọc phong cách Fitfood & DaLaVi -->
         <div v-else class="row g-4">
           <div
             v-for="(sp, idx) in danhSachHienThi"
@@ -888,40 +892,39 @@ onUnmounted(() => {
             class="col-12 col-sm-6 col-lg-3"
           >
             <div
-              class="card h-100 the-san-pham-slide card-bo-goc border-0 shadow-sm overflow-hidden card-hover-lift reveal"
+              class="the-san-pham-pro shadow-sm"
               :style="{ '--d': (idx % 4) + 1 }"
             >
-              <div class="position-relative bg-light zoom-anh-hover">
+              <div class="khung-anh-san-pham position-relative">
                 <img
                   :src="sp.anhDaiDien || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80'"
                   :alt="sp.ten"
-                  class="card-img-top object-fit-cover"
-                  style="height: 220px;"
                   loading="lazy"
                   @error="$event.target.src = 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80'"
                 />
-                <!-- Huy hiệu phân loại -->
-                <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-danh-muc-card">
+                <!-- Huy hiệu phân loại đặc sản cao nguyên -->
+                <span class="badge-dac-san position-absolute top-0 start-0 m-2.5">
                   {{ sp.danhMucTen || 'Đặc sản Đà Lạt' }}
                 </span>
 
-                <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011: Chỉ hiển thị Còn hàng / Tạm hết hàng, KHÔNG hiển thị số lượng tồn -->
+                <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011 -->
                 <span
-                  class="badge position-absolute bottom-0 end-0 m-2"
-                  :class="sp.conHang ? 'bg-success' : 'bg-warning text-dark'"
+                  class="badge position-absolute bottom-0 end-0 m-2.5 rounded-pill px-2.5 py-1"
+                  :class="sp.conHang ? 'bg-success text-white' : 'bg-warning text-dark'"
+                  style="font-size: 0.72rem; font-weight: 700;"
                 >
-                  {{ sp.conHang ? 'Còn hàng' : 'Tạm hết' }}
+                  {{ sp.conHang ? '● Còn hàng' : 'Tạm hết' }}
                 </span>
               </div>
 
-              <div class="card-body d-flex flex-column p-3">
-                <div class="d-flex align-items-center gap-1 text-warning small mb-1">
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <Star :size="13" class="fill-warning text-warning" />
-                  <span class="text-muted extra-small ms-1">5.0 (Chính gốc)</span>
+              <div class="card-body d-flex flex-column p-3.5 flex-grow-1">
+                <div class="d-flex align-items-center gap-1 text-warning small mb-1.5">
+                  <Star :size="12" class="fill-warning text-warning" />
+                  <Star :size="12" class="fill-warning text-warning" />
+                  <Star :size="12" class="fill-warning text-warning" />
+                  <Star :size="12" class="fill-warning text-warning" />
+                  <Star :size="12" class="fill-warning text-warning" />
+                  <span class="text-muted extra-small ms-1">5.0 • Đặc sản chính gốc</span>
                 </div>
 
                 <h3 class="card-title h6 fw-bold mb-2 dong-tieu-de-sp">
@@ -929,28 +932,28 @@ onUnmounted(() => {
                     {{ sp.ten }}
                   </RouterLink>
                 </h3>
-                <p class="card-text text-muted small mb-3 text-truncate-2 flex-grow-1">
+                <p class="card-text text-muted small mb-3 text-truncate-2 flex-grow-1" style="font-size: 0.82rem; line-height: 1.5;">
                   {{ sp.moTaNgan }}
                 </p>
 
                 <!-- Giá & Nút tương tác -->
-                <div class="pt-2 border-top d-flex align-items-center justify-content-between">
+                <div class="pt-2.5 border-top d-flex align-items-center justify-content-between mt-auto">
                   <div>
-                    <small class="text-muted d-block" style="font-size: 0.72rem;">Giá khởi điểm</small>
-                    <strong class="text-success fs-6">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
+                    <small class="text-muted d-block" style="font-size: 0.7rem;">Giá khởi điểm</small>
+                    <strong class="fs-6" style="color: var(--mau-xanh-thong);">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
                   </div>
 
-                  <div class="d-flex align-items-center gap-1">
+                  <div class="d-flex align-items-center gap-2">
                     <button
                       v-if="sp.conHang"
                       @click="themNhanhVaoGio(sp)"
-                      class="btn btn-sm btn-outline-success p-2 rounded-circle"
+                      class="nut-them-gio-nhanh"
                       title="Thêm nhanh vào giỏ hàng"
                       aria-label="Thêm nhanh vào giỏ hàng"
                     >
                       <ShoppingBag :size="16" />
                     </button>
-                    <RouterLink :to="`/san-pham/${sp.slug}`" class="btn btn-sm nut-chinh px-2 py-1">
+                    <RouterLink :to="`/san-pham/${sp.slug}`" class="btn btn-sm nut-chinh btn-shine px-3 py-1.5 rounded-pill">
                       Xem
                     </RouterLink>
                   </div>

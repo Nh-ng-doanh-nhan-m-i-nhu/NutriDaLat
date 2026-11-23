@@ -76,6 +76,35 @@ function capNhatUrl() {
   router.replace({ query })
 }
 
+const thongBaoThem = ref(null)
+
+async function themNhanhVaoGio(sp) {
+  try {
+    const res = await goiApi(`/cong-khai/san-pham/${sp.slug}`)
+    const chiTiet = res?.duLieu
+    const bienThe = chiTiet?.bienThes?.[0] || chiTiet?.danhSachBienThe?.[0]
+    if (bienThe) {
+      gioHangStore.themBienThe({
+        bienTheId: bienThe.id,
+        sanPhamId: chiTiet.id,
+        tenSanPham: chiTiet.ten,
+        tenBienThe: bienThe.tenBienThe,
+        sku: bienThe.sku,
+        quyCach: bienThe.quyCach || 'Quy cách chuẩn',
+        donGiaTamTinh: Number(bienThe.giaBan),
+        anhUrl: sp.anhDaiDien || chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
+        soLuong: 1,
+      })
+      thongBaoThem.value = `Đã thêm "${chiTiet.ten} (${bienThe.tenBienThe})" vào giỏ hàng!`
+      setTimeout(() => {
+        thongBaoThem.value = null
+      }, 3000)
+    }
+  } catch (err) {
+    console.warn('Lỗi thêm nhanh vào giỏ:', err)
+  }
+}
+
 onMounted(async () => {
   await taiDanhMuc()
   await taiDanhSachSanPham()
@@ -85,15 +114,25 @@ onMounted(async () => {
 <template>
   <main class="danh-sach-san-pham py-5">
     <div class="container">
-      <!-- Tiêu đề trang -->
+      <!-- Toast thông báo thêm giỏ hàng -->
+      <Transition name="fade">
+        <div v-if="thongBaoThem" class="thong-bao-noi-gio-hang shadow-lg position-fixed bottom-0 start-50 translate-middle-x mb-4 z-3 p-3 bg-white rounded-4 border d-flex align-items-center gap-3" style="max-width: 480px;">
+          <CheckCircle2 :size="20" class="text-success flex-shrink-0" />
+          <span class="small fw-medium text-dark">{{ thongBaoThem }}</span>
+          <RouterLink to="/gio-hang" class="btn btn-sm nut-chinh btn-shine text-nowrap ms-auto">
+            Xem giỏ
+          </RouterLink>
+        </div>
+      </Transition>
+
+      <!-- Tiêu đề trang phong cách Lora Serif -->
       <div class="text-center mb-5">
-        <span class="badge text-uppercase px-3 py-2 huy-hieu-danh-muc mb-2">
-          Đặc sản chọn lọc Đà Lạt
+        <span class="badge-dac-san mb-2">
+          ĐẶC SẢN NGUYÊN BẢN ĐÀ LẠT
         </span>
-        <h1 class="tieu-de-chinh h2 fw-bold mb-2">Danh mục sản phẩm NutriDaLat</h1>
-        <p class="text-muted mx-auto" style="max-width: 650px;">
-          Các sản phẩm nông sản sạch, được thu hoạch và chế biến từ vùng cao nguyên Đà Lạt và Cầu Đất,
-          đóng gói đạt tiêu chuẩn vệ sinh an toàn thực phẩm.
+        <h1 class="tieu-de-serif h2 fw-bold mb-2">Đặc Sản Cao Nguyên NutriDaLat</h1>
+        <p class="text-muted mx-auto font-serif fst-italic" style="max-width: 650px;">
+          "Cao nguyên trong từng món quà" — Đóng gói sạch, chuẩn OCOP & VSATTP, giao COD toàn quốc đồng kiểm tận tay.
         </p>
       </div>
 
@@ -181,56 +220,67 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Grid danh sách sản phẩm -->
+      <!-- Grid danh sách sản phẩm chuẩn cao cấp -->
       <div v-else class="row g-4">
         <div
           v-for="sp in sanPhamHienThi"
           :key="sp.id"
           class="col-12 col-sm-6 col-lg-4 col-xl-3"
         >
-          <div class="card h-100 card-san-pham card-bo-goc border-0 shadow-sm overflow-hidden">
-            <div class="vi-tri-anh position-relative bg-light">
+          <div class="the-san-pham-pro shadow-sm">
+            <div class="khung-anh-san-pham position-relative">
               <img
                 :src="sp.anhDaiDien || sp.danhSachAnh?.[0]?.duongDanUrl || '/placeholder-product.jpg'"
                 :alt="sp.ten"
-                class="card-img-top object-fit-cover"
-                style="height: 220px;"
                 loading="lazy"
                 @error="$event.target.src = 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'"
               />
-              <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-loai">
+              <span class="badge-dac-san position-absolute top-0 start-0 m-2.5">
                 {{ sp.danhMucTen || sp.tenDanhMuc || 'Đặc sản Đà Lạt' }}
               </span>
-              <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011: Chỉ hiển thị Còn hàng / Tạm hết hàng, KHÔNG hiển thị số dư tồn -->
+
+              <!-- Huy hiệu trạng thái tồn kho bảo mật BR-011: Chỉ hiển thị Còn hàng / Tạm hết hàng -->
               <span
-                class="badge position-absolute bottom-0 end-0 m-2"
-                :class="sp.conHang ? 'bg-success' : 'bg-warning text-dark'"
+                class="badge position-absolute bottom-0 end-0 m-2.5 rounded-pill px-2.5 py-1"
+                :class="sp.conHang ? 'bg-success text-white' : 'bg-warning text-dark'"
+                style="font-size: 0.72rem; font-weight: 700;"
               >
-                {{ sp.conHang ? 'Còn hàng' : 'Tạm hết hàng' }}
+                {{ sp.conHang ? '● Còn hàng' : 'Tạm hết' }}
               </span>
             </div>
 
-            <div class="card-body d-flex flex-column p-3">
+            <div class="card-body d-flex flex-column p-3.5 flex-grow-1">
               <h2 class="card-title h6 fw-bold mb-2 dong-tieu-de">
                 <RouterLink :to="`/san-pham/${sp.slug}`" class="text-dark text-decoration-none">
                   {{ sp.ten }}
                 </RouterLink>
               </h2>
-              <p class="card-text text-muted small mb-3 text-truncate-2 flex-grow-1">
+              <p class="card-text text-muted small mb-3 text-truncate-2 flex-grow-1" style="font-size: 0.82rem; line-height: 1.5;">
                 {{ sp.moTaNgan || 'Sản phẩm đặc sản đóng gói chất lượng cao từ Đà Lạt.' }}
               </p>
 
-              <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+              <div class="d-flex align-items-center justify-content-between pt-2.5 border-top mt-auto">
                 <div>
-                  <small class="text-muted d-block" style="font-size: 0.75rem;">Giá từ</small>
-                  <strong class="gia-san-pham">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
+                  <small class="text-muted d-block" style="font-size: 0.7rem;">Giá khởi điểm</small>
+                  <strong class="fs-6" style="color: var(--mau-xanh-thong);">{{ dinhDangTienVnd(sp.giaThapNhat || sp.giaTu) }}</strong>
                 </div>
-                <RouterLink
-                  :to="`/san-pham/${sp.slug}`"
-                  class="btn btn-sm nut-xem-chi-tiet px-3 py-1"
-                >
-                  Xem chi tiết
-                </RouterLink>
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    v-if="sp.conHang"
+                    @click="themNhanhVaoGio(sp)"
+                    class="nut-them-gio-nhanh"
+                    title="Thêm nhanh vào giỏ hàng"
+                    aria-label="Thêm nhanh vào giỏ hàng"
+                  >
+                    <ShoppingBag :size="16" />
+                  </button>
+                  <RouterLink
+                    :to="`/san-pham/${sp.slug}`"
+                    class="btn btn-sm nut-chinh btn-shine px-3 py-1.5 rounded-pill"
+                  >
+                    Xem
+                  </RouterLink>
+                </div>
               </div>
             </div>
           </div>
