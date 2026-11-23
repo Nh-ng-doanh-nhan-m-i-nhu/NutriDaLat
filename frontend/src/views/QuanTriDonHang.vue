@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {
@@ -630,9 +631,7 @@ onMounted(async () => {
     <aside class="thanh-dieu-huong-sidebar" :class="{ 'thu-gon': thuGonSidebar }">
       <div class="dau-sidebar">
         <RouterLink to="/" class="thuong-hieu-quan-tri" aria-label="NutriDaLat — Trở lại cửa hàng">
-          <span class="dau-hieu-quan-tri" aria-hidden="true">
-            <img src="/images/logo-nutridalat-goc.jpg" alt="" />
-          </span>
+          <LogoNutriDaLat rut-gon an-mo-ta class="dau-hieu-quan-tri" />
           <span class="ten-thuong-hieu-quan-tri">
             <strong>NutriDaLat</strong>
             <small>Quà tặng &amp; Đặc sản Đà Lạt</small>
@@ -1406,7 +1405,7 @@ onMounted(async () => {
     <div v-if="donHangChiTiet" id="vung-in-hoa-don-admin" class="d-none d-print-block p-4">
       <div class="border-bottom pb-3 mb-3 d-flex justify-content-between align-items-center">
         <div>
-          <h2 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h2>
+          <LogoNutriDaLat class="mb-2" style="--rong-logo: 132px" />
           <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
           <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
         </div>
@@ -1521,8 +1520,7 @@ onMounted(async () => {
 .dau-sidebar { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-inline: 4px; }
 .thuong-hieu-quan-tri { display: flex; align-items: center; gap: 9px; min-width: 0; color: #f3e6c0; text-decoration: none; }
 .thuong-hieu-quan-tri:hover { color: #fff7df; }
-.dau-hieu-quan-tri { position: relative; flex: none; width: 39px; height: 23px; border-radius: 4px; overflow: hidden; background: #faf5e6; }
-.dau-hieu-quan-tri img { position: absolute; width: 200%; max-width: none; top: -46%; left: -54%; }
+.dau-hieu-quan-tri { --rong-logo: 39px; --bo-logo: 4px; }
 .ten-thuong-hieu-quan-tri { display: grid; gap: 2px; }
 .ten-thuong-hieu-quan-tri strong { font: 600 1.35rem/1.1 Georgia, serif; }
 .ten-thuong-hieu-quan-tri small { font-size: .59rem; color: #c3d4bf; white-space: nowrap; }
@@ -1787,4 +1785,8 @@ onMounted(async () => {
   .thanh-loc-nhanh button { padding-inline: .54rem; font-size: .73rem; }
 }
 
+@media print {
+  .bo-cuc-quan-tri:has(#vung-in-hoa-don-admin) { display: block; background: #fff; color: #111; }
+  .bo-cuc-quan-tri:has(#vung-in-hoa-don-admin) > :not(#vung-in-hoa-don-admin) { display: none !important; }
+}
 </style>

@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -130,7 +131,7 @@ function dangXuat() {
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
         <RouterLink to="/" class="d-flex align-items-center gap-2 thuong-hieu text-decoration-none flex-shrink-0">
-          <span class="dau-hieu-nutri" aria-hidden="true"><img src="/images/logo-nutridalat-goc.jpg" alt="" /></span>
+          <LogoNutriDaLat rut-gon an-mo-ta class="dau-hieu-nutri" />
           <span class="thuong-hieu-ten">
             <strong>NutriDaLat</strong>
             <small>Quà tặng &amp; Đặc sản Đà Lạt</small>
@@ -498,12 +499,10 @@ function dangXuat() {
   border-color: #384b3e !important;
 }
 
-.dau-hieu-nutri { display:block; position:relative; width:50px; aspect-ratio: 1.78; overflow:hidden; border-radius:4px; }
-.dau-hieu-nutri img { position:absolute; top:-46%; left:-54%; width:200%; max-width:none; mix-blend-mode:multiply; }
+.dau-hieu-nutri { --rong-logo: 50px; --bo-logo: 4px; }
 .dau-trang { background:rgb(253 251 245 / .96); }
 .thuong-hieu-ten strong { color:#173c2a; }
 :global([data-theme="dark"]) .thuong-hieu-ten strong { color:var(--mau-chu-chinh); }
-:global([data-theme="dark"]) .dau-hieu-nutri { background:#f8f5ec; }
 @media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
-@media (max-width: 420px) { .dau-hieu-nutri { width:38px; } }
+@media (max-width: 420px) { .dau-hieu-nutri { --rong-logo: 38px; } }
 </style>

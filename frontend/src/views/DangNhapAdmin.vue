@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -327,9 +328,7 @@ onBeforeUnmount(() => {
       >
         <!-- Header đầu trang -->
         <header ref="topRef" class="nd-top">
-          <div class="nd-symbol" aria-hidden="true">
-            <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-top-that" />
-          </div>
+          <LogoNutriDaLat rut-gon an-mo-ta class="nd-symbol" />
           <div>
             <div class="nd-brand">NutriDaLat</div>
             <div class="nd-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
@@ -469,9 +468,7 @@ onBeforeUnmount(() => {
 
       <!-- Màn hình chào mừng quét qua khi vừa vào trang (Center Intro) -->
       <div ref="introRef" class="nd-intro" aria-hidden="true">
-        <div class="nd-intro-symbol">
-          <img src="/logo-nutridalat.png" alt="NutriDaLat" class="logo-intro-that" />
-        </div>
+        <LogoNutriDaLat rut-gon an-mo-ta class="nd-intro-symbol" />
         <div class="nd-intro-kicker">CHÀO MỪNG BẠN ĐẾN VỚI</div>
         <div class="nd-intro-brand">NutriDaLat</div>
         <div class="nd-intro-tagline">Tinh hoa Đà Lạt trong từng món quà</div>
@@ -559,25 +556,7 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-.nd-symbol {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(199, 166, 98, 0.4);
-  border-radius: 50%;
-  color: #d1bd80;
-  background: #1a3324;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.logo-top-that {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  filter: brightness(1.2);
-}
+.nd-symbol { --rong-logo: 48px; }
 
 .nd-brand {
   font: 26px/1.1 'Be Vietnam Pro', Georgia, serif;
@@ -874,24 +853,7 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
-.nd-intro-symbol {
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(233, 210, 156, 0.45);
-  border-radius: 50%;
-  color: #e8d6a5;
-  margin-bottom: 6px;
-  background: #1a3324;
-}
-
-.logo-intro-that {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-  filter: brightness(1.25);
-}
+.nd-intro-symbol { --rong-logo: 88px; margin-bottom: 6px; }
 
 .nd-intro-kicker {
   font-size: 11px;

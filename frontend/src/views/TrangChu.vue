@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -910,7 +911,7 @@ onUnmounted(() => {
       <div class="container">
         <div class="row align-items-center g-4">
           <div class="col-12 col-md-6 reveal">
-            <img src="/images/logo-nutridalat-goc.jpg" alt="Logo NutriDaLat với đồi thông, lá trà và tách cà phê" width="1448" height="1086" loading="lazy" class="img-fluid rounded-4" />
+            <LogoNutriDaLat class="logo-gioi-thieu" />
           </div>
           <div class="col-12 col-md-6 reveal">
             <h2 id="tieu-de-thuong-hieu" class="tieu-de-phan-doan">NutriDaLat</h2>
@@ -1626,6 +1627,7 @@ onUnmounted(() => {
 .fade-leave-to {
   opacity: 0;
 }
+.logo-gioi-thieu { --rong-logo: 100%; --bo-logo: 14px; }
 .khoi-thuong-hieu { background: #f8f5ec; color: #193b29; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
@@ -360,8 +361,7 @@ onMounted(() => {
           <div class="chi-hien-khi-in mb-4 border-bottom pb-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <img src="/logo-nutridalat.png" alt="NutriDaLat" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
-                <h1 class="h4 fw-bold text-success mb-1">NUTRIDALAT SPECIALTIES</h1>
+                <LogoNutriDaLat class="mb-2" style="--rong-logo: 132px" />
                 <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
                 <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
               </div>

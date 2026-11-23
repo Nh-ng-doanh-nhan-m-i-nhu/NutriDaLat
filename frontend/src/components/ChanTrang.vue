@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -55,14 +56,9 @@ onUnmounted(() => {
       <div class="row g-4">
         <!-- Cột 1: THÔNG TIN CHUNG -->
         <div class="col-12 col-md-6 col-lg-4">
-          <!-- Logo thương hiệu NutriDaLat phát triển từ bản demo (file PNG trong suốt) -->
-          <div class="mb-3">
-            <img
-              src="/logo-nutridalat.png"
-              alt="NutriDaLat — Tinh hoa Đà Lạt trong từng món quà"
-              class="logo-chan-trang-anh"
-            />
-          </div>
+          <RouterLink to="/" class="logo-chan-trang mb-3" aria-label="NutriDaLat — Trang chủ">
+            <LogoNutriDaLat an-mo-ta />
+          </RouterLink>
 
           <h3 class="tieu-de-cot-chan">
             Thông Tin Chung
@@ -259,17 +255,7 @@ onUnmounted(() => {
   border: 1px solid rgba(229, 169, 60, 0.3);
 }
 
-/* Logo chân trang từ bản demo (file PNG trong suốt) */
-.logo-chan-trang-anh {
-  height: 58px;
-  max-width: 190px;
-  object-fit: contain;
-  transition: transform 0.25s ease;
-}
-
-.logo-chan-trang-anh:hover {
-  transform: scale(1.03);
-}
+.logo-chan-trang { display: inline-flex; --rong-logo: 160px; }
 
 /* Kích thước và kiểu chữ đồng nhất cho toàn bộ tiêu đề cột chân trang */
 .tieu-de-cot-chan {
