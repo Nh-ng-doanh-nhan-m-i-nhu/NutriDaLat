@@ -25,8 +25,8 @@ public interface SanPhamRepository extends JpaRepository<SanPhamEntity, Long> {
           AND sp.deletedAt IS NULL
           AND sp.danhMuc.dangHoatDong = true AND sp.danhMuc.deletedAt IS NULL
           AND (:danhMucId IS NULL OR sp.danhMucId = :danhMucId)
-          AND (:tuKhoa IS NULL OR LOWER(sp.ten) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
-                             OR LOWER(sp.moTaNgan) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))
+          AND (:tuKhoa IS NULL OR LOWER(sp.ten) LIKE LOWER(CONCAT('%', CAST(:tuKhoa AS string), '%'))
+                             OR LOWER(sp.moTaNgan) LIKE LOWER(CONCAT('%', CAST(:tuKhoa AS string), '%')))
     """)
     Page<SanPhamEntity> timKiemCongKhai(
             @Param("danhMucId") Long danhMucId,
@@ -39,7 +39,7 @@ public interface SanPhamRepository extends JpaRepository<SanPhamEntity, Long> {
         WHERE sp.deletedAt IS NULL
           AND (:danhMucId IS NULL OR sp.danhMucId = :danhMucId)
           AND (:trangThai IS NULL OR sp.trangThai = :trangThai)
-          AND (:tuKhoa IS NULL OR LOWER(sp.ten) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))
+          AND (:tuKhoa IS NULL OR LOWER(sp.ten) LIKE LOWER(CONCAT('%', CAST(:tuKhoa AS string), '%')))
     """)
     Page<SanPhamEntity> timKiemQuanTri(
             @Param("danhMucId") Long danhMucId,

@@ -31,9 +31,9 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
     @Query("""
         SELECT d FROM DonHangEntity d
         WHERE (:trangThai IS NULL OR d.trangThai = :trangThai)
-          AND (:tuKhoa IS NULL OR LOWER(d.maDonHang) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
-                               OR LOWER(d.hoTenNguoiNhan) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
-                               OR d.soDienThoai LIKE CONCAT('%', :tuKhoa, '%'))
+          AND (:tuKhoa IS NULL OR LOWER(d.maDonHang) LIKE LOWER(CONCAT('%', CAST(:tuKhoa AS string), '%'))
+                               OR LOWER(d.hoTenNguoiNhan) LIKE LOWER(CONCAT('%', CAST(:tuKhoa AS string), '%'))
+                               OR d.soDienThoai LIKE CONCAT('%', CAST(:tuKhoa AS string), '%'))
     """)
     Page<DonHangEntity> timKiemQuanTri(
             @Param("trangThai") String trangThai,

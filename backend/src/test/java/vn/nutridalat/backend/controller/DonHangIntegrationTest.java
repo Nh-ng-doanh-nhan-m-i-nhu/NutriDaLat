@@ -80,6 +80,9 @@ class DonHangIntegrationTest {
     private ChiTietDonHangRepository chiTietDonHangRepository;
 
     @Autowired
+    private BienDongTonKhoRepository bienDongTonKhoRepository;
+
+    @Autowired
     private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
 
     private SanPhamEntity testSanPham;
@@ -422,6 +425,96 @@ class DonHangIntegrationTest {
                         .content(objectMapper.writeValueAsBytes(guiDon)))
                 .andExpect(status().isBadRequest());
         assertEquals(soDon, donHangRepository.count());
+    }
+
+    @Test
+    @DisplayName("DB-T04: Hủy đơn chờ xác nhận không tạo biến động kho")
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = "DON_HANG_HUY")
+    void huyDonChuaXacNhanKhongHoanTon() throws Exception {
+        var don = taoDonThu();
+        long soBienDong = bienDongTonKhoRepository.count();
+
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + don.getId() + "/huy")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(new XuLyDonHangRequest("Khách đổi ý"))))
+                .andExpect(status().isOk());
+
+        assertEquals("DA_HUY", donHangRepository.findById(don.getId()).orElseThrow().getTrangThai());
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+        assertEquals(soBienDong, bienDongTonKhoRepository.count());
+    }
+
+    @Test
+    @DisplayName("DB-T13 và DB-T14: Phải còn trên 10 gói lúc đặt và lúc xác nhận")
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = "DON_HANG_XAC_NHAN")
+    void bienTonLucDatVaXacNhan() throws Exception {
+        testBienThe.setSoLuongTon(10);
+        bienTheRepository.saveAndFlush(testBienThe);
+        var datHang = taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành");
+        long soDon = donHangRepository.count();
+        guiDonCod(datHang).andExpect(status().isBadRequest());
+        assertEquals(soDon, donHangRepository.count());
+
+        testBienThe.setSoLuongTon(11);
+        bienTheRepository.saveAndFlush(testBienThe);
+        var don = taoDonThu();
+        long soBienDong = bienDongTonKhoRepository.count();
+        testBienThe.setSoLuongTon(10);
+        bienTheRepository.saveAndFlush(testBienThe);
+
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + don.getId() + "/xac-nhan"))
+                .andExpect(status().isBadRequest());
+        assertEquals("CHO_XAC_NHAN", donHangRepository.findById(don.getId()).orElseThrow().getTrangThai());
+        assertEquals(10, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+        assertEquals(soBienDong, bienDongTonKhoRepository.count());
+    }
+
+    @Test
+    @DisplayName("DB-T28: Chấp nhận cước 0 hợp lệ và từ chối khi biểu phí không còn hiệu lực")
+    void cuocBangKhongKhacThieuBieuPhi() throws Exception {
+        var quyTac = bangPhiRepository.timFallbackPhuongXa(testPhuongXa.getId()).orElseThrow();
+        quyTac.setPhi(BigDecimal.ZERO);
+        bangPhiRepository.saveAndFlush(quyTac);
+
+        String token = layQuoteCod();
+        var datHang = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(taoYeuCauCod(token, "12 Lê Đại Hành"));
+        datHang.put("tongCodXacNhan", 85000);
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(datHang)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.duLieu.tongCod").value(85000));
+
+        long soDon = donHangRepository.count();
+        quyTac.setDangApDung(false);
+        bangPhiRepository.saveAndFlush(quyTac);
+        datHang.put("khoaIdempotency", UUID.randomUUID().toString());
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(datHang)))
+                .andExpect(status().isBadRequest());
+        assertEquals(soDon, donHangRepository.count());
+    }
+
+    @Test
+    @DisplayName("Danh sách đơn quản trị chạy được có và không có từ khóa")
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = "DON_HANG_XEM")
+    void danhSachDonQuanTriChapNhanTuKhoaTuyChon() throws Exception {
+        var don = taoDonThu();
+        String api = "/api/v1/quan-tri/don-hang";
+
+        mockMvc.perform(get(api))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content[*].maDonHang", hasItem(don.getMaDonHang())));
+        mockMvc.perform(get(api).param("tuKhoa", don.getMaDonHang().toLowerCase(java.util.Locale.ROOT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content", hasSize(1)))
+                .andExpect(jsonPath("$.duLieu.content[0].maDonHang").value(don.getMaDonHang()));
+    }
+
+    private DonHangEntity taoDonThu() throws Exception {
+        var ketQua = guiDonCod(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"))
+                .andExpect(status().isCreated()).andReturn();
+        String maDon = objectMapper.readTree(ketQua.getResponse().getContentAsByteArray()).get("duLieu").get("maDonHang").asText();
+        return donHangRepository.findByMaDonHang(maDon).orElseThrow();
     }
 
     private String layQuoteCod() throws Exception {
