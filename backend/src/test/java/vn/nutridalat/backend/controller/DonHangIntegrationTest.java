@@ -74,6 +74,9 @@ class DonHangIntegrationTest {
     private QuyenTruyCapDonHangRepository quyenTruyCapRepository;
 
     @Autowired
+    private KhuyenMaiRepository khuyenMaiRepository;
+
+    @Autowired
     private ChiTietDonHangRepository chiTietDonHangRepository;
 
     @Autowired
@@ -88,7 +91,7 @@ class DonHangIntegrationTest {
     void setupTestData() {
         // 0. Tạo tài khoản nhân viên test phục vụ ghi sổ cái actor_tai_khoan_id
         TaiKhoanNoiBoEntity nv = new TaiKhoanNoiBoEntity();
-        nv.setTenDangNhap("nv_banhang");
+        nv.setTenDangNhap("nv_banhang_cod_test");
         nv.setMatKhauHash("$2a$12$test");
         nv.setHoTen("Nhân Viên Bán Hàng Test");
         nv.setEmail("nv_banhang_test@nutridalat.vn");
@@ -155,7 +158,7 @@ class DonHangIntegrationTest {
 
     @Test
     @DisplayName("Chu trình đơn hàng hoàn chỉnh: Báo giá -> Đặt COD -> Tra cứu Bill che SĐT -> Xác nhận trừ tồn -> Bàn giao -> Giao thành công -> Nhận xét 24h")
-    @WithMockUser(username = "nv_banhang", authorities = {
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = {
             "DON_HANG_XEM", "DON_HANG_XAC_NHAN", "DON_HANG_CAP_NHAT_TRANG_THAI",
             "DON_HANG_XAC_NHAN_GIAO", "DON_HANG_HUY"
     })
@@ -256,7 +259,7 @@ class DonHangIntegrationTest {
 
     @Test
     @DisplayName("Hủy đơn hàng ở trạng thái Đang chuẩn bị phải hoàn trả tồn kho đầy đủ")
-    @WithMockUser(username = "nv_banhang", authorities = {
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = {
             "DON_HANG_XEM", "DON_HANG_XAC_NHAN", "DON_HANG_HUY"
     })
     void huyDonHangPhaiHoanTonKho() throws Exception {
@@ -381,6 +384,46 @@ class DonHangIntegrationTest {
         assertTrue(loi.getMessage().contains("hết hạn"));
     }
 
+    @Test
+    void datCodCoMaGiamGiaLuuSnapshotVaTinhLaiKhiMaBiTat() throws Exception {
+        var hienTai = OffsetDateTime.now();
+        var ma = khuyenMaiRepository.save(new KhuyenMaiEntity("TEST-COUPON", "Ưu đãi thử", null,
+                BigDecimal.TEN, null, BigDecimal.ZERO, BigDecimal.valueOf(6_000),
+                hienTai.minusDays(1), hienTai.plusDays(1), true));
+        var guiDon = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
+        guiDon.put("maKhuyenMai", "test-coupon");
+        guiDon.put("tongCodXacNhan", 94_000);
+
+        var daDat = mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(guiDon)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.duLieu.tongCod").value(94_000)).andReturn();
+        String maDon = objectMapper.readTree(daDat.getResponse().getContentAsByteArray()).get("duLieu").get("maDonHang").asText();
+        ma.setKichHoat(false);
+        khuyenMaiRepository.saveAndFlush(ma);
+
+        var daLuu = donHangRepository.findByMaDonHang(maDon).orElseThrow();
+        assertEquals("TEST-COUPON", daLuu.getMaKhuyenMai());
+        assertEquals(0, daLuu.getTienGiamGia().compareTo(BigDecimal.valueOf(6_000)));
+        assertEquals(0, daLuu.getTongCod().compareTo(BigDecimal.valueOf(94_000)));
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+
+        guiDon.put("khoaIdempotency", UUID.randomUUID().toString());
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(guiDon)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.duLieu.tongCodMoi").value(100_000));
+    }
+
+    @Test
+    void chiChapNhanPhuongThucThanhToanCod() throws Exception {
+        var guiDon = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
+        guiDon.put("phuongThucThanhToan", "VNPAY");
+        long soDon = donHangRepository.count();
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(guiDon)))
+                .andExpect(status().isBadRequest());
+        assertEquals(soDon, donHangRepository.count());
+    }
+
     private String layQuoteCod() throws Exception {
         var yeuCau = new BaoGiaVanChuyenRequest(testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành");
         return objectMapper.readTree(mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
@@ -404,7 +447,7 @@ class DonHangIntegrationTest {
     void bieuPhiPhuongXaMoiDungChoBaoGiaVaGiuLichSu() throws Exception {
         var yeuCauTheoGiaCu = taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành");
         var truoc = bangPhiRepository.timFallbackPhuongXa(testPhuongXa.getId()).orElseThrow();
-        var taiKhoan = taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang").orElseThrow();
+        var taiKhoan = taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang_cod_test").orElseThrow();
         var principal = new TaiKhoanPrincipal(taiKhoan);
         var auth = new UsernamePasswordAuthenticationToken(principal, null,
                 List.of(new SimpleGrantedAuthority("PHI_VAN_CHUYEN_CAU_HINH")));

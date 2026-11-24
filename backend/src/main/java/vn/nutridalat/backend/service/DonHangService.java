@@ -100,6 +100,11 @@ public class DonHangService {
      */
     @Transactional
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
+        String phuongThuc = request.phuongThucThanhToan();
+        if (phuongThuc != null && !phuongThuc.isBlank() && !"COD".equalsIgnoreCase(phuongThuc.trim())) {
+            throw new IllegalArgumentException("NutriDaLat chỉ hỗ trợ thanh toán COD khi nhận hàng.");
+        }
+
         String hashYeuCau = tinhHashYeuCau(request);
         Optional<KetQuaDatHangResponse> ketQuaDaDat = timDonDaDat(request.khoaIdempotency(), hashYeuCau);
         if (ketQuaDaDat.isPresent()) {
@@ -201,10 +206,6 @@ public class DonHangService {
         donHang.setTienGiamGia(tienGiamGia);
         donHang.setPhiVanChuyen(phiVanChuyen);
         donHang.setTongCod(tongCodThucTe);
-        String ptThanhToan = (request.phuongThucThanhToan() != null && !request.phuongThucThanhToan().isBlank())
-                ? request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT) : "COD";
-        donHang.setPhuongThucThanhToan(ptThanhToan);
-        donHang.setTrangThaiThanhToan("CHUA_THANH_TOAN");
         donHang.setSoNgayGiaoMin(cuocHienTai.soNgayMin());
         donHang.setSoNgayGiaoMax(cuocHienTai.soNgayMax());
 
@@ -232,7 +233,9 @@ public class DonHangService {
         lsdh.setTrangThaiMoi("CHO_XAC_NHAN");
         lsdh.setHanhDong("TAO_DON_HANG");
         lsdh.setNguonThaoTac("KHACH_HANG");
-        lsdh.setMetadata("{\"clientIp\":\"" + clientIp + "\"}");
+        if (clientIp != null && !clientIp.isBlank()) {
+            lsdh.setMetadata(objectMapper.valueToTree(Map.of("clientIpHash", tinhSha256Hex(clientIp))).toString());
+        }
         lichSuDonHangRepository.save(lsdh);
 
         // 9. Cấp token truy cập xem Bill (D-02, SEC-013)
@@ -624,7 +627,7 @@ public class DonHangService {
                 d.getPhiVanChuyen(),
                 d.getTongCod(),
                 d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
-                d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                d.getTrangThaiThanhToan(),
                 d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                 d.getDeliveredAt(), dtos
         );
@@ -705,7 +708,7 @@ public class DonHangService {
                         d.getPhiVanChuyen(),
                         d.getTongCod(),
                         d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
-                        d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                        d.getTrangThaiThanhToan(),
                         d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                         d.getConfirmedAt(), d.getHandedToCarrierAt(), d.getDeliveredAt(), d.getCancelledAt(),
                         Collections.emptyList(), Collections.emptyList()
@@ -744,7 +747,7 @@ public class DonHangService {
                 d.getPhiVanChuyen(),
                 d.getTongCod(),
                 d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
-                d.getTrangThaiThanhToan() != null ? d.getTrangThaiThanhToan() : "CHUA_THANH_TOAN",
+                d.getTrangThaiThanhToan(),
                 d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
                 d.getConfirmedAt(), d.getHandedToCarrierAt(), d.getDeliveredAt(), d.getCancelledAt(),
                 dongHangs, lsDtos

@@ -70,7 +70,7 @@ public class KhuyenMaiEntity {
             return false;
         }
         OffsetDateTime now = OffsetDateTime.now();
-        return !now.isBefore(ngayBatDau) && !now.isAfter(ngayKetThuc);
+        return !now.isBefore(ngayBatDau) && now.isBefore(ngayKetThuc);
     }
 
     public Long getId() { return id; }

@@ -442,6 +442,14 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ---
 
+### 2.6. Mã ưu đãi và chat hỗ trợ cho bản COD
+
+- `GET /api/v1/cong-khai/khuyen-mai/hieu-luc` trả các mã đang bật trong khoảng `ngayBatDau <= thời điểm hiện tại < ngayKetThuc`.
+- `GET /api/v1/cong-khai/khuyen-mai/kiem-tra?ma=...&tongTienHang=...` tính tạm mức giảm trên tiền hàng. Mỗi mã là một khoản giảm theo phần trăm hoặc số tiền cố định, với ngưỡng đơn và mức giảm tối đa tùy cấu hình.
+- `POST /api/v1/cong-khai/don-hang` nhận một trường tùy chọn `maKhuyenMai`. Backend tính lại tiền hàng, giảm giá và phí giao. Tổng COD bằng tiền hàng trừ tiền giảm cộng phí giao. Nếu tổng tăng so với số tiền khách đã xác nhận, API trả HTTP 409. Đơn đã tạo giữ nguyên mã và số tiền giảm lúc đặt. Trường `phuongThucThanhToan` mặc định là `COD`; giá trị khác trả HTTP 400.
+- `POST /api/v1/cong-khai/chat/gui-tin-nhan` nhận `noiDung` tối đa 2.000 ký tự và `tenNguoiGui` tùy chọn. Lần gửi đầu cấp cookie phiên `nutridalat_chat` dạng HttpOnly, SameSite Strict và có hạn 30 ngày trên trình duyệt. CSDL chỉ lưu mã phiên dẫn xuất bằng SHA-256.
+- `GET /api/v1/cong-khai/chat/lich-su` đọc lịch sử theo cookie. `GET /api/v1/quan-tri/chat/phien-chat`, `GET /api/v1/quan-tri/chat/lich-su?phienChatId=...` và `POST /api/v1/quan-tri/chat/tra-loi` dành cho quản trị viên và nhân viên bán hàng. Tên người trả lời lấy từ tài khoản đã xác thực.
+
 ## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
 
 ### 3.1. Xác thực & Tài khoản (FR-023 đến FR-026, FR-035, FR-036)
