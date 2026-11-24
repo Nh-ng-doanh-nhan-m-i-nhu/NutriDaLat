@@ -2,6 +2,7 @@ package vn.nutridalat.backend.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import vn.nutridalat.backend.repository.TinhThanhRepository;
 import vn.nutridalat.backend.service.DonHangService;
 import vn.nutridalat.backend.service.VanChuyenService;
 
+import java.sql.SQLException;
 import java.util.List;
 
 @RestController
@@ -87,7 +89,16 @@ public class DonHangCongKhaiController {
         if (clientIp == null || clientIp.isEmpty()) {
             clientIp = servletRequest.getRemoteAddr();
         }
-        KetQuaDatHangResponse response = donHangService.taoDonHangCod(request, clientIp);
+        KetQuaDatHangResponse response;
+        try {
+            response = donHangService.taoDonHangCod(request, clientIp);
+        } catch (DataIntegrityViolationException loi) {
+            if (!(loi.getMostSpecificCause() instanceof SQLException sql) || !"23505".equals(sql.getSQLState())) {
+                throw loi;
+            }
+            // Transaction tạo đơn đã rollback. Đọc kết quả đã commit của yêu cầu gửi đồng thời.
+            response = donHangService.layDonDaDat(request).orElseThrow(() -> loi);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(PhanHoiApi.thanhCong(response));
     }
 

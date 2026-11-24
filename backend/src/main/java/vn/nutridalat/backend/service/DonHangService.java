@@ -75,30 +75,35 @@ public class DonHangService {
         this.objectMapper = objectMapper;
     }
 
+    @Transactional(readOnly = true)
+    public Optional<KetQuaDatHangResponse> layDonDaDat(TaoDonHangRequest request) {
+        return timDonDaDat(request.khoaIdempotency(), tinhHashYeuCau(request));
+    }
+
+    private String tinhHashYeuCau(TaoDonHangRequest request) {
+        return tinhSha256Hex(objectMapper.valueToTree(request).toString());
+    }
+
+    private Optional<KetQuaDatHangResponse> timDonDaDat(String khoaIdempotency, String hashYeuCau) {
+        return donHangRepository.findByKhoaIdempotency(khoaIdempotency).map(donHang -> {
+            if (!donHang.getHashYeuCau().equals(hashYeuCau)) {
+                throw new XungDotIdempotencyException();
+            }
+            return new KetQuaDatHangResponse(
+                    donHang.getMaDonHang(), donHang.getTienHang(), donHang.getPhiVanChuyen(), donHang.getTongCod(),
+                    "", null, donHang.getSoNgayGiaoMin(), donHang.getSoNgayGiaoMax());
+        });
+    }
+
     /**
      * FR-013, FR-014, FR-015: Đặt hàng COD không cần tài khoản
      */
     @Transactional
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
-        // 1. Kiểm tra Idempotency chống tạo trùng request
-        String hashYeuCau = tinhSha256Hex(objectMapper.valueToTree(request).toString());
-        Optional<DonHangEntity> existingOpt = donHangRepository.findByKhoaIdempotency(request.khoaIdempotency());
-        if (existingOpt.isPresent()) {
-            DonHangEntity old = existingOpt.get();
-            if (!old.getHashYeuCau().equals(hashYeuCau)) {
-                throw new XungDotIdempotencyException();
-            }
-            // Trả về kết quả đơn hàng đã tạo
-            return new KetQuaDatHangResponse(
-                    old.getMaDonHang(),
-                    old.getTienHang(),
-                    old.getPhiVanChuyen(),
-                    old.getTongCod(),
-                    "", // Không cấp lại raw token cũ nếu gọi trùng
-                    null,
-                    old.getSoNgayGiaoMin(),
-                    old.getSoNgayGiaoMax()
-            );
+        String hashYeuCau = tinhHashYeuCau(request);
+        Optional<KetQuaDatHangResponse> ketQuaDaDat = timDonDaDat(request.khoaIdempotency(), hashYeuCau);
+        if (ketQuaDaDat.isPresent()) {
+            return ketQuaDaDat.get();
         }
 
         // 2. Xác thực địa giới hành chính xã - tỉnh (INT-01)
