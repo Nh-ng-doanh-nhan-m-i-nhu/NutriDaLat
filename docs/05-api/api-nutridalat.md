@@ -458,8 +458,9 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 #### `POST /api/v1/quan-tri/auth/dang-xuat`
 - **Mục đích:** Vô hiệu hóa phiên làm việc hiện tại (FR-024).
 
-#### `POST /api/v1/quan-tri/auth/doi-mat-khau`
+#### `PUT /api/v1/xac-thuc/doi-mat-khau`
 - **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
+- **Bắt buộc đổi lần đầu:** Tài khoản vừa tạo hoặc được Admin đặt lại mật khẩu chỉ được gọi endpoint đổi mật khẩu, đăng xuất và xem thông tin cá nhân cho tới khi đổi mật khẩu thành công.
 
 #### `GET /api/v1/quan-tri/tai-khoan`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.

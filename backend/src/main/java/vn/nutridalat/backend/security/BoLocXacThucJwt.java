@@ -40,6 +40,13 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
                 UserDetails userDetails = dichVuChiTietNguoiDung.loadUserByUsername(tenDangNhap);
 
                 if (userDetails.isEnabled()) {
+                    if (userDetails instanceof TaiKhoanPrincipal principal
+                            && principal.isDoiMatKhauLanDau()
+                            && !duocPhepKhiCanDoiMatKhau(request)) {
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN, "Vui lòng đổi mật khẩu trước khi tiếp tục");
+                        return;
+                    }
+
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
@@ -53,6 +60,14 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean duocPhepKhiCanDoiMatKhau(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String method = request.getMethod();
+        return ("PUT".equals(method) && "/api/v1/xac-thuc/doi-mat-khau".equals(uri))
+                || ("POST".equals(method) && "/api/v1/xac-thuc/dang-xuat".equals(uri))
+                || ("GET".equals(method) && "/api/v1/xac-thuc/thong-tin-ca-nhan".equals(uri));
     }
 
     private String trichXuatToken(HttpServletRequest request) {

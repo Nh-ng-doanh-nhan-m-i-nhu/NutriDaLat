@@ -147,6 +147,9 @@ public class XacThucController {
         if (!passwordEncoder.matches(request.matKhauCu(), tk.getMatKhauHash())) {
             throw new BadCredentialsException("Mật khẩu hiện tại không chính xác");
         }
+        if (passwordEncoder.matches(request.matKhauMoi(), tk.getMatKhauHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
+        }
 
         tk.setMatKhauHash(passwordEncoder.encode(request.matKhauMoi()));
         tk.setDoiMatKhauLanDau(false);
