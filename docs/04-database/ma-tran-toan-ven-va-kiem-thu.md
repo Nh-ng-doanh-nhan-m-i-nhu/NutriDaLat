@@ -297,6 +297,7 @@ $env:NUTRIDALAT_TEST_POSTGRES = 'true'
 mvn -q -f backend/pom.xml test
 ```
 
-- `FlywayPostgreSqlIntegrationTest` kiểm tra V1–V3 và các ràng buộc DB-T15–18, DB-T21–27 và DB-T29. DB-T22 tại đây chỉ xác nhận khóa ngoại từ chối grant chéo ở tầng SQL. Dữ liệu mẫu của lớp test được rollback cuối mỗi ca.
+- `FlywayPostgreSqlIntegrationTest` kiểm tra V1–V3 và các ràng buộc DB-T15–18, DB-T21–27 và DB-T29. DB-T22 tại đây chỉ xác nhận khóa ngoại từ chối grant chéo ở tầng SQL.
+- DB-T01, DB-T02 và DB-T05 mở hai giao dịch Spring trên hai kết nối PostgreSQL riêng rồi gọi nghiệp vụ xác nhận hoặc hủy đơn cùng lúc. Các ca kiểm tra số dư kho, số bản ghi sổ kho và lịch sử đơn. DB-T03 kiểm tra đơn nhiều dòng giữ nguyên trạng thái và số dư của mọi biến thể khi có dòng thiếu tồn. Dữ liệu mẫu của các ca này được commit để giao dịch khác đọc được, rồi được dọn theo mã kiểm thử ở cuối mỗi ca. Các ca SQL còn lại rollback dữ liệu mẫu.
 - `DonHangIntegrationTest` kiểm tra hủy đơn chưa xác nhận, Bill hết hạn hoặc thu hồi, gửi lại yêu cầu đặt đơn, ngưỡng tồn lúc đặt và xác nhận, tổng COD khi phí hoặc mức ưu đãi đổi, cước 0 hợp lệ và lỗi khi thiếu biểu phí. Các ca này không thay thế kiểm thử tranh chấp tồn kho bằng nhiều giao dịch thật.
 - Báo cáo Maven nằm trong `backend/target/surefire-reports`. Các ca PostgreSQL trực tiếp được bỏ qua khi chạy profile H2 mặc định.

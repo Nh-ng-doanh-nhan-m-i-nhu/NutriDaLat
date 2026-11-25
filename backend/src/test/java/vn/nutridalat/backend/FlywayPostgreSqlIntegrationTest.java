@@ -8,7 +8,10 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
+import vn.nutridalat.backend.service.DonHangService;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -16,7 +19,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,8 +57,21 @@ class FlywayPostgreSqlIntegrationTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private TransactionTemplate giaoDich;
+
+    @Autowired
+    private DonHangService donHangService;
+
     private Connection connection;
     private String maThu;
+    private boolean duLieuDaCommit;
+    private long vung;
+    private long danhMuc;
+    private long sanPham;
     private long tinh;
     private long phuong;
     private long phi;
@@ -63,7 +86,7 @@ class FlywayPostgreSqlIntegrationTest {
         connection.setAutoCommit(false);
 
         maThu = "db02-" + UUID.randomUUID().toString().substring(0, 12);
-        long vung = docSo("INSERT INTO khu_vuc_van_chuyen (ma_vung, ten_vung) VALUES (?, 'Vung thu') RETURNING id", maThu);
+        vung = docSo("INSERT INTO khu_vuc_van_chuyen (ma_vung, ten_vung) VALUES (?, 'Vung thu') RETURNING id", maThu);
         tinh = taoTinh(maThu);
         phuong = docSo("""
                 INSERT INTO phuong_xa (tinh_thanh_id, khu_vuc_van_chuyen_id, ma, ten)
@@ -71,15 +94,12 @@ class FlywayPostgreSqlIntegrationTest {
                 """, tinh, vung, maThu);
         phi = docSo(PHI_PHUONG, phuong, "2000-01-01", "2000-02-01");
 
-        long danhMuc = docSo("INSERT INTO danh_muc (ten, slug) VALUES ('Danh muc thu', ?) RETURNING id", maThu);
-        long sanPham = docSo("""
+        danhMuc = docSo("INSERT INTO danh_muc (ten, slug) VALUES ('Danh muc thu', ?) RETURNING id", maThu);
+        sanPham = docSo("""
                 INSERT INTO san_pham (danh_muc_id, ten, slug, trang_thai)
                 VALUES (?, 'San pham thu', ?, 'CONG_KHAI') RETURNING id
                 """, danhMuc, maThu);
-        bienThe = docSo("""
-                INSERT INTO bien_the_san_pham (san_pham_id, sku, ten_bien_the, gia_ban, so_luong_ton)
-                VALUES (?, ?, 'Bien the thu', 100000, 20) RETURNING id
-                """, sanPham, maThu);
+        bienThe = taoBienThe(maThu, 20);
         donA = taoDon(maThu);
         dongA = taoDong(donA);
     }
@@ -90,6 +110,10 @@ class FlywayPostgreSqlIntegrationTest {
             try (Connection ketNoi = connection) {
                 if (!ketNoi.getAutoCommit()) {
                     ketNoi.rollback();
+                    if (duLieuDaCommit) {
+                        xoaDuLieuDaCommit();
+                        ketNoi.commit();
+                    }
                 }
             }
         }
@@ -279,6 +303,81 @@ class FlywayPostgreSqlIntegrationTest {
         assertTrue(docSo(PHI_KM, 1, "2000-02-01", "2000-03-01", true) > 0);
     }
 
+    @Test
+    @DisplayName("DB-T01: Hai giao dịch xác nhận cùng đơn chỉ xuất kho một lần")
+    void xacNhanCungDonDongThoi() throws Exception {
+        long actor = nhanVienBanHang();
+        congBoDuLieuThu();
+
+        Runnable xacNhan = () -> donHangService.xacNhanDonHang(donA, actor);
+        kiemTraMotGiaoDichThanhCong(chayDongThoi(xacNhan, xacNhan), "không ở trạng thái Chờ xác nhận");
+
+        assertEquals("DANG_CHUAN_BI", trangThai(donA));
+        assertEquals(19, tonKho(bienThe));
+        assertEquals(1, demBienDong("XUAT_BAN_DON"));
+        assertEquals(1, demLichSu(donA, "XAC_NHAN_DON"));
+    }
+
+    @Test
+    @DisplayName("DB-T02: Hai đơn tranh tồn một biến thể chỉ xác nhận được một đơn")
+    void xacNhanHaiDonTranhCungBienThe() throws Exception {
+        long actor = nhanVienBanHang();
+        long donB = taoDon(maThu + "-b");
+        taoDong(donB);
+        chaySql("UPDATE bien_the_san_pham SET so_luong_ton = 30 WHERE id = ?", bienThe);
+        chaySql("UPDATE don_hang SET tien_hang = 1600000, tong_cod = 1600000 WHERE id IN (?, ?)", donA, donB);
+        chaySql("""
+                UPDATE chi_tiet_don_hang SET so_luong = 16, thanh_tien = 1600000
+                WHERE don_hang_id IN (?, ?)
+                """, donA, donB);
+        congBoDuLieuThu();
+
+        var ketQua = chayDongThoi(() -> donHangService.xacNhanDonHang(donA, actor),
+                () -> donHangService.xacNhanDonHang(donB, actor));
+        kiemTraMotGiaoDichThanhCong(ketQua, "không đủ tồn kho");
+
+        assertEquals(14, tonKho(bienThe));
+        assertEquals(1, demBienDong("XUAT_BAN_DON"));
+        assertEquals(1, demLichSu(donA, "XAC_NHAN_DON") + demLichSu(donB, "XAC_NHAN_DON"));
+        assertTrue(List.of(trangThai(donA), trangThai(donB)).containsAll(List.of("DANG_CHUAN_BI", "CHO_XAC_NHAN")));
+    }
+
+    @Test
+    @DisplayName("DB-T03: Một dòng thiếu hàng thì giữ nguyên toàn bộ tồn kho và trạng thái đơn")
+    void xacNhanDonCoDongThieuTon() throws SQLException {
+        long actor = nhanVienBanHang();
+        long bienTheThieu = taoBienThe(maThu + "-thieu", 11);
+        taoDong(donA, bienTheThieu, maThu + "-thieu", 12);
+        chaySql("UPDATE don_hang SET tien_hang = 1300000, tong_cod = 1300000 WHERE id = ?", donA);
+        congBoDuLieuThu();
+
+        var loi = assertThrows(IllegalStateException.class, () -> donHangService.xacNhanDonHang(donA, actor));
+        assertTrue(loi.getMessage().contains("không đủ tồn kho"));
+        assertEquals("CHO_XAC_NHAN", trangThai(donA));
+        assertEquals(20, tonKho(bienThe));
+        assertEquals(11, tonKho(bienTheThieu));
+        assertEquals(0, demBienDong("XUAT_BAN_DON"));
+        assertEquals(0, demLichSu(donA, "XAC_NHAN_DON"));
+    }
+
+    @Test
+    @DisplayName("DB-T05: Hai giao dịch hủy cùng đơn đã xác nhận chỉ hoàn tồn một lần")
+    void huyCungDonDongThoi() throws Exception {
+        long actor = nhanVienBanHang();
+        congBoDuLieuThu();
+        donHangService.xacNhanDonHang(donA, actor);
+        assertEquals(19, tonKho(bienThe));
+
+        Runnable huyDon = () -> donHangService.huyDonHang(donA, "Ly do thu", actor, "NHAN_VIEN");
+        kiemTraMotGiaoDichThanhCong(chayDongThoi(huyDon, huyDon), "ở trạng thái DA_HUY");
+
+        assertEquals("DA_HUY", trangThai(donA));
+        assertEquals(20, tonKho(bienThe));
+        assertEquals(1, demBienDong("XUAT_BAN_DON"));
+        assertEquals(1, demBienDong("HOAN_TRA_DON_HUY"));
+        assertEquals(1, demLichSu(donA, "HUY_DON"));
+    }
+
     private long taoTinh(String ma) throws SQLException {
         return docSo("INSERT INTO tinh_thanh (ma, ten) VALUES (?, 'Tinh thu') RETURNING id", ma);
     }
@@ -297,11 +396,15 @@ class FlywayPostgreSqlIntegrationTest {
     }
 
     private long taoDong(long donHang) throws SQLException {
+        return taoDong(donHang, bienThe, maThu, 1);
+    }
+
+    private long taoDong(long donHang, long bienTheId, String sku, int soLuong) throws SQLException {
         return docSo("""
                 INSERT INTO chi_tiet_don_hang (don_hang_id, bien_the_san_pham_id, ten_san_pham_snapshot,
                     ten_bien_the_snapshot, sku_snapshot, so_luong, don_gia, thanh_tien)
-                VALUES (?, ?, 'San pham thu', 'Bien the thu', ?, 1, 100000, 100000) RETURNING id
-                """, donHang, bienThe, maThu);
+                VALUES (?, ?, 'San pham thu', 'Bien the thu', ?, ?, 100000, ?) RETURNING id
+                """, donHang, bienTheId, sku, soLuong, 100000L * soLuong);
     }
 
     private long taoPhieuHoan() throws SQLException {
@@ -316,6 +419,111 @@ class FlywayPostgreSqlIntegrationTest {
                 INSERT INTO quyen_truy_cap_don_hang (don_hang_id, chi_tiet_don_hang_id, muc_dich, token_hash)
                 VALUES (?, ?, 'GUI_NHAN_XET', ?) RETURNING id
                 """, donA, dong, maThu);
+    }
+
+    private long taoBienThe(String sku, int ton) throws SQLException {
+        return docSo("""
+                INSERT INTO bien_the_san_pham (san_pham_id, sku, ten_bien_the, gia_ban, so_luong_ton)
+                VALUES (?, ?, 'Bien the thu', 100000, ?) RETURNING id
+                """, sanPham, sku, ton);
+    }
+
+    private long nhanVienBanHang() throws SQLException {
+        return docSo("SELECT id FROM tai_khoan_noi_bo WHERE ten_dang_nhap = 'nv_banhang'");
+    }
+
+    private void congBoDuLieuThu() throws SQLException {
+        connection.commit();
+        duLieuDaCommit = true;
+    }
+
+    private void xoaDuLieuDaCommit() throws SQLException {
+        chaySql("""
+                DELETE FROM bien_dong_ton_kho WHERE bien_the_san_pham_id IN (
+                    SELECT id FROM bien_the_san_pham WHERE san_pham_id = ?
+                )
+                """, sanPham);
+        chaySql("DELETE FROM don_hang WHERE khoa_idempotency IN (?, ?)", maThu, maThu + "-b");
+        chaySql("DELETE FROM bien_the_san_pham WHERE san_pham_id = ?", sanPham);
+        chaySql("DELETE FROM san_pham WHERE id = ?", sanPham);
+        chaySql("DELETE FROM danh_muc WHERE id = ?", danhMuc);
+        chaySql("DELETE FROM bang_phi_van_chuyen WHERE id = ?", phi);
+        chaySql("DELETE FROM phuong_xa WHERE id = ?", phuong);
+        chaySql("DELETE FROM tinh_thanh WHERE id = ?", tinh);
+        chaySql("DELETE FROM khu_vuc_van_chuyen WHERE id = ?", vung);
+    }
+
+    private long tonKho(long bienTheId) throws SQLException {
+        return docSo("SELECT so_luong_ton FROM bien_the_san_pham WHERE id = ?", bienTheId);
+    }
+
+    private String trangThai(long donHangId) {
+        return jdbcTemplate.queryForObject("SELECT trang_thai FROM don_hang WHERE id = ?", String.class, donHangId);
+    }
+
+    private long demBienDong(String loaiBienDong) throws SQLException {
+        return docSo("""
+                SELECT count(*) FROM bien_dong_ton_kho b
+                JOIN bien_the_san_pham bt ON bt.id = b.bien_the_san_pham_id
+                WHERE bt.san_pham_id = ? AND b.loai_bien_dong = ?
+                """, sanPham, loaiBienDong);
+    }
+
+    private long demLichSu(long donHangId, String hanhDong) throws SQLException {
+        return docSo("SELECT count(*) FROM lich_su_don_hang WHERE don_hang_id = ? AND hanh_dong = ?", donHangId, hanhDong);
+    }
+
+    private List<KetQuaGiaoDich> chayDongThoi(Runnable viecDau, Runnable viecHai) throws Exception {
+        var batDau = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var dau = executor.submit(() -> chayTrongGiaoDich(batDau, viecDau));
+            var hai = executor.submit(() -> chayTrongGiaoDich(batDau, viecHai));
+            var ketQuaDau = dau.get(20, TimeUnit.SECONDS);
+            var ketQuaHai = hai.get(20, TimeUnit.SECONDS);
+            assertNotEquals(ketQuaDau.pid(), ketQuaHai.pid(), "Hai giao dịch phải dùng hai kết nối PostgreSQL");
+            return List.of(ketQuaDau, ketQuaHai);
+        }
+    }
+
+    private KetQuaGiaoDich chayTrongGiaoDich(CyclicBarrier batDau, Runnable thaoTac) {
+        return giaoDich.execute(status -> {
+            int pid = jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class);
+            jdbcTemplate.execute("SET LOCAL lock_timeout = '8s'");
+            choCaHaiGiaoDich(batDau);
+            try {
+                thaoTac.run();
+                return new KetQuaGiaoDich(pid, null);
+            } catch (IllegalStateException tuChoi) {
+                status.setRollbackOnly();
+                return new KetQuaGiaoDich(pid, tuChoi.getMessage());
+            }
+        });
+    }
+
+    private void choCaHaiGiaoDich(CyclicBarrier batDau) {
+        try {
+            batDau.await(8, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("Giao dịch kiểm thử bị gián đoạn", ex);
+        } catch (BrokenBarrierException | TimeoutException ex) {
+            throw new AssertionError("Hai giao dịch không bắt đầu trong thời hạn kiểm thử", ex);
+        }
+    }
+
+    private void kiemTraMotGiaoDichThanhCong(List<KetQuaGiaoDich> ketQua, String lyDoTuChoi) {
+        var lyDo = ketQua.stream().map(KetQuaGiaoDich::lyDoTuChoi).filter(Objects::nonNull).toList();
+        assertEquals(1, lyDo.size(), "Phải có đúng một giao dịch bị từ chối");
+        assertTrue(lyDo.getFirst().contains(lyDoTuChoi), () -> "Lý do từ chối thực tế: " + lyDo.getFirst());
+    }
+
+    private record KetQuaGiaoDich(int pid, String lyDoTuChoi) {
+    }
+
+    private void chaySql(String sql, Object... args) throws SQLException {
+        try (PreparedStatement statement = cauLenh(sql, args)) {
+            statement.executeUpdate();
+        }
     }
 
     private long docSo(String sql, Object... args) throws SQLException {
