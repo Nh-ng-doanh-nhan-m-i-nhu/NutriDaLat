@@ -1,7 +1,5 @@
 package vn.nutridalat.backend.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,22 +34,19 @@ public class QuanTriTaiKhoanController {
     private final QuyenRepository quyenRepository;
     private final PasswordEncoder passwordEncoder;
     private final NhatKyHoatDongRepository nhatKyRepository;
-    private final ObjectMapper objectMapper;
 
     public QuanTriTaiKhoanController(
             TaiKhoanNoiBoRepository taiKhoanRepository,
             VaiTroRepository vaiTroRepository,
             QuyenRepository quyenRepository,
             PasswordEncoder passwordEncoder,
-            NhatKyHoatDongRepository nhatKyRepository,
-            ObjectMapper objectMapper
+            NhatKyHoatDongRepository nhatKyRepository
     ) {
         this.taiKhoanRepository = taiKhoanRepository;
         this.vaiTroRepository = vaiTroRepository;
         this.quyenRepository = quyenRepository;
         this.passwordEncoder = passwordEncoder;
         this.nhatKyRepository = nhatKyRepository;
-        this.objectMapper = objectMapper;
     }
 
     // =========================================================================
@@ -137,8 +132,7 @@ public class QuanTriTaiKhoanController {
                 "TAO_TAI_KHOAN",
                 "tai_khoan_noi_bo",
                 saved.getId().toString(),
-                "THANH_CONG",
-                "Tạo tài khoản nội bộ: " + saved.getTenDangNhap()
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Tạo tài khoản thành công"));
@@ -172,8 +166,7 @@ public class QuanTriTaiKhoanController {
                 "CAP_NHAT_TAI_KHOAN",
                 "tai_khoan_noi_bo",
                 saved.getId().toString(),
-                "THANH_CONG",
-                "Cập nhật thông tin hồ sơ tài khoản nội bộ"
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(
@@ -223,8 +216,7 @@ public class QuanTriTaiKhoanController {
                 hanhDong,
                 "tai_khoan_noi_bo",
                 saved.getId().toString(),
-                "THANH_CONG",
-                (Boolean.TRUE.equals(request.dangHoatDong()) ? "Mở khóa" : "Khóa") + " tài khoản: " + saved.getTenDangNhap()
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật trạng thái thành công"));
@@ -271,8 +263,7 @@ public class QuanTriTaiKhoanController {
                 "CAP_NHAT_VAI_TRO",
                 "tai_khoan_noi_bo",
                 saved.getId().toString(),
-                "THANH_CONG",
-                "Gán vai trò mới cho tài khoản: " + saved.getTenDangNhap()
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật vai trò thành công"));
@@ -299,8 +290,7 @@ public class QuanTriTaiKhoanController {
                 "DAT_LAI_MAT_KHAU_NOI_BO",
                 "tai_khoan_noi_bo",
                 tk.getId().toString(),
-                "THANH_CONG",
-                "Đặt lại mật khẩu cho tài khoản: " + tk.getTenDangNhap()
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(Map.of("thongBao", "Đặt lại mật khẩu thành công")));
@@ -365,8 +355,7 @@ public class QuanTriTaiKhoanController {
                 "CAP_NHAT_MA_TRAN_QUYEN",
                 "vai_tro",
                 saved.getId().toString(),
-                "THANH_CONG",
-                "Cập nhật danh sách quyền cho vai trò: " + saved.getMa() + " (" + quyens.size() + " quyền)"
+                "THANH_CONG"
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật ma trận phân quyền thành công"));
@@ -446,18 +435,14 @@ public class QuanTriTaiKhoanController {
         return "Nghiệp vụ khác";
     }
 
-    private void ghiNhatKy(Long actorId, String loaiSuKien, String doiTuong, String doiTuongId, String ketQua, String moTa) {
+    private void ghiNhatKy(Long actorId, String loaiSuKien, String doiTuong, String doiTuongId, String ketQua) {
         NhatKyHoatDongEntity nk = new NhatKyHoatDongEntity();
         nk.setActorTaiKhoanId(actorId);
         nk.setLoaiSuKien(loaiSuKien);
         nk.setDoiTuong(doiTuong);
         nk.setDoiTuongId(doiTuongId);
         nk.setKetQua(ketQua);
-        try {
-            nk.setMetadata(objectMapper.writeValueAsString(Map.of("moTa", moTa)));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Không thể tạo dữ liệu nhật ký hoạt động", e);
-        }
+        nk.setMetadata("{}");
         nhatKyRepository.save(nk);
     }
 
