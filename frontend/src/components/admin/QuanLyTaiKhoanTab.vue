@@ -169,8 +169,8 @@
             </tr>
 
             <!-- Row Item -->
-            <tr v-else v-for="(tk, idx) in danhSachDaLoc" :key="tk.id">
-              <td class="ps-3 text-muted small fw-semibold">{{ idx + 1 }}</td>
+            <tr v-else v-for="(tk, idx) in danhSachTrangHienTai" :key="tk.id">
+              <td class="ps-3 text-muted small fw-semibold">{{ batDauTaiKhoan + idx }}</td>
               <td>
                 <div class="d-flex align-items-center gap-2.5">
                   <div
@@ -299,6 +299,43 @@
             </tr>
           </tbody>
         </table>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+      <div class="small text-muted" aria-live="polite">
+        Đang hiển thị {{ batDauTaiKhoan }}–{{ ketThucTaiKhoan }} / {{ danhSachDaLoc.length }} tài khoản
+      </div>
+      <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <label for="so-tai-khoan-moi-trang" class="small text-muted text-nowrap">Mỗi trang</label>
+          <select id="so-tai-khoan-moi-trang" v-model.number="kichThuocTrang" class="form-select form-select-sm" style="width: 76px">
+            <option :value="10">10</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+          </select>
+        </div>
+        <nav class="d-flex align-items-center gap-2" aria-label="Phân trang tài khoản">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            aria-label="Trang trước"
+            :disabled="trangHienTai <= 1"
+            @click="trangHienTai -= 1"
+          >
+            Trước
+          </button>
+          <span class="small text-nowrap" aria-live="polite">{{ trangHienTai }} / {{ tongSoTrang }}</span>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            aria-label="Trang sau"
+            :disabled="trangHienTai >= tongSoTrang"
+            @click="trangHienTai += 1"
+          >
+            Sau
+          </button>
+        </nav>
+      </div>
     </div>
 
     <!-- 6. Modal Thêm Nhân Sự Mới -->
@@ -583,7 +620,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
   Users,
   UserPlus,
@@ -617,6 +654,8 @@ const danhSachVaiTro = ref([])
 const dangTai = ref(false)
 const dangLuu = ref(false)
 const dangCapNhatId = ref(null)
+const kichThuocTrang = ref(10)
+const trangHienTai = ref(1)
 
 // Bộ lọc
 const boLoc = reactive({
@@ -705,6 +744,24 @@ const danhSachDaLoc = computed(() => {
     return true
   })
 })
+
+const tongSoTrang = computed(() => Math.max(1, Math.ceil(danhSachDaLoc.value.length / kichThuocTrang.value)))
+const danhSachTrangHienTai = computed(() => {
+  const viTriDau = (trangHienTai.value - 1) * kichThuocTrang.value
+  return danhSachDaLoc.value.slice(viTriDau, viTriDau + kichThuocTrang.value)
+})
+const batDauTaiKhoan = computed(() => {
+  if (danhSachDaLoc.value.length === 0) return 0
+  return (trangHienTai.value - 1) * kichThuocTrang.value + 1
+})
+const ketThucTaiKhoan = computed(() => Math.min(trangHienTai.value * kichThuocTrang.value, danhSachDaLoc.value.length))
+
+watch(
+  [() => boLoc.tuKhoa, () => boLoc.vaiTro, () => boLoc.trangThai, kichThuocTrang],
+  () => {
+    trangHienTai.value = 1
+  }
+)
 
 // Helper checks
 function laAdminGoc(tk) {
