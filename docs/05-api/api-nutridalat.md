@@ -153,8 +153,8 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - **Mục đích:** Danh sách sản phẩm có tìm kiếm không dấu, lọc theo danh mục, khoảng giá, sắp xếp và phân trang (FR-001, FR-003, FR-004, FR-005).
 - **Quyền:** Công khai (`C`).
 - **Tham số truy vấn (Query Params):**
-  - `tuKhoa` (string, tùy chọn): Từ khóa tìm kiếm tiếng Việt (hỗ trợ có dấu và không dấu).
-  - `danhMucSlug` (string, tùy chọn): Lọc theo danh mục.
+  - `tuKhoa` (string, tùy chọn): Từ khóa tìm kiếm tiếng Việt theo tên và mô tả ngắn; không phân biệt dấu, ví dụ `ca phe` khớp `cà phê`.
+  - `danhMucId` (long, tùy chọn): ID danh mục dùng để lọc; sản phẩm thuộc danh mục ẩn hoặc đã xóa mềm không xuất hiện.
   - `giaTu` (number, tùy chọn): Giá thấp nhất (VND).
   - `giaDen` (number, tùy chọn): Giá cao nhất (VND).
   - `sapXep` (string, mặc định `moi-nhat`): `moi-nhat`, `gia-tang-dan`, `gia-giam-dan`, `ban-chay`.
@@ -578,7 +578,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-001` | Xem danh sách sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham` | Công khai (`C`) |
 | `FR-002` | Xem chi tiết sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
 | `FR-003` | Tìm kiếm sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?tuKhoa=...` | Công khai (`C`) |
-| `FR-004` | Lọc và sắp xếp sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?danhMucSlug=...` | Công khai (`C`) |
+| `FR-004` | Lọc và sắp xếp sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?danhMucId=...` | Công khai (`C`) |
 | `FR-005` | Phân trang danh sách | Công khai | `GET /api/v1/cong-khai/san-pham?trang=0&kichThuoc=12` | Công khai (`C`) |
 | `FR-006` | Chọn biến thể sản phẩm | Công khai | Nằm trong `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
 | `FR-007` | Kiểm tra khả năng mua | Công khai | Nằm trong `trangThaiTonKho` và `choPhepDat` | Công khai (`C`) |

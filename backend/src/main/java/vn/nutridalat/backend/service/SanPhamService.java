@@ -12,6 +12,7 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -20,6 +21,9 @@ import java.util.Map;
 @Service
 @Transactional(readOnly = true)
 public class SanPhamService {
+
+    private static final String CHUOI_CO_DAU = "áàảãạắằẳẵặấầẩẫậèéẻẽẹếềểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵđ";
+    private static final String CHUOI_KHONG_DAU = "aaaaaaaaaaaaaaaeeeeeeeeeeiiiiiooooooooooooooouuuuuuuuuuyyyyyd";
 
     private final DanhMucRepository danhMucRepository;
     private final SanPhamRepository sanPhamRepository;
@@ -71,14 +75,24 @@ public class SanPhamService {
             default -> Sort.by(Sort.Direction.DESC, "createdAt");
         };
 
+        sort = sort.and(Sort.by(Sort.Direction.DESC, "id"));
         Pageable pageable = PageRequest.of(Math.max(0, trang), Math.max(1, kichThuoc), sort);
         Page<SanPhamEntity> page = sanPhamRepository.timKiemCongKhai(
                 danhMucId,
-                tuKhoa != null && !tuKhoa.trim().isEmpty() ? tuKhoa.trim() : null,
+                chuanHoaTuKhoa(tuKhoa),
+                CHUOI_CO_DAU,
+                CHUOI_KHONG_DAU,
                 pageable
         );
 
         return page.map(this::chuyenSangTomTat);
+    }
+
+    private String chuanHoaTuKhoa(String tuKhoa) {
+        if (tuKhoa == null || tuKhoa.isBlank()) return null;
+        String daTachDau = Normalizer.normalize(tuKhoa.trim().toLowerCase(java.util.Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return daTachDau.replace('đ', 'd');
     }
 
     public SanPhamChiTietResponse layChiTietSanPhamCongKhai(String slug) {
@@ -134,7 +148,8 @@ public class SanPhamService {
 
         List<DanhMucResponse> danhMucs = layDanhSachDanhMucCongKhai();
 
-        Page<SanPhamEntity> sanPhamPage = sanPhamRepository.timKiemCongKhai(null, null, PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Page<SanPhamEntity> sanPhamPage = sanPhamRepository.timKiemCongKhai(null, null, CHUOI_CO_DAU, CHUOI_KHONG_DAU,
+                PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))));
         List<SanPhamTomTatResponse> sanPhamNoiBat = sanPhamPage.getContent().stream()
                 .map(this::chuyenSangTomTat)
                 .toList();

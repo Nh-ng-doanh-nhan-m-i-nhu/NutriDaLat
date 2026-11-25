@@ -118,6 +118,57 @@ class SanPhamControllerTest {
     }
 
     @Test
+    void timKiemKhongDauTimDuocSanPhamCoDau() throws Exception {
+        mockMvc.perform(get("/api/v1/cong-khai/san-pham")
+                        .param("tuKhoa", "tra atiso"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content[*].slug", hasItem("tra-atiso-test")));
+    }
+
+    @Test
+    void sanPhamThuocDanhMucAnKhongXuatHienTrongDanhSachVaChiTiet() throws Exception {
+        DanhMucEntity dmAn = new DanhMucEntity();
+        dmAn.setTen("Danh mục ẩn thử nghiệm");
+        dmAn.setSlug("danh-muc-an-test");
+        dmAn.setMoTa("Không công khai");
+        dmAn.setThuTu(2);
+        dmAn.setDangHoatDong(false);
+        DanhMucEntity savedDm = danhMucRepository.save(dmAn);
+
+        SanPhamEntity sanPhamAn = new SanPhamEntity();
+        sanPhamAn.setDanhMucId(savedDm.getId());
+        sanPhamAn.setTen("Sản phẩm thuộc danh mục ẩn");
+        sanPhamAn.setSlug("san-pham-danh-muc-an-test");
+        sanPhamAn.setTrangThai("CONG_KHAI");
+        sanPhamRepository.save(sanPhamAn);
+
+        mockMvc.perform(get("/api/v1/cong-khai/san-pham"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content[*].slug", not(hasItem("san-pham-danh-muc-an-test"))));
+
+        mockMvc.perform(get("/api/v1/cong-khai/san-pham/san-pham-danh-muc-an-test"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void phanTrangDanhMucCoThuTuOnDinh() throws Exception {
+        mockMvc.perform(get("/api/v1/cong-khai/san-pham")
+                        .param("danhMucId", testSanPham.getDanhMucId().toString())
+                        .param("trang", "0")
+                        .param("kichThuoc", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content", hasSize(1)))
+                .andExpect(jsonPath("$.duLieu.content[0].slug").value("tra-atiso-test"));
+
+        mockMvc.perform(get("/api/v1/cong-khai/san-pham")
+                        .param("danhMucId", testSanPham.getDanhMucId().toString())
+                        .param("trang", "1")
+                        .param("kichThuoc", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.content", hasSize(0)));
+    }
+
+    @Test
     void layChiTietSanPhamCongKhaiKiemTraQuyTacTonKhoVaBaoMat() throws Exception {
         // Kiểm tra chi tiết sản phẩm:
         // 1. Biến thể tồn > 10 có conHang = true
