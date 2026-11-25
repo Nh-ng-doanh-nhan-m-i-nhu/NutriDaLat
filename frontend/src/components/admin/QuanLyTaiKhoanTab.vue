@@ -262,6 +262,12 @@
                   </button>
                   <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1">
                     <li>
+                      <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalCapNhatThongTin(tk)">
+                        <Pencil :size="15" class="text-primary" />
+                        <span>Sửa thông tin</span>
+                      </button>
+                    </li>
+                    <li>
                       <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalSuaVaiTro(tk)">
                         <ShieldCheck :size="15" class="text-primary" />
                         <span>Phân bổ vai trò</span>
@@ -413,6 +419,53 @@
       </div>
     </div>
 
+    <!-- Modal Cập nhật thông tin tài khoản -->
+    <div v-if="hienModalCapNhatThongTin" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
+      <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 540px; width: 100%;">
+        <div class="modal-header bg-pine text-white p-3.5 d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <Pencil :size="20" class="text-accent" />
+            <h5 class="modal-title h6 fw-bold mb-0">Cập nhật thông tin tài khoản</h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" aria-label="Đóng" @click="hienModalCapNhatThongTin = false"></button>
+        </div>
+
+        <form @submit.prevent="xuLyCapNhatThongTin" class="card-body p-4">
+          <p class="small text-muted mb-3">
+            Chỉnh sửa hồ sơ của <strong>@{{ taiKhoanDangChon?.tenDangNhap }}</strong>. Tên đăng nhập và vai trò được quản lý riêng.
+          </p>
+          <div class="mb-3">
+            <label for="cap-nhat-ho-ten" class="form-label small fw-semibold text-pine">Họ và tên <span class="text-danger">*</span></label>
+            <input id="cap-nhat-ho-ten" v-model.trim="formCapNhat.hoTen" class="form-control form-control-sm"
+              type="text" maxlength="180" autocomplete="name" required />
+          </div>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="cap-nhat-email" class="form-label small fw-semibold text-pine">Email</label>
+              <input id="cap-nhat-email" v-model.trim="formCapNhat.email" class="form-control form-control-sm"
+                type="email" maxlength="254" autocomplete="email" />
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="cap-nhat-dien-thoai" class="form-label small fw-semibold text-pine">Số điện thoại</label>
+              <input id="cap-nhat-dien-thoai" v-model.trim="formCapNhat.soDienThoai" class="form-control form-control-sm"
+                type="tel" maxlength="30" autocomplete="tel" />
+            </div>
+          </div>
+          <div v-if="loiModal" class="alert alert-danger py-2 px-3 small mt-3 mb-0" role="alert">
+            {{ loiModal }}
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3"
+              @click="hienModalCapNhatThongTin = false">Hủy</button>
+            <button type="submit" class="btn btn-nutridalat btn-sm px-4 rounded-3 fw-semibold" :disabled="dangLuu">
+              <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
+              <span>Lưu thay đổi</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- 7. Modal Đặt Lại Mật Khẩu -->
     <div v-if="hienModalMatKhau" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
       <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 440px; width: 100%;">
@@ -542,6 +595,7 @@ import {
   X,
   RotateCw,
   MoreVertical,
+  Pencil,
   Mail,
   Phone,
   KeyRound,
@@ -579,6 +633,7 @@ const thongBao = reactive({
 
 // Modals
 const hienModalTao = ref(false)
+const hienModalCapNhatThongTin = ref(false)
 const hienModalMatKhau = ref(false)
 const hienModalVaiTro = ref(false)
 const taiKhoanDangChon = ref(null)
@@ -593,6 +648,12 @@ const formTao = reactive({
   email: '',
   soDienThoai: '',
   vaiTroIds: [],
+})
+
+const formCapNhat = reactive({
+  hoTen: '',
+  email: '',
+  soDienThoai: '',
 })
 
 const formMatKhau = reactive({
@@ -800,6 +861,52 @@ async function xacNhanDoiTrangThai(tk) {
     thongBao.loai = 'danger'
   } finally {
     dangCapNhatId.value = null
+  }
+}
+
+function moModalCapNhatThongTin(tk) {
+  taiKhoanDangChon.value = tk
+  formCapNhat.hoTen = tk.hoTen || ''
+  formCapNhat.email = tk.email || ''
+  formCapNhat.soDienThoai = tk.soDienThoai || ''
+  loiModal.value = ''
+  hienModalCapNhatThongTin.value = true
+}
+
+async function xuLyCapNhatThongTin() {
+  if (!formCapNhat.hoTen.trim()) {
+    loiModal.value = 'Họ tên không được để trống'
+    return
+  }
+
+  dangLuu.value = true
+  loiModal.value = ''
+  try {
+    const res = await goiApi(`/quan-tri/tai-khoan/${taiKhoanDangChon.value.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        hoTen: formCapNhat.hoTen.trim(),
+        email: formCapNhat.email.trim() || null,
+        soDienThoai: formCapNhat.soDienThoai.trim() || null,
+      }),
+    })
+
+    if (res.thanhCong) {
+      Object.assign(taiKhoanDangChon.value, {
+        hoTen: formCapNhat.hoTen.trim(),
+        email: formCapNhat.email.trim() || null,
+        soDienThoai: formCapNhat.soDienThoai.trim() || null,
+      })
+      hienModalCapNhatThongTin.value = false
+      thongBao.noiDung = 'Đã cập nhật thông tin tài khoản thành công!'
+      thongBao.loai = 'success'
+    } else {
+      loiModal.value = res.thongDiep || 'Cập nhật thông tin thất bại'
+    }
+  } catch (err) {
+    loiModal.value = err.message || 'Lỗi khi cập nhật thông tin'
+  } finally {
+    dangLuu.value = false
   }
 }
 
