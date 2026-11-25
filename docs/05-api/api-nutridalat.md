@@ -461,8 +461,28 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 #### `POST /api/v1/quan-tri/auth/doi-mat-khau`
 - **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
 
-#### `GET /api/v1/quan-tri/tai-khoan` & `POST /api/v1/quan-tri/tai-khoan`
-- **Mục đích:** Quản lý tài khoản nội bộ (Admin duy nhất có quyền `TAI_KHOAN_QUAN_LY`) (FR-035).
+#### `GET /api/v1/quan-tri/tai-khoan`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Tham số truy vấn:** `trang` (mặc định `0`, bắt đầu từ 0), `kichThuoc` (mặc định `10`, giới hạn 1–50), `tuKhoa` (tên đăng nhập/họ tên/email/SĐT), `vaiTro` (mã vai trò), `dangHoatDong` (`true`/`false`).
+- **Sắp xếp:** cố định theo `id` tăng dần để thứ tự các trang ổn định.
+- **Phản hồi:** `data.content` là tài khoản của trang hiện tại; kèm `number`, `size`, `totalPages`, `totalElements`, `first`, `last`. Các trường thống kê toàn hệ thống gồm `tongSoTaiKhoan`, `soTaiKhoanHoatDong`, `soTaiKhoanBiKhoa`, `soQuanTriVien`.
+- **Mục đích:** Danh sách tài khoản nội bộ có tìm kiếm, lọc và phân trang phía Backend (FR-035).
+
+#### `POST /api/v1/quan-tri/tai-khoan`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Tạo tài khoản nhân viên, băm mật khẩu và gán ít nhất một vai trò (FR-035).
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Cập nhật họ tên, email và số điện thoại; tên đăng nhập và mật khẩu không được trả về như thông tin bí mật (FR-035).
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}/trang-thai`, `/{id}/vai-tro`, `/{id}/dat-lai-mat-khau`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Khóa/mở khóa, gán vai trò và đặt lại mật khẩu; không cho tài khoản tự thay đổi vai trò của chính mình. Thao tác quản trị được ghi nhật ký.
+
+#### `GET /api/v1/quan-tri/vai-tro`, `GET /api/v1/quan-tri/quyen`, `PUT /api/v1/quan-tri/vai-tro/{id}/quyen`
+- **Quyền:** `TAI_KHOAN_QUAN_LY` hoặc `VAI_TRO_QUAN_LY` khi xem vai trò; `PHAN_QUYEN_QUAN_LY` khi xem quyền hoặc thay đổi ma trận.
+- **Mục đích:** Xem vai trò/quyền và gán quyền cho vai trò (FR-036). Ma trận của vai trò `ADMIN` được giữ nguyên toàn quyền.
 
 ---
 

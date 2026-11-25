@@ -40,7 +40,7 @@
             <Users :size="18" />
           </span>
         </div>
-        <strong>{{ danhSachTaiKhoan.length }}</strong>
+        <strong>{{ tongSoTaiKhoan }}</strong>
         <small>Hệ thống nội bộ NutriDaLat</small>
       </div>
 
@@ -120,7 +120,7 @@
         </div>
 
         <div class="col-12 col-md-2 text-md-end text-muted small">
-          <span>Hiển thị <strong>{{ danhSachDaLoc.length }}</strong> / {{ danhSachTaiKhoan.length }}</span>
+          <span>Kết quả <strong>{{ tongSoKetQua }}</strong> / {{ tongSoTaiKhoan }}</span>
         </div>
       </div>
     </div>
@@ -160,7 +160,7 @@
             </tr>
 
             <!-- Empty State -->
-            <tr v-else-if="danhSachDaLoc.length === 0">
+            <tr v-else-if="tongSoKetQua === 0">
               <td colspan="7" class="py-5 text-center text-muted">
                 <Users :size="40" class="text-secondary opacity-50 mb-2" />
                 <p class="mb-1 fw-medium">Không tìm thấy tài khoản nhân sự phù hợp</p>
@@ -169,7 +169,7 @@
             </tr>
 
             <!-- Row Item -->
-            <tr v-else v-for="(tk, idx) in danhSachTrangHienTai" :key="tk.id">
+            <tr v-else v-for="(tk, idx) in danhSachTaiKhoan" :key="tk.id">
               <td class="ps-3 text-muted small fw-semibold">{{ batDauTaiKhoan + idx }}</td>
               <td>
                 <div class="d-flex align-items-center gap-2.5">
@@ -268,7 +268,12 @@
                       </button>
                     </li>
                     <li>
-                      <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalSuaVaiTro(tk)">
+                      <button
+                        class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2"
+                        :disabled="laAdminGoc(tk) || laChinhMinh(tk)"
+                        :title="laAdminGoc(tk) ? 'Không thể thay đổi vai trò tài khoản quản trị viên gốc' : (laChinhMinh(tk) ? 'Không thể tự thay đổi vai trò' : 'Phân bổ vai trò')"
+                        @click="moModalSuaVaiTro(tk)"
+                      >
                         <ShieldCheck :size="15" class="text-primary" />
                         <span>Phân bổ vai trò</span>
                       </button>
@@ -303,7 +308,7 @@
 
     <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
       <div class="small text-muted" aria-live="polite">
-        Đang hiển thị {{ batDauTaiKhoan }}–{{ ketThucTaiKhoan }} / {{ danhSachDaLoc.length }} tài khoản
+        Đang hiển thị {{ batDauTaiKhoan }}–{{ ketThucTaiKhoan }} / {{ tongSoKetQua }} tài khoản
       </div>
       <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-3">
         <div class="d-flex align-items-center gap-2">
@@ -656,6 +661,14 @@ const dangLuu = ref(false)
 const dangCapNhatId = ref(null)
 const kichThuocTrang = ref(10)
 const trangHienTai = ref(1)
+const tongSoKetQua = ref(0)
+const tongSoTrangApi = ref(0)
+const thongKeTaiKhoan = ref({
+  tongSoTaiKhoan: 0,
+  soTaiKhoanHoatDong: 0,
+  soTaiKhoanBiKhoa: 0,
+  soQuanTriVien: 0,
+})
 
 // Bộ lọc
 const boLoc = reactive({
@@ -705,63 +718,48 @@ const formVaiTro = reactive({
 
 // Metrics
 const soTaiKhoanHoatDong = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => tk.dangHoatDong).length
+  return thongKeTaiKhoan.value.soTaiKhoanHoatDong
 })
 
 const soTaiKhoanBiKhoa = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => !tk.dangHoatDong).length
+  return thongKeTaiKhoan.value.soTaiKhoanBiKhoa
 })
 
 const soQuanTriVien = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) =>
-    tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === 'ADMIN')
-  ).length
+  return thongKeTaiKhoan.value.soQuanTriVien
 })
 
-// Danh sách sau khi lọc
-const danhSachDaLoc = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => {
-    // Lọc theo từ khóa
-    if (boLoc.tuKhoa && boLoc.tuKhoa.trim()) {
-      const kw = boLoc.tuKhoa.toLowerCase().trim()
-      const matchUser = tk.tenDangNhap?.toLowerCase().includes(kw)
-      const matchName = tk.hoTen?.toLowerCase().includes(kw)
-      const matchEmail = tk.email?.toLowerCase().includes(kw)
-      const matchPhone = tk.soDienThoai?.includes(kw)
-      if (!matchUser && !matchName && !matchEmail && !matchPhone) return false
-    }
-
-    // Lọc theo vai trò
-    if (boLoc.vaiTro) {
-      const hasRole = tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === boLoc.vaiTro)
-      if (!hasRole) return false
-    }
-
-    // Lọc theo trạng thái
-    if (boLoc.trangThai === 'ACTIVE' && !tk.dangHoatDong) return false
-    if (boLoc.trangThai === 'LOCKED' && tk.dangHoatDong) return false
-
-    return true
-  })
-})
-
-const tongSoTrang = computed(() => Math.max(1, Math.ceil(danhSachDaLoc.value.length / kichThuocTrang.value)))
-const danhSachTrangHienTai = computed(() => {
-  const viTriDau = (trangHienTai.value - 1) * kichThuocTrang.value
-  return danhSachDaLoc.value.slice(viTriDau, viTriDau + kichThuocTrang.value)
-})
+const tongSoTaiKhoan = computed(() => thongKeTaiKhoan.value.tongSoTaiKhoan)
+const tongSoTrang = computed(() => Math.max(1, tongSoTrangApi.value))
 const batDauTaiKhoan = computed(() => {
-  if (danhSachDaLoc.value.length === 0) return 0
+  if (tongSoKetQua.value === 0) return 0
   return (trangHienTai.value - 1) * kichThuocTrang.value + 1
 })
-const ketThucTaiKhoan = computed(() => Math.min(trangHienTai.value * kichThuocTrang.value, danhSachDaLoc.value.length))
+const ketThucTaiKhoan = computed(() => Math.min(trangHienTai.value * kichThuocTrang.value, tongSoKetQua.value))
+
+let boDemTaiLaiTaiKhoan = null
+let lanTaiTaiKhoan = 0
+
+function henTaiLaiTaiKhoan() {
+  if (boDemTaiLaiTaiKhoan) clearTimeout(boDemTaiLaiTaiKhoan)
+  boDemTaiLaiTaiKhoan = setTimeout(() => {
+    boDemTaiLaiTaiKhoan = null
+    taiDuLieuTaiKhoan()
+  }, 250)
+}
 
 watch(
   [() => boLoc.tuKhoa, () => boLoc.vaiTro, () => boLoc.trangThai, kichThuocTrang],
   () => {
-    trangHienTai.value = 1
+    if (trangHienTai.value !== 1) {
+      trangHienTai.value = 1
+      return
+    }
+    henTaiLaiTaiKhoan()
   }
 )
+
+watch(trangHienTai, () => henTaiLaiTaiKhoan())
 
 // Helper checks
 function laAdminGoc(tk) {
@@ -826,28 +824,56 @@ function dinhDangNgayNgan(dateStr) {
 
 // API Calls
 async function taiDuLieuTaiKhoan() {
+  const lanTaiHienTai = ++lanTaiTaiKhoan
   dangTai.value = true
   try {
-    const resUsers = await goiApi('/quan-tri/tai-khoan')
+    const thamSo = new URLSearchParams({
+      trang: String(trangHienTai.value - 1),
+      kichThuoc: String(kichThuocTrang.value),
+    })
+    if (boLoc.tuKhoa.trim()) thamSo.set('tuKhoa', boLoc.tuKhoa.trim())
+    if (boLoc.vaiTro) thamSo.set('vaiTro', boLoc.vaiTro)
+    if (boLoc.trangThai !== 'ALL') thamSo.set('dangHoatDong', String(boLoc.trangThai === 'ACTIVE'))
+
+    const [resUsers, resRoles] = await Promise.all([
+      goiApi(`/quan-tri/tai-khoan?${thamSo.toString()}`),
+      goiApi('/quan-tri/vai-tro'),
+    ])
+    if (lanTaiHienTai !== lanTaiTaiKhoan) return
+
     if (resUsers.thanhCong && resUsers.duLieu) {
-      danhSachTaiKhoan.value = resUsers.duLieu
+      const duLieuTrang = resUsers.duLieu
+      danhSachTaiKhoan.value = duLieuTrang.content || []
+      tongSoKetQua.value = duLieuTrang.totalElements || 0
+      tongSoTrangApi.value = duLieuTrang.totalPages || 0
+      thongKeTaiKhoan.value = {
+        tongSoTaiKhoan: duLieuTrang.tongSoTaiKhoan || 0,
+        soTaiKhoanHoatDong: duLieuTrang.soTaiKhoanHoatDong || 0,
+        soTaiKhoanBiKhoa: duLieuTrang.soTaiKhoanBiKhoa || 0,
+        soQuanTriVien: duLieuTrang.soQuanTriVien || 0,
+      }
+      if (trangHienTai.value > tongSoTrang.value) {
+        trangHienTai.value = tongSoTrang.value
+        return
+      }
     }
 
-    const resRoles = await goiApi('/quan-tri/vai-tro')
     if (resRoles.thanhCong && resRoles.duLieu) {
       danhSachVaiTro.value = resRoles.duLieu
     }
   } catch (err) {
-    thongBao.noiDung = 'Không thể tải danh sách tài khoản: ' + (err.message || 'Lỗi kết nối')
-    thongBao.loai = 'danger'
+    if (lanTaiHienTai === lanTaiTaiKhoan) {
+      thongBao.noiDung = 'Không thể tải danh sách tài khoản: ' + (err.message || 'Lỗi kết nối')
+      thongBao.loai = 'danger'
+    }
   } finally {
-    dangTai.value = false
+    if (lanTaiHienTai === lanTaiTaiKhoan) dangTai.value = false
   }
 }
 
 function moModalTaoTaiKhoan() {
   formTao.tenDangNhap = ''
-  formTao.matKhau = 'Nutri@123456'
+  formTao.matKhau = ''
   formTao.hoTen = ''
   formTao.email = ''
   formTao.soDienThoai = ''
@@ -906,9 +932,9 @@ async function xacNhanDoiTrangThai(tk) {
     })
 
     if (res.thanhCong) {
-      tk.dangHoatDong = !tk.dangHoatDong
       thongBao.noiDung = `Đã ${hanhDong} tài khoản @${tk.tenDangNhap} thành công!`
       thongBao.loai = 'success'
+      await taiDuLieuTaiKhoan()
     } else {
       thongBao.noiDung = res.thongDiep || 'Cập nhật thất bại'
       thongBao.loai = 'danger'
@@ -976,10 +1002,9 @@ function moModalDatLaiMatKhau(tk) {
 
 function taoMatKhauNgauNhien() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*'
-  let pass = ''
-  for (let i = 0; i < 10; i++) {
-    pass += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
+  const byteNgauNhien = new Uint8Array(16)
+  crypto.getRandomValues(byteNgauNhien)
+  const pass = Array.from(byteNgauNhien, (byte) => chars.charAt(byte % chars.length)).join('')
   formMatKhau.matKhauMoi = pass
   hienMatKhauMoi.value = true
 }

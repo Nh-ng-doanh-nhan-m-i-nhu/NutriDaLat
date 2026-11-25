@@ -1,6 +1,11 @@
 package vn.nutridalat.backend.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +26,6 @@ import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 
 import java.time.OffsetDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/quan-tri")
@@ -32,19 +36,22 @@ public class QuanTriTaiKhoanController {
     private final QuyenRepository quyenRepository;
     private final PasswordEncoder passwordEncoder;
     private final NhatKyHoatDongRepository nhatKyRepository;
+    private final ObjectMapper objectMapper;
 
     public QuanTriTaiKhoanController(
             TaiKhoanNoiBoRepository taiKhoanRepository,
             VaiTroRepository vaiTroRepository,
             QuyenRepository quyenRepository,
             PasswordEncoder passwordEncoder,
-            NhatKyHoatDongRepository nhatKyRepository
+            NhatKyHoatDongRepository nhatKyRepository,
+            ObjectMapper objectMapper
     ) {
         this.taiKhoanRepository = taiKhoanRepository;
         this.vaiTroRepository = vaiTroRepository;
         this.quyenRepository = quyenRepository;
         this.passwordEncoder = passwordEncoder;
         this.nhatKyRepository = nhatKyRepository;
+        this.objectMapper = objectMapper;
     }
 
     // =========================================================================
@@ -53,31 +60,40 @@ public class QuanTriTaiKhoanController {
 
     @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
     @GetMapping("/tai-khoan")
-    public ResponseEntity<PhanHoiApi<List<TaiKhoanQuanTriDto>>> layDanhSachTaiKhoan(
+    public ResponseEntity<PhanHoiApi<TrangTaiKhoanQuanTriDto>> layDanhSachTaiKhoan(
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "10") int kichThuoc,
             @RequestParam(required = false) String tuKhoa,
-            @RequestParam(required = false) String vaiTro
+            @RequestParam(required = false) String vaiTro,
+            @RequestParam(required = false) Boolean dangHoatDong
     ) {
-        List<TaiKhoanNoiBoEntity> danhSach = taiKhoanRepository.findAll();
+        int trangAnToan = Math.max(0, trang);
+        int kichThuocAnToan = Math.min(50, Math.max(1, kichThuoc));
+        String tuKhoaChuan = tuKhoa == null || tuKhoa.isBlank() ? null : tuKhoa.trim();
+        String vaiTroChuan = vaiTro == null || vaiTro.isBlank() ? null : vaiTro.trim().toUpperCase(Locale.ROOT);
 
-        List<TaiKhoanQuanTriDto> ketQua = danhSach.stream()
-                .filter(tk -> {
-                    if (tuKhoa == null || tuKhoa.isBlank()) return true;
-                    String kw = tuKhoa.toLowerCase().trim();
-                    boolean matchUser = tk.getTenDangNhap() != null && tk.getTenDangNhap().toLowerCase().contains(kw);
-                    boolean matchName = tk.getHoTen() != null && tk.getHoTen().toLowerCase().contains(kw);
-                    boolean matchEmail = tk.getEmail() != null && tk.getEmail().toLowerCase().contains(kw);
-                    boolean matchPhone = tk.getSoDienThoai() != null && tk.getSoDienThoai().contains(kw);
-                    return matchUser || matchName || matchEmail || matchPhone;
-                })
-                .filter(tk -> {
-                    if (vaiTro == null || vaiTro.isBlank()) return true;
-                    return tk.getVaiTros().stream().anyMatch(v -> v.getMa().equalsIgnoreCase(vaiTro));
-                })
-                .map(this::chuyenThanhDto)
-                .sorted(Comparator.comparing(TaiKhoanQuanTriDto::id))
-                .toList();
+        Page<TaiKhoanNoiBoEntity> ketQua = taiKhoanRepository.timKiemQuanTri(
+                tuKhoaChuan,
+                vaiTroChuan,
+                dangHoatDong,
+                PageRequest.of(trangAnToan, kichThuocAnToan, Sort.by(Sort.Direction.ASC, "id"))
+        );
 
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(ketQua));
+        TrangTaiKhoanQuanTriDto trangTaiKhoan = new TrangTaiKhoanQuanTriDto(
+                ketQua.getContent().stream().map(this::chuyenThanhDto).toList(),
+                ketQua.getNumber(),
+                ketQua.getSize(),
+                ketQua.getTotalPages(),
+                ketQua.getTotalElements(),
+                ketQua.isFirst(),
+                ketQua.isLast(),
+                taiKhoanRepository.count(),
+                taiKhoanRepository.countByDangHoatDongTrue(),
+                taiKhoanRepository.countByDangHoatDongFalse(),
+                taiKhoanRepository.demSoTaiKhoanTheoMaVaiTro("ADMIN")
+        );
+
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(trangTaiKhoan));
     }
 
     @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
@@ -87,25 +103,27 @@ public class QuanTriTaiKhoanController {
             @AuthenticationPrincipal TaiKhoanPrincipal principal,
             @Valid @RequestBody TaoTaiKhoanRequest request
     ) {
-        if (taiKhoanRepository.existsByTenDangNhap(request.tenDangNhap())) {
-            throw new IllegalArgumentException("Tên đăng nhập '" + request.tenDangNhap() + "' đã được sử dụng");
+        String tenDangNhap = request.tenDangNhap().trim();
+        if (taiKhoanRepository.existsByTenDangNhap(tenDangNhap)) {
+            throw new IllegalArgumentException("Tên đăng nhập đã được sử dụng");
         }
 
-        if (request.email() != null && !request.email().isBlank() && taiKhoanRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("Email '" + request.email() + "' đã được sử dụng");
+        String email = chuanHoaEmail(request.email());
+        if (email != null && taiKhoanRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalArgumentException("Email đã được sử dụng");
         }
 
         Set<VaiTroEntity> vaiTros = new HashSet<>(vaiTroRepository.findAllById(request.vaiTroIds()));
-        if (vaiTros.isEmpty()) {
-            throw new IllegalArgumentException("Cần gán ít nhất một vai trò hợp lệ");
+        if (vaiTros.isEmpty() || vaiTros.size() != new HashSet<>(request.vaiTroIds()).size()) {
+            throw new IllegalArgumentException("Danh sách vai trò có mã không hợp lệ");
         }
 
         TaiKhoanNoiBoEntity tk = new TaiKhoanNoiBoEntity();
-        tk.setTenDangNhap(request.tenDangNhap().trim());
+        tk.setTenDangNhap(tenDangNhap);
         tk.setMatKhauHash(passwordEncoder.encode(request.matKhau()));
         tk.setHoTen(request.hoTen().trim());
-        tk.setEmail(request.email() != null ? request.email().trim() : null);
-        tk.setSoDienThoai(request.soDienThoai() != null ? request.soDienThoai().trim() : null);
+        tk.setEmail(email);
+        tk.setSoDienThoai(chuanHoaSoDienThoai(request.soDienThoai()));
         tk.setDangHoatDong(true);
         tk.setDoiMatKhauLanDau(true);
         tk.setVaiTros(vaiTros);
@@ -137,18 +155,15 @@ public class QuanTriTaiKhoanController {
         TaiKhoanNoiBoEntity tk = taiKhoanRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản ID: " + id));
 
-        String email = request.email() != null ? request.email().trim() : null;
-        if (email != null && email.isEmpty()) email = null;
+        String email = chuanHoaEmail(request.email());
         if (email != null && !email.equalsIgnoreCase(tk.getEmail())
-                && taiKhoanRepository.existsByEmail(email)) {
+                && taiKhoanRepository.existsByEmailIgnoreCase(email)) {
             throw new IllegalArgumentException("Email đã được sử dụng");
         }
 
         tk.setHoTen(request.hoTen().trim());
         tk.setEmail(email);
-        tk.setSoDienThoai(request.soDienThoai() != null && !request.soDienThoai().isBlank()
-                ? request.soDienThoai().trim()
-                : null);
+        tk.setSoDienThoai(chuanHoaSoDienThoai(request.soDienThoai()));
         tk.setUpdatedAt(OffsetDateTime.now());
 
         TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
@@ -186,6 +201,12 @@ public class QuanTriTaiKhoanController {
             throw new IllegalArgumentException("Bạn không thể tự khóa tài khoản của chính mình");
         }
 
+        boolean laAdmin = tk.getVaiTros().stream().anyMatch(vaiTro -> "ADMIN".equalsIgnoreCase(vaiTro.getMa()));
+        if (laAdmin && Boolean.TRUE.equals(tk.getDangHoatDong()) && Boolean.FALSE.equals(request.dangHoatDong())
+                && taiKhoanRepository.demSoTaiKhoanHoatDongTheoMaVaiTro("ADMIN") <= 1) {
+            throw new IllegalArgumentException("Không thể khóa tài khoản Admin hoạt động cuối cùng");
+        }
+
         tk.setDangHoatDong(request.dangHoatDong());
         if (Boolean.FALSE.equals(request.dangHoatDong())) {
             tk.setDisabledAt(OffsetDateTime.now());
@@ -220,9 +241,24 @@ public class QuanTriTaiKhoanController {
         TaiKhoanNoiBoEntity tk = taiKhoanRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản ID: " + id));
 
+        if (principal != null && principal.getId().equals(id)) {
+            throw new IllegalArgumentException("Bạn không thể tự thay đổi vai trò của chính mình");
+        }
+
+        if ("admin".equalsIgnoreCase(tk.getTenDangNhap())) {
+            throw new IllegalArgumentException("Không thể thay đổi vai trò của tài khoản quản trị viên gốc");
+        }
+
         Set<VaiTroEntity> vaiTros = new HashSet<>(vaiTroRepository.findAllById(request.vaiTroIds()));
-        if (vaiTros.isEmpty()) {
-            throw new IllegalArgumentException("Cần chỉ định ít nhất một vai trò hợp lệ");
+        if (vaiTros.isEmpty() || vaiTros.size() != new HashSet<>(request.vaiTroIds()).size()) {
+            throw new IllegalArgumentException("Danh sách vai trò có mã không hợp lệ");
+        }
+
+        boolean dangLaAdmin = tk.getVaiTros().stream().anyMatch(vaiTro -> "ADMIN".equalsIgnoreCase(vaiTro.getMa()));
+        boolean seLaAdmin = vaiTros.stream().anyMatch(vaiTro -> "ADMIN".equalsIgnoreCase(vaiTro.getMa()));
+        if (dangLaAdmin && !seLaAdmin && Boolean.TRUE.equals(tk.getDangHoatDong())
+                && taiKhoanRepository.demSoTaiKhoanHoatDongTheoMaVaiTro("ADMIN") <= 1) {
+            throw new IllegalArgumentException("Không thể gỡ vai trò Admin khỏi tài khoản Admin hoạt động cuối cùng");
         }
 
         tk.setVaiTros(vaiTros);
@@ -274,7 +310,7 @@ public class QuanTriTaiKhoanController {
     // 2. MA TRẬN PHÂN QUYỀN & VAI TRÒ
     // =========================================================================
 
-    @PreAuthorize("hasAuthority('VAI_TRO_QUAN_LY')")
+    @PreAuthorize("hasAnyAuthority('TAI_KHOAN_QUAN_LY', 'VAI_TRO_QUAN_LY')")
     @GetMapping("/vai-tro")
     public ResponseEntity<PhanHoiApi<List<VaiTroQuanTriDto>>> layDanhSachVaiTro() {
         List<VaiTroEntity> list = vaiTroRepository.findAll();
@@ -311,8 +347,15 @@ public class QuanTriTaiKhoanController {
         VaiTroEntity vt = vaiTroRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vai trò ID: " + id));
 
+        if ("ADMIN".equalsIgnoreCase(vt.getMa())) {
+            throw new IllegalArgumentException("Không thể thay đổi ma trận quyền của vai trò ADMIN");
+        }
+
         List<Long> qIds = request.quyenIds() != null ? request.quyenIds() : List.of();
         Set<QuyenEntity> quyens = new HashSet<>(quyenRepository.findAllById(qIds));
+        if (quyens.size() != new HashSet<>(qIds).size()) {
+            throw new IllegalArgumentException("Danh sách quyền có mã không hợp lệ");
+        }
 
         vt.setQuyens(quyens);
         VaiTroEntity saved = vaiTroRepository.save(vt);
@@ -404,17 +447,27 @@ public class QuanTriTaiKhoanController {
     }
 
     private void ghiNhatKy(Long actorId, String loaiSuKien, String doiTuong, String doiTuongId, String ketQua, String moTa) {
+        NhatKyHoatDongEntity nk = new NhatKyHoatDongEntity();
+        nk.setActorTaiKhoanId(actorId);
+        nk.setLoaiSuKien(loaiSuKien);
+        nk.setDoiTuong(doiTuong);
+        nk.setDoiTuongId(doiTuongId);
+        nk.setKetQua(ketQua);
         try {
-            NhatKyHoatDongEntity nk = new NhatKyHoatDongEntity();
-            nk.setActorTaiKhoanId(actorId);
-            nk.setLoaiSuKien(loaiSuKien);
-            nk.setDoiTuong(doiTuong);
-            nk.setDoiTuongId(doiTuongId);
-            nk.setKetQua(ketQua);
-            nk.setMetadata("{\"moTa\": \"" + moTa + "\"}");
-            nhatKyRepository.save(nk);
-        } catch (Exception ignored) {
-            // Keep resilient
+            nk.setMetadata(objectMapper.writeValueAsString(Map.of("moTa", moTa)));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Không thể tạo dữ liệu nhật ký hoạt động", e);
         }
+        nhatKyRepository.save(nk);
+    }
+
+    private String chuanHoaEmail(String email) {
+        if (email == null || email.isBlank()) return null;
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String chuanHoaSoDienThoai(String soDienThoai) {
+        if (soDienThoai == null || soDienThoai.isBlank()) return null;
+        return soDienThoai.trim();
     }
 }
