@@ -470,11 +470,11 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 #### `POST /api/v1/quan-tri/tai-khoan`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.
-- **Mục đích:** Tạo tài khoản nhân viên, băm mật khẩu và gán ít nhất một vai trò (FR-035).
+- **Mục đích:** Tạo tài khoản nhân viên, băm mật khẩu và gán ít nhất một vai trò (FR-035). Email được chuẩn hóa chữ thường và phải duy nhất không phân biệt hoa/thường.
 
 #### `PUT /api/v1/quan-tri/tai-khoan/{id}`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.
-- **Mục đích:** Cập nhật họ tên, email và số điện thoại; tên đăng nhập và mật khẩu không được trả về như thông tin bí mật (FR-035).
+- **Mục đích:** Cập nhật họ tên, email và số điện thoại; email phải duy nhất không phân biệt hoa/thường; tên đăng nhập và mật khẩu không được trả về như thông tin bí mật (FR-035).
 
 #### `PUT /api/v1/quan-tri/tai-khoan/{id}/trang-thai`, `/{id}/vai-tro`, `/{id}/dat-lai-mat-khau`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.
