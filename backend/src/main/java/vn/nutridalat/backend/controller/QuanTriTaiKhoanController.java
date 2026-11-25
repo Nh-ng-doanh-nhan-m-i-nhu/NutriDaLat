@@ -124,6 +124,46 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Tạo tài khoản thành công"));
     }
 
+    @PutMapping("/tai-khoan/{id}")
+    @Transactional
+    public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> capNhatThongTinTaiKhoan(
+            @PathVariable Long id,
+            @AuthenticationPrincipal TaiKhoanPrincipal principal,
+            @Valid @RequestBody CapNhatThongTinTaiKhoanRequest request
+    ) {
+        TaiKhoanNoiBoEntity tk = taiKhoanRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản ID: " + id));
+
+        String email = request.email() != null ? request.email().trim() : null;
+        if (email != null && email.isEmpty()) email = null;
+        if (email != null && !email.equalsIgnoreCase(tk.getEmail())
+                && taiKhoanRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email đã được sử dụng");
+        }
+
+        tk.setHoTen(request.hoTen().trim());
+        tk.setEmail(email);
+        tk.setSoDienThoai(request.soDienThoai() != null && !request.soDienThoai().isBlank()
+                ? request.soDienThoai().trim()
+                : null);
+        tk.setUpdatedAt(OffsetDateTime.now());
+
+        TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
+        ghiNhatKy(
+                principal != null ? principal.getId() : null,
+                "CAP_NHAT_TAI_KHOAN",
+                "tai_khoan_noi_bo",
+                saved.getId().toString(),
+                "THANH_CONG",
+                "Cập nhật thông tin hồ sơ tài khoản nội bộ"
+        );
+
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(
+                chuyenThanhDto(saved),
+                "Cập nhật thông tin tài khoản thành công"
+        ));
+    }
+
     @PutMapping("/tai-khoan/{id}/trang-thai")
     @Transactional
     public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> capNhatTrangThai(
