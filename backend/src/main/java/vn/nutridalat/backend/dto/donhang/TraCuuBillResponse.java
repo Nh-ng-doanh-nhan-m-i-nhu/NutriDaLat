@@ -1,0 +1,38 @@
+package vn.nutridalat.backend.dto.donhang;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+public record TraCuuBillResponse(
+    String maDonHang,
+    String hoTenNguoiNhan,
+    String soDienThoaiMasked, // D-02: Che số điện thoại 098***1234
+    String diaChiDayDu,
+    String ghiChuGiaoHang,
+    String trangThai,
+    BigDecimal tienHang,
+    String maKhuyenMai,
+    BigDecimal tienGiamGia,
+    BigDecimal phiVanChuyen,
+    BigDecimal tongCod,
+    String phuongThucThanhToan,
+    String trangThaiThanhToan,
+    Short soNgayGiaoMin,
+    Short soNgayGiaoMax,
+    OffsetDateTime createdAt,
+    OffsetDateTime deliveredAt,
+    List<DongHangChiTietDto> danhSachDongHang
+) {
+    public record DongHangChiTietDto(
+        Long chiTietDonHangId,
+        String tenSanPham,
+        String tenBienThe,
+        String sku,
+        String quyCach,
+        Integer soLuong,
+        BigDecimal donGia,
+        BigDecimal thanhTien,
+        String reviewToken // Chỉ hiển thị khi đơn GIAO_THANH_CONG và trong vòng 24h
+    ) {}
+}

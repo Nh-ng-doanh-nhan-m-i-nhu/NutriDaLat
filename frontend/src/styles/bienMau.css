@@ -1,0 +1,59 @@
+:root {
+  /* Bảng màu thương hiệu cốt lõi NutriDaLat */
+  --mau-xanh-thong: #244f38;       /* Xanh lá thông reo đặc trưng */
+  --mau-xanh-dam: #193b29;        /* Xanh rừng già LangBiang */
+  --mau-kem-sang: #f8f5ec;        /* Màu kem sương sớm cao nguyên */
+  --mau-nau-tra: #a97a48;         /* Nâu đất đỏ bazan & búp trà ủ */
+  --mau-chu-chinh: #252a27;
+  --mau-chu-phu: #66736b;
+  --mau-vien: #e5e8df;
+  --mau-trang: #ffffff;
+
+  /* Bảng màu phụ hương sắc Đà Lạt ấn tượng */
+  --mau-vang-da-quy: #e5a93c;      /* Vàng rực rỡ hoa dã quỳ mùa đông */
+  --mau-vang-da-quy-dam: #d48b28;
+  --mau-tim-hoang-hon: #4b384c;    /* Tím hoàng hôn & hoa phượng tím Đà Lạt */
+  --mau-tim-suong-mu: #2c2230;
+  --mau-hong-chin: #c84b31;        /* Đỏ cam mật hồng treo gió Đơn Dương */
+  --mau-dau-tay: #d94a38;          /* Đỏ tươi dâu tây sấy thăng hoa */
+  --mau-xanh-matcha: #557a46;      /* Xanh ngọc đọt trà Tencha non */
+  --mau-suong-mu: rgba(248, 245, 236, 0.88);
+
+  /* Màu trạng thái đạt độ tương phản WCAG AA */
+  --mau-thanh-cong: #1f6b43;
+  --mau-canh-bao: #8a5a19;
+  --mau-loi: #a62626;
+
+  /* Typography */
+  --font-chinh: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Bo góc & Hiệu ứng chuyển động cinematic */
+  --bo-goc-nho: 8px;
+  --bo-goc-vua: 16px;
+  --bo-goc-lon: 24px;
+  --bo-goc-tron: 9999px;
+  --do-bong-the: 0 10px 30px rgba(25, 59, 41, 0.08);
+  --do-bong-noi: 0 20px 45px rgba(25, 59, 41, 0.16);
+  --do-bong-da-quy: 0 10px 30px rgba(229, 169, 60, 0.35);
+}
+
+/* ============================================================
+   BẢNG MÀU CHẾ ĐỘ TỐI (DARK MODE) DỊU MẮT — HÀI HÒA & CHỐNG CHÓI
+   ============================================================ */
+[data-theme='dark'],
+.che-do-toi {
+  --mau-kem-sang: #16201a;        /* Nền tối mềm mại tông lá thông, không đen kịt */
+  --mau-trang: #1f2c24;           /* Nền thẻ / card sương đêm cao nguyên */
+  --mau-chu-chinh: #e6ede8;       /* Chữ trắng ngà mềm mại, chống mỏi mắt */
+  --mau-chu-phu: #9cb1a5;        /* Chữ phụ màu sương lạnh cao nguyên */
+  --mau-vien: rgba(255, 255, 255, 0.1);
+  --mau-xanh-thong: #3b8b62;      /* Xanh thông sáng nhẹ nhàng cho dark mode */
+  --mau-xanh-dam: #193827;
+  --mau-nau-tra: #dca76a;
+  --mau-suong-mu: rgba(31, 44, 36, 0.92);
+  --mau-vang-da-quy: #e5a93c;
+  --mau-vang-da-quy-dam: #cf8926;
+  --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --do-bong-noi: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+

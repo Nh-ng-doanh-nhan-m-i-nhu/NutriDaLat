@@ -1,0 +1,72 @@
+package vn.nutridalat.backend.common;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class XuLyLoiToanCuc {
+
+    private static final Logger log = LoggerFactory.getLogger(XuLyLoiToanCuc.class);
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<PhanHoiApi<Map<String, String>>> xuLyLoiValidation(
+            MethodArgumentNotValidException ex) {
+        Map<String, String> loiTruong = new LinkedHashMap<>();
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            loiTruong.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("DU_LIEU_KHONG_HOP_LE", "Dữ liệu đầu vào chưa hợp lệ.", loiTruong));
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyLoiXacThuc(BadCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(PhanHoiApi.thatBai("XAC_THUC_THAT_BAI", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyKhongCoQuyen() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(PhanHoiApi.thatBai("KHONG_CO_QUYEN", "Bạn không có quyền thực hiện thao tác này.", null));
+    }
+
+    @ExceptionHandler(XungDotGiaCuocException.class)
+    public ResponseEntity<PhanHoiApi<Map<String, Object>>> xuLyXungDotGiaCuoc(XungDotGiaCuocException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(PhanHoiApi.thatBai("XUNG_DOT_GIA_CUOC", ex.getMessage(), Map.of(
+                        "tongCodCu", ex.getTongCodCu(),
+                        "tongCodMoi", ex.getTongCodMoi()
+                )));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyThamSoKhongHopLe(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("THAM_SO_KHONG_HOP_LE", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyTrangThaiKhongHopLe(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("TRANG_THAI_KHONG_HOP_LE", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHeThong(Exception ex) {
+        log.error("Loi he thong khong mong doi", ex);
+        // SEC-019 / NFR-009: Khong bao gio tra stack trace hay chi tiet noi bo cho client
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(PhanHoiApi.thatBai("LOI_HE_THONG", "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.", null));
+    }
+}

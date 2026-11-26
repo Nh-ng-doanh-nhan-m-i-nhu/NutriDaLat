@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:nutridalat_local;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+
+server:
+  port: 8085
+
+nutridalat:
+  cors:
+    allowed-origins: http://localhost:1573,http://localhost:5173,http://localhost:3000
+  jwt:
+    secret: NutriDaLatLocalDemoSecretKeyMustBeAtLeast256BitsLong2026!
+    expiration-ms: 86400000
+  quote:
+    secret: NutriDaLatLocalQuoteSigningSecretKeyAtLeast256Bits2026!
+    ttl-minutes: 15
+
+vnpay:
+  tmn-code: NUTRIDALAT
+  hash-secret: NUTRIDALATHASHSECRET2026TESTKEY
+  pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  return-url: http://localhost:8085/api/v1/cong-khai/thanh-toan/vnpay/return
+  frontend-redirect-url: http://localhost:1573/ket-qua-dat-hang

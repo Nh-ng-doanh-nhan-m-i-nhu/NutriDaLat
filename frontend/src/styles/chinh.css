@@ -1,0 +1,473 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-chinh);
+  background-color: var(--mau-kem-sang);
+  color: var(--mau-chu-chinh);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+a {
+  color: var(--mau-xanh-thong);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--mau-xanh-dam);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mau-nau-tra);
+  outline-offset: 2px;
+}
+
+.nut-chinh {
+  background-color: var(--mau-xanh-thong);
+  border-color: var(--mau-xanh-thong);
+  color: var(--mau-trang);
+  font-weight: 600;
+  border-radius: var(--bo-goc-nho);
+  padding: 0.65rem 1.25rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.nut-chinh:hover,
+.nut-chinh:focus-visible {
+  background-color: var(--mau-xanh-dam);
+  border-color: var(--mau-xanh-dam);
+  color: var(--mau-trang);
+}
+
+.nut-phu {
+  background-color: transparent;
+  border: 1.5px solid var(--mau-xanh-thong);
+  color: var(--mau-xanh-thong);
+  font-weight: 600;
+  border-radius: var(--bo-goc-nho);
+  padding: 0.6rem 1.2rem;
+}
+
+.nut-phu:hover,
+.nut-phu:focus-visible {
+  background-color: var(--mau-xanh-thong);
+  color: var(--mau-trang);
+}
+
+.the-noi-dung {
+  background-color: var(--mau-trang);
+  border: 1px solid var(--mau-vien);
+  border-radius: var(--bo-goc-vua);
+  box-shadow: var(--do-bong-the);
+}
+
+.nhan-nhom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mau-nau-tra);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.chu-phu {
+  color: var(--mau-chu-phu);
+}
+
+/* Nút Vàng Dã Quỳ tạo điểm nhấn mùa đông Đà Lạt */
+.nut-da-quy {
+  background: linear-gradient(135deg, var(--mau-vang-da-quy) 0%, var(--mau-vang-da-quy-dam) 100%);
+  color: #1a160d;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--bo-goc-tron);
+  padding: 0.75rem 1.6rem;
+  box-shadow: var(--do-bong-da-quy);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nut-da-quy:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 30px rgba(229, 169, 60, 0.5);
+  color: #1a160d;
+}
+
+/* Hiệu ứng Kính sương mù cao nguyên (Frosted Glass Mist) */
+.kinh-suong-mu {
+  background: rgba(248, 245, 236, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.kinh-suong-mu-toi {
+  background: rgba(25, 59, 41, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--mau-kem-sang);
+}
+
+/* Keyframe Animations */
+@keyframes trôiSươngMù {
+  0% { transform: translateX(0) scale(1); opacity: 0.4; }
+  50% { transform: translateX(30px) scale(1.05); opacity: 0.7; }
+  100% { transform: translateX(0) scale(1); opacity: 0.4; }
+}
+
+@keyframes lơLửngNhẹ {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes xuấtHiệnFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hieu-ung-lo-lung {
+  animation: lơLửngNhẹ 6s ease-in-out infinite;
+}
+
+.hieu-ung-xuat-hien {
+  animation: xuấtHiệnFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ============================================================
+   GIAO DIỆN TỐI (DARK MODE) — ĐÊM CAO NGUYÊN ĐÀ LẠT DỊU MẮT & HÀI HÒA
+   ============================================================ */
+[data-theme='dark'],
+.che-do-toi {
+  --mau-kem-sang: #16201a;          /* Nền chính xanh rừng thông đêm sương dịu */
+  --mau-trang: #1f2c24;             /* Nền card ấm áp, không bị chói */
+  --mau-chu-chinh: #e6ede8;         /* Chữ sáng dịu mắt, chống lóa */
+  --mau-chu-phu: #9cb1a5;          /* Chữ phụ màu sương lạnh cao nguyên */
+  --mau-vien: rgba(255, 255, 255, 0.09);
+  --mau-xanh-thong: #3b8b62;
+  --mau-xanh-dam: #193827;
+  --mau-nau-tra: #dca76a;
+  --mau-suong-mu: rgba(31, 44, 36, 0.92);
+  --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='dark'] body {
+  background-color: var(--mau-kem-sang);
+  color: var(--mau-chu-chinh);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+[data-theme='dark'] .dau-trang {
+  background: rgba(22, 32, 26, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme='dark'] .the-noi-dung,
+[data-theme='dark'] .card,
+[data-theme='dark'] .bg-white {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .card-san-pham,
+[data-theme='dark'] .the-san-pham-slide,
+[data-theme='dark'] .the-tab-chuong {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .the-tab-chuong.active-tab {
+  background-color: #24352b !important;
+  border-color: rgba(229, 169, 60, 0.4) !important;
+}
+
+[data-theme='dark'] .text-dark,
+[data-theme='dark'] .tieu-de-phan-doan,
+[data-theme='dark'] .ten-thuong-hieu,
+[data-theme='dark'] .lien-ket-menu {
+  color: var(--mau-chu-chinh) !important;
+}
+
+[data-theme='dark'] .text-muted,
+[data-theme='dark'] .chu-phu,
+[data-theme='dark'] .slogan-nho {
+  color: var(--mau-chu-phu) !important;
+}
+
+[data-theme='dark'] .bg-light,
+[data-theme='dark'] .bg-light-subtle {
+  background-color: #1a271f !important;
+}
+
+[data-theme='dark'] .border,
+[data-theme='dark'] .border-top,
+[data-theme='dark'] .border-bottom,
+[data-theme='dark'] .border-start,
+[data-theme='dark'] .border-end {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme='dark'] .nut-phu {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--mau-chu-chinh);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme='dark'] .nut-phu:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .kinh-suong-mu {
+  background: rgba(31, 44, 36, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
+  background-color: #1a271f !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme='dark'] .form-control:focus,
+[data-theme='dark'] .form-select:focus {
+  background-color: #1f3026 !important;
+  border-color: var(--mau-vang-da-quy) !important;
+  box-shadow: 0 0 0 0.25rem rgba(229, 169, 60, 0.2) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .form-control::placeholder {
+  color: #7b9485 !important;
+}
+
+[data-theme='dark'] .input-group-text {
+  background-color: #17241c !important;
+  color: var(--mau-chu-phu) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme='dark'] .table {
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .table > :not(caption) > * > * {
+  background-color: transparent !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .list-group-item {
+  background-color: var(--mau-trang) !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: var(--mau-vien) !important;
+}
+
+[data-theme='dark'] .dropdown-menu {
+  background-color: #1f2c24 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+}
+
+[data-theme='dark'] .dropdown-item {
+  color: var(--mau-chu-chinh) !important;
+}
+
+[data-theme='dark'] .dropdown-item:hover,
+[data-theme='dark'] .dropdown-item:focus {
+  background-color: #27392f !important;
+  color: var(--mau-vang-da-quy) !important;
+}
+
+[data-theme='dark'] .modal-content {
+  background-color: #1f2c24 !important;
+  color: var(--mau-chu-chinh) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* ============================================================
+   BỘ HIỆU ỨNG CHUYỂN ĐỘNG & MOTION NÂNG CAO (FITFOOD & PAUL CODES)
+   ============================================================ */
+
+/* 1. Thanh tiến trình cuộn trang cố định đỉnh viewport */
+.thanh-tien-do-trang {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mau-xanh-thong) 0%, var(--mau-vang-da-quy) 50%, #f39c12 100%);
+  z-index: 9999;
+  transition: width 0.1s ease-out;
+  box-shadow: 0 1px 6px rgba(229, 169, 60, 0.4);
+}
+
+/* 2. Scroll Reveal hiệu ứng trượt mượt mà khi cuộn tới */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0) * 0.1s);
+  will-change: opacity, transform;
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-left {
+  opacity: 0;
+  transform: translateX(-36px);
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0) * 0.1s);
+  will-change: opacity, transform;
+}
+
+.reveal-left.in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-right {
+  opacity: 0;
+  transform: translateX(36px);
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0) * 0.1s);
+  will-change: opacity, transform;
+}
+
+.reveal-right.in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-zoom {
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0) * 0.1s);
+  will-change: opacity, transform;
+}
+
+.reveal-zoom.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* 3. Hiệu ứng vệt sáng kim loại quét qua nút bấm (Paul Codes & Fitfood shine effect) */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -70%;
+  width: 50%;
+  height: 220%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: rotate(25deg);
+  pointer-events: none;
+  animation: tiaSangQuet 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes tiaSangQuet {
+  0%, 65% {
+    left: -70%;
+  }
+  100% {
+    left: 150%;
+  }
+}
+
+/* 4. Thẻ tương tác nổi cao khi hover */
+.card-hover-lift {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 36px rgba(25, 59, 41, 0.14) !important;
+}
+
+[data-theme='dark'] .card-hover-lift:hover {
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45) !important;
+  border-color: rgba(229, 169, 60, 0.35) !important;
+}
+
+/* 5. Phóng to ảnh nhẹ trong thẻ khi hover */
+.zoom-anh-hover {
+  overflow: hidden;
+}
+
+.zoom-anh-hover img {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-hover-lift:hover .zoom-anh-hover img,
+.the-san-pham-slide:hover .card-img-top {
+  transform: scale(1.06);
+}
+
+/* 6. Dải băng chuyền cam kết chạy ngang liên tục (Continuous Marquee Ticker) */
+.khung-marquee-chay {
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.duong-chay-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeChayNgang 32s linear infinite;
+}
+
+.khung-marquee-chay:hover .duong-chay-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeChayNgang {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-left, .reveal-right, .reveal-zoom {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

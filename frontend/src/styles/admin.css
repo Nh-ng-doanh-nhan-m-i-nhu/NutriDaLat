@@ -1,0 +1,593 @@
+/* =============================================================================
+   NUTRIDALAT - MODERN ENTERPRISE ADMIN DESIGN SYSTEM
+   Phong cách: Modern Admin Dashboard / Premium Ecommerce UI
+   Màu sắc: Forest Green (#244f38) chủ đạo, nền Warm White (#f8faf9), thẻ White (#ffffff)
+   ============================================================================= */
+
+:root {
+  /* Nền và Khung chính */
+  --ad-bg: #f8faf9;
+  --ad-surface: #ffffff;
+  --ad-surface-subtle: #f1f5f3;
+  --ad-border: #e2e8e5;
+  --ad-border-subtle: #edf2ee;
+
+  /* Typography */
+  --ad-text-heading: #111e16;
+  --ad-text-body: #2d3d33;
+  --ad-text-muted: #64746b;
+  --ad-text-subtle: #94a39b;
+
+  /* Màu thương hiệu & Nhận diện */
+  --ad-primary: #244f38;
+  --ad-primary-hover: #1b3d2b;
+  --ad-primary-subtle: #eaf3ed;
+  --ad-primary-border: #c8dfd1;
+  --ad-accent: #e5a93c;
+  --ad-accent-hover: #d48b28;
+  --ad-accent-subtle: #fef7ec;
+
+  /* Sidebar Điều hướng */
+  --ad-sidebar-bg: #15261d;
+  --ad-sidebar-border: rgba(255, 255, 255, 0.08);
+  --ad-sidebar-text: #a3b8ac;
+  --ad-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --ad-sidebar-active-bg: rgba(36, 79, 56, 0.85);
+  --ad-sidebar-active-text: #ffffff;
+
+  /* Màu Trạng thái Tinh tế (Soft Pastels) */
+  --ad-success-bg: #ecfdf5;
+  --ad-success-text: #065f46;
+  --ad-success-border: #a7f3d0;
+
+  --ad-warning-bg: #fffbeb;
+  --ad-warning-text: #92400e;
+  --ad-warning-border: #fde68a;
+
+  --ad-danger-bg: #fef2f2;
+  --ad-danger-text: #991b1b;
+  --ad-danger-border: #fecaca;
+
+  --ad-info-bg: #f0f9ff;
+  --ad-info-text: #075985;
+  --ad-info-border: #bae6fd;
+
+  --ad-purple-bg: #f5f3ff;
+  --ad-purple-text: #5b21b6;
+  --ad-purple-border: #ddd6fe;
+
+  /* Hiệu ứng Bo góc & Đổ bóng tinh tế */
+  --ad-radius-sm: 6px;
+  --ad-radius-md: 10px;
+  --ad-radius-lg: 14px;
+  --ad-radius-pill: 9999px;
+
+  --ad-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --ad-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --ad-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --ad-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  --ad-shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* =============================================================================
+   DARK MODE SYSTEM ADAPTATION
+   ============================================================================= */
+[data-theme='dark'],
+.che-do-toi {
+  --ad-bg: #0f1a14;
+  --ad-surface: #17261d;
+  --ad-surface-subtle: #1c2e23;
+  --ad-border: rgba(255, 255, 255, 0.08);
+  --ad-border-subtle: rgba(255, 255, 255, 0.05);
+
+  --ad-text-heading: #f1f7f3;
+  --ad-text-body: #d1ded6;
+  --ad-text-muted: #8ea396;
+  --ad-text-subtle: #677b70;
+
+  --ad-primary: #34d399;
+  --ad-primary-hover: #10b981;
+  --ad-primary-subtle: rgba(52, 211, 153, 0.12);
+  --ad-primary-border: rgba(52, 211, 153, 0.25);
+
+  --ad-sidebar-bg: #0c1611;
+  --ad-sidebar-border: rgba(255, 255, 255, 0.06);
+
+  --ad-success-bg: rgba(16, 185, 129, 0.12);
+  --ad-success-text: #6ee7b7;
+  --ad-success-border: rgba(16, 185, 129, 0.25);
+
+  --ad-warning-bg: rgba(245, 158, 11, 0.12);
+  --ad-warning-text: #fde68a;
+  --ad-warning-border: rgba(245, 158, 11, 0.25);
+
+  --ad-danger-bg: rgba(239, 68, 68, 0.12);
+  --ad-danger-text: #fca5a5;
+  --ad-danger-border: rgba(239, 68, 68, 0.25);
+
+  --ad-info-bg: rgba(14, 165, 233, 0.12);
+  --ad-info-text: #7dd3fc;
+  --ad-info-border: rgba(14, 165, 233, 0.25);
+}
+
+/* =============================================================================
+   THẺ GIAO DIỆN CHUẨN (CARDS)
+   ============================================================================= */
+.admin-card {
+  background-color: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-lg);
+  box-shadow: var(--ad-shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.admin-card-hover:hover {
+  box-shadow: var(--ad-shadow-md);
+  border-color: rgba(36, 79, 56, 0.2);
+}
+
+/* Thẻ KPI Số Liệu */
+.admin-kpi-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--ad-shadow-sm);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.admin-kpi-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--ad-accent), var(--ad-primary));
+  transform: scaleX(0.28);
+  transform-origin: 0 50%;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.admin-kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ad-shadow-md);
+  border-color: rgba(229, 169, 60, 0.35);
+}
+
+.admin-kpi-card:hover::before {
+  transform: scaleX(1);
+}
+
+.admin-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ad-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* =============================================================================
+   BẢNG DỮ LIỆU CHUYÊN NGHIỆP (DATA TABLES)
+   ============================================================================= */
+.admin-table-container {
+  background-color: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--ad-shadow-sm);
+}
+
+.admin-table {
+  width: 100%;
+  margin-bottom: 0;
+  vertical-align: middle;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ad-text-body);
+}
+
+.admin-table thead th {
+  background-color: var(--ad-surface-subtle);
+  color: var(--ad-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--ad-border);
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  padding: 1rem 1.15rem;
+  border-bottom: 1px solid var(--ad-border-subtle);
+  font-size: 0.875rem;
+  transition: background-color 0.15s ease;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr:hover td {
+  background-color: rgba(36, 79, 56, 0.02);
+}
+
+/* =============================================================================
+   HUY HIỆU TRẠNG THÁI (STATUS BADGES)
+   ============================================================================= */
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--ad-radius-pill);
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.admin-badge-success {
+  background-color: var(--ad-success-bg);
+  color: var(--ad-success-text);
+  border-color: var(--ad-success-border);
+}
+
+.admin-badge-warning {
+  background-color: var(--ad-warning-bg);
+  color: var(--ad-warning-text);
+  border-color: var(--ad-warning-border);
+}
+
+.admin-badge-danger {
+  background-color: var(--ad-danger-bg);
+  color: var(--ad-danger-text);
+  border-color: var(--ad-danger-border);
+}
+
+.admin-badge-info {
+  background-color: var(--ad-info-bg);
+  color: var(--ad-info-text);
+  border-color: var(--ad-info-border);
+}
+
+.admin-badge-purple {
+  background-color: var(--ad-purple-bg);
+  color: var(--ad-purple-text);
+  border-color: var(--ad-purple-border);
+}
+
+.admin-badge-neutral {
+  background-color: var(--ad-surface-subtle);
+  color: var(--ad-text-muted);
+  border-color: var(--ad-border);
+}
+
+.admin-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* =============================================================================
+   NÚT BẤM & HÀNH ĐỘNG (BUTTONS)
+   ============================================================================= */
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: var(--ad-radius-md);
+  border: 1px solid transparent;
+  transition: background-color .15s, color .15s, border-color .15s;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.admin-btn-sm {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  border-radius: var(--ad-radius-sm);
+}
+
+.admin-btn-primary {
+  background-color: #244f38;
+  color: #ffffff;
+  border-color: #244f38;
+}
+
+.admin-btn-primary:hover:not(:disabled) {
+  background-color: #1b3d2b;
+  border-color: #1b3d2b;
+  color: #ffffff;
+}
+
+.admin-btn-secondary {
+  background-color: var(--ad-surface);
+  color: var(--ad-text-body);
+  border-color: var(--ad-border);
+}
+
+.admin-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ad-surface-subtle);
+  color: var(--ad-text-heading);
+  border-color: var(--ad-border);
+}
+
+.admin-btn-subtle {
+  background-color: var(--ad-primary-subtle);
+  color: #1b4332;
+  border-color: var(--ad-primary-border);
+}
+
+.admin-btn-subtle:hover:not(:disabled) {
+  background-color: #d8ecdf;
+  color: #143527;
+}
+
+.admin-btn-danger-subtle {
+  background-color: var(--ad-danger-bg);
+  color: var(--ad-danger-text);
+  border-color: var(--ad-danger-border);
+}
+
+.admin-btn-danger-subtle:hover:not(:disabled) {
+  background-color: #fee2e2;
+}
+
+.admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-button-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-md);
+  background: var(--ad-surface-subtle);
+}
+
+.admin-btn, .admin-btn-pill { font-family: var(--font-chinh); white-space: nowrap; }
+.admin-btn { min-height: 36px; }
+.admin-btn-sm { min-height: 33px; }
+.admin-btn-pill {
+  cursor: pointer;
+  min-height: 33px;
+  padding: .37rem .7rem;
+  border: 1px solid transparent;
+  border-radius: var(--ad-radius-sm);
+  background: transparent;
+  color: var(--ad-text-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.admin-btn-pill:hover:not(:disabled) { background: var(--ad-surface); color: var(--ad-text-heading); }
+.admin-btn-pill:is(.active, [aria-pressed="true"]) { color: var(--ad-text-heading); background: var(--ad-primary-subtle); border-color: var(--ad-primary-border); }
+.admin-btn-pill:disabled { opacity: .6; cursor: not-allowed; }
+.bo-cuc-quan-tri :is(.admin-btn, .admin-btn-pill):focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+.bo-cuc-quan-tri :is(.admin-input, .admin-select) { font-family: var(--font-chinh); }
+
+/* =============================================================================
+   FORM CONTROLS & INPUTS
+   ============================================================================= */
+.admin-input,
+.admin-select {
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--ad-text-body);
+  background-color: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-input:focus,
+.admin-select:focus {
+  outline: none;
+  border-color: #244f38;
+  box-shadow: 0 0 0 3px rgba(36, 79, 56, 0.12);
+}
+
+.admin-input::placeholder {
+  color: var(--ad-text-subtle);
+}
+
+.admin-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ad-text-heading);
+  margin-bottom: 0.35rem;
+}
+
+/* =============================================================================
+   MODAL DIALOG (MODALS)
+   ============================================================================= */
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: adminFadeIn 0.2s ease;
+}
+
+.admin-modal-card {
+  background-color: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius-lg);
+  box-shadow: var(--ad-shadow-modal);
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: adminScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-modal-header {
+  padding: 1.15rem 1.5rem;
+  border-bottom: 1px solid var(--ad-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-modal-body {
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.admin-modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--ad-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  background-color: var(--ad-surface-subtle);
+}
+
+@keyframes adminFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes adminScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =============================================================================
+   FITFOOD-INSPIRED ADMIN LAYOUT COMPONENTS (LOGO, BRANDING & TOPBAR)
+   ============================================================================= */
+.admin-logo-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid var(--ad-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.16);
+  transition: transform 0.4s ease, border-color 0.3s ease;
+  overflow: hidden;
+}
+
+.admin-logo-circle:hover {
+  transform: rotate(-10deg) scale(1.08);
+  border-color: #fff;
+}
+
+.admin-logo-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.adm-nav-cap {
+  color: var(--ad-accent);
+  opacity: 0.85;
+  letter-spacing: 0.18em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  padding-left: 12px;
+}
+
+.topbar-date-pill {
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  color: var(--ad-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.topbar-bell-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-surface);
+  color: var(--ad-text-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.topbar-bell-btn:hover {
+  background: var(--ad-bg);
+  border-color: var(--ad-primary);
+  color: var(--ad-primary);
+}
+
+.topbar-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #ef4444;
+  border: 1.5px solid var(--ad-surface);
+}
+
+.admin-map-preview-card {
+  border-radius: var(--ad-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--ad-border);
+  background-color: var(--ad-surface);
+}
+
+.admin-toolbar, .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.admin-toolbar { justify-content: space-between; }
+.admin-card.admin-toolbar { padding: .8rem; margin-bottom: 1rem; }
+.admin-toolbar form { flex: 1; justify-content: flex-start; min-width: 0; }
+.admin-toolbar form .admin-input { flex: 1 1 11rem; width: auto; }
+.admin-toolbar form .admin-select { width: auto; max-width: 100%; }
+.admin-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.admin-editor-grid label { display: grid; align-content: start; gap: .38rem; min-width: 0; color: var(--ad-text-heading); font-size: .82rem; font-weight: 600; }
+.admin-editor-wide { grid-column: 1 / -1; }
+.admin-compact-count, .admin-item-row { padding: .8rem 1rem; }
+.admin-compact-count { color: var(--ad-text-muted); font-size: .83rem; }
+.admin-item-row + .admin-item-row { border-top: 1px solid var(--ad-border); }
+.admin-item-row strong { color: var(--ad-text-heading); }
+.admin-notice { padding: .75rem .9rem; border: 1px solid var(--ad-success-border); border-radius: var(--ad-radius-md); background: var(--ad-success-bg); color: var(--ad-success-text); font-size: .85rem; }
+.admin-notice-error { border-color: var(--ad-danger-border); background: var(--ad-danger-bg); color: var(--ad-danger-text); }
+.bo-cuc-quan-tri :is(.admin-table th, .admin-table td) { font-family: var(--font-chinh); }
+@media (max-width: 575px) { .admin-editor-grid { grid-template-columns: minmax(0, 1fr); } }
