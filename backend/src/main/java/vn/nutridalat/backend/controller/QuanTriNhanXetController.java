@@ -47,7 +47,7 @@ public class QuanTriNhanXetController {
         NhanXetQuanTriResponse ketQua =
                 nhanXetService.kiemDuyet(id, request, actorId);
 
-                return ResponseEntity.ok(
-                PhanHoiApi.thanhCong(ketQua, "Kiem duyet nhan xet thanh cong"));
+        return ResponseEntity.ok(
+                PhanHoiApi.thanhCong(ketQua, "Kiểm duyệt nhận xét thành công"));
     }
 }

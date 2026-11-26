@@ -87,7 +87,7 @@ public class NhanXetKiemDuyetService {
                     "Vui lòng nhập lý do từ chối nhận xét");
         }
 
-        NhanXetSanPhamEntity nhanXet = nhanXetRepository.findById(id)
+        NhanXetSanPhamEntity nhanXet = nhanXetRepository.timTheoIdDeKiemDuyet(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Không tìm thấy nhận xét"));

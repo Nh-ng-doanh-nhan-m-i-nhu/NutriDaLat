@@ -140,7 +140,7 @@ public class HoTroChatService {
         if (lower.contains("ship") || lower.contains("vận chuyển") || lower.contains("bao lâu") || lower.contains("giao hàng")) {
             return "Dạ NutriDaLat giao hàng toàn quốc từ kho Đà Lạt: Nội tỉnh Lâm Đồng giao trong 1-2 ngày, khu vực TP.HCM & Miền Nam từ 2-3 ngày, Miền Trung & Hà Nội từ 3-4 ngày. Cước phí được tự động tính toán chuẩn xác theo km.";
         }
-        if (lower.contains("thanh toán") || lower.contains("cod") || lower.contains("vnpay") || lower.contains("chuyển khoản")) {
+        if (lower.contains("thanh toán") || lower.contains("cod") || lower.contains("chuyển khoản")) {
             return "NutriDaLat áp dụng thanh toán COD. Quý khách thanh toán cho đơn vị giao hàng khi nhận hàng.";
         }
         if (lower.contains("khuyến mãi") || lower.contains("voucher") || lower.contains("mã giảm") || lower.contains("discount")) {

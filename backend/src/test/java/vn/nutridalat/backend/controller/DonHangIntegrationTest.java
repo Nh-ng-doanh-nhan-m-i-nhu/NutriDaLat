@@ -85,6 +85,9 @@ class DonHangIntegrationTest {
     @Autowired
     private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
 
+    @Autowired
+    private NhanXetSanPhamRepository nhanXetRepository;
+
     private SanPhamEntity testSanPham;
     private BienTheSanPhamEntity testBienThe;
     private TinhThanhEntity testTinh;
@@ -258,6 +261,36 @@ class DonHangIntegrationTest {
         JsonNode firstItem = jsonSauGiao.get("duLieu").get("danhSachDongHang").get(0);
         Long chiTietDonHangId = firstItem.get("chiTietDonHangId").asLong();
         assertNotNull(chiTietDonHangId);
+
+        var grant = quyenTruyCapRepository.findByChiTietDonHangIdAndMucDich(chiTietDonHangId, "GUI_NHAN_XET")
+                .orElseThrow();
+        var nhanXet = new NhanXetSanPhamEntity();
+        nhanXet.setChiTietDonHangId(chiTietDonHangId);
+        nhanXet.setQuyenTruyCapDonHangId(grant.getId());
+        nhanXet.setNoiDung("Sản phẩm đúng mô tả");
+        Long nhanXetId = nhanXetRepository.saveAndFlush(nhanXet).getId();
+        var principal = new TaiKhoanPrincipal(taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang_cod_test")
+                .orElseThrow());
+        var auth = new UsernamePasswordAuthenticationToken(
+                principal, null, List.of(new SimpleGrantedAuthority("DANH_GIA_KIEM_DUYET")));
+        String urlKiemDuyet = "/api/v1/quan-tri/nhan-xet/" + nhanXetId + "/kiem-duyet";
+
+        mockMvc.perform(put(urlKiemDuyet).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trangThai\":\"DA_DUYET\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/quan-tri/nhan-xet").with(authentication(auth))
+                        .param("trangThai", "KHONG_HOP_LE"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put(urlKiemDuyet).with(authentication(auth)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trangThai\":\"TU_CHOI\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put(urlKiemDuyet).with(authentication(auth)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trangThai\":\"DA_DUYET\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThai").value("DA_DUYET"));
+        mockMvc.perform(put(urlKiemDuyet).with(authentication(auth)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trangThai\":\"DA_DUYET\"}"))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -419,7 +452,7 @@ class DonHangIntegrationTest {
     @Test
     void chiChapNhanPhuongThucThanhToanCod() throws Exception {
         var guiDon = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
-        guiDon.put("phuongThucThanhToan", "VNPAY");
+        guiDon.put("phuongThucThanhToan", "THANH_TOAN_TRUC_TUYEN");
         long soDon = donHangRepository.count();
         mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(guiDon)))

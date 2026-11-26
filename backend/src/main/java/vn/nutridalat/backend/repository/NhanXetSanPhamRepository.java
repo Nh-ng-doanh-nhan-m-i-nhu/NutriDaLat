@@ -1,8 +1,10 @@
 package vn.nutridalat.backend.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -29,4 +31,8 @@ public interface NhanXetSanPhamRepository extends JpaRepository<NhanXetSanPhamEn
     List<NhanXetSanPhamEntity> findApprovedBySanPhamId(@Param("sanPhamId") Long sanPhamId);
 
     Page<NhanXetSanPhamEntity> findByTrangThaiOrderByCreatedAtDesc(String trangThai, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT nx FROM NhanXetSanPhamEntity nx WHERE nx.id = :id")
+    Optional<NhanXetSanPhamEntity> timTheoIdDeKiemDuyet(@Param("id") Long id);
 }
