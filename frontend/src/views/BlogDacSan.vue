@@ -1,5 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { goiApi } from '@/services/apiClient'
+import { duongDanNoiDung } from '@/utils/noiDungWebsite'
 import { RouterLink } from 'vue-router'
 import { Calendar, User, ArrowRight, Tag, BookOpen, Clock } from 'lucide-vue-next'
 
@@ -60,29 +62,70 @@ const danhSachBaiViet = [
     thoiGianDoc: '5 phút đọc',
   },
 ]
+const baiDaXuatBan = ref([])
+const dangTai = ref(false)
+const loiTaiThem = ref(false)
+const trangTiepTheo = ref(0)
+const conBaiViet = ref(false)
+async function taiBaiViet() {
+  if (dangTai.value) return
+  dangTai.value = true
+  loiTaiThem.value = false
+  try {
+    const { duLieu } = await goiApi('/cong-khai/noi-dung/bai-viet?trang=' + trangTiepTheo.value)
+    baiDaXuatBan.value.push(...(duLieu?.content ?? []))
+    trangTiepTheo.value++
+    conBaiViet.value = trangTiepTheo.value < (duLieu?.totalPages ?? 0)
+  } catch {
+    loiTaiThem.value = baiDaXuatBan.value.length > 0
+  } finally {
+    dangTai.value = false
+  }
+}
+onMounted(taiBaiViet)
 </script>
 
 <template>
-  <div class="trang-blog py-5">
+  <main class="trang-blog py-5">
     <div class="container">
       <!-- Tiêu đề trang Blog -->
-      <div class="text-center mb-5">
-        <span class="badge badge-dac-san px-3 py-1 fw-bold mb-2">
+      <div class="dau-trang-noi-dung">
+        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-2">
           GÓC CHIA SẺ CAO NGUYÊN
         </span>
-        <h1 class="display-5 fw-bold text-xanh-thong tieu-de-serif">Cẩm Nang Đặc Sản Đà Lạt</h1>
-        <p class="text-muted" style="max-width: 600px; margin: 0 auto; line-height: 1.6;">
+        <h1 class="tieu-de-cua-hang">Cẩm nang đặc sản Đà Lạt</h1>
+        <p class="mo-ta-cua-hang">
           Khám phá những câu chuyện nông sản, bí quyết thưởng thức và kinh nghiệm lựa chọn quà biếu chuẩn vị cao nguyên.
         </p>
       </div>
 
+      <section v-if="baiDaXuatBan.length" class="row g-4 mb-4" aria-label="Bài viết mới">
+        <div v-for="bv in baiDaXuatBan" :key="bv.id" class="col-12 col-md-6 col-lg-4">
+          <article class="card h-100 overflow-hidden">
+            <img v-if="duongDanNoiDung(bv.anhDaiDienKey)" :src="duongDanNoiDung(bv.anhDaiDienKey)" alt="" class="anh-bai-da-xuat-ban" loading="lazy" />
+            <div class="card-body p-4">
+              <h2 class="h5">{{ bv.tieuDe }}</h2>
+              <p v-if="bv.moTaNgan" class="text-muted small">{{ bv.moTaNgan }}</p>
+              <details>
+                <summary class="fw-semibold small">Đọc bài viết</summary>
+                <p class="small bai-viet-day-du pt-2 mb-0">{{ bv.noiDung }}</p>
+              </details>
+            </div>
+          </article>
+        </div>
+        <div v-if="conBaiViet" class="col-12">
+          <p v-if="loiTaiThem" class="small text-muted" role="status">Chưa tải được bài viết tiếp theo.</p>
+          <button type="button" class="btn nut-phu" :disabled="dangTai" @click="taiBaiViet">Xem thêm bài viết</button>
+        </div>
+      </section>
+
       <!-- Danh sách bài viết -->
       <div class="row g-4">
         <div v-for="bv in danhSachBaiViet" :key="bv.id" class="col-12 col-md-6 col-lg-4">
-          <article class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden the-san-pham-pro the-bai-viet bg-white">
-            <div class="khung-anh khung-anh-san-pham position-relative">
+          <article class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden the-bai-viet">
+            <div class="khung-anh position-relative">
               <img :src="bv.hinhAnh" :alt="bv.tieuDe" class="img-fluid w-100 object-fit-cover" style="height: 220px;" />
-              <span class="badge badge-xanh-doi position-absolute top-0 start-0 m-3 px-3 py-1 small">
+              <span class="badge bg-success position-absolute top-0 start-0 m-3 rounded-pill px-3 py-1 small">
                 {{ bv.chuyenMuc }}
               </span>
             </div>
@@ -92,18 +135,18 @@ const danhSachBaiViet = [
                   <span class="d-inline-flex align-items-center gap-1"><Calendar :size="13" /> {{ bv.ngayDang }}</span>
                   <span class="d-inline-flex align-items-center gap-1"><Clock :size="13" /> {{ bv.thoiGianDoc }}</span>
                 </div>
-                <h2 class="h5 fw-bold mb-2 tieu-de-serif tieu-de-bai">
+                <h2 class="h5 fw-bold mb-2 tieu-de-bai">
                   {{ bv.tieuDe }}
                 </h2>
-                <p class="text-muted small mb-3" style="line-height: 1.5;">
+                <p class="text-muted small mb-3">
                   {{ bv.tomTat }}
                 </p>
               </div>
-              <div class="pt-3 border-top d-flex align-items-center justify-content-between">
-                <span class="text-muted extra-small font-italic">{{ bv.tacGia }}</span>
-                <RouterLink to="/san-pham" class="btn btn-sm btn-link text-success text-decoration-none p-0 fw-semibold d-inline-flex align-items-center gap-1 lien-ket-kham-pha">
+              <div class="pt-2 border-top d-flex align-items-center justify-content-between">
+                <span class="text-muted extra-small">{{ bv.tacGia }}</span>
+                <RouterLink to="/san-pham" class="btn btn-sm btn-link text-success text-decoration-none p-0 fw-semibold d-inline-flex align-items-center gap-1">
                   <span>Khám phá sản phẩm</span>
-                  <ArrowRight :size="14" class="mui-ten" />
+                  <ArrowRight :size="14" />
                 </RouterLink>
               </div>
             </div>
@@ -111,32 +154,28 @@ const danhSachBaiViet = [
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.text-xanh-thong {
-  color: var(--mau-xanh-thong);
-}
+.anh-bai-da-xuat-ban { width: 100%; height: 220px; object-fit: cover; }
+.bai-viet-day-du { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .the-bai-viet {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.the-bai-viet:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1) !important;
 }
 
 .tieu-de-bai {
-  color: var(--mau-xanh-thong);
+  color: #193B29;
   line-height: 1.4;
 }
 
 .extra-small {
   font-size: 0.78rem;
-}
-
-.lien-ket-kham-pha .mui-ten {
-  transition: transform 0.2s ease;
-}
-
-.lien-ket-kham-pha:hover .mui-ten {
-  transform: translateX(4px);
 }
 </style>

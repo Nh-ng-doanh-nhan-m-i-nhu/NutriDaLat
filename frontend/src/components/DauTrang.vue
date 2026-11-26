@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
+import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Menu,
@@ -18,46 +19,7 @@ const xacThucStore = useXacThucStore()
 const router = useRouter()
 const moMenuDiDong = ref(false)
 
-// Tự động thích ứng chế độ Sáng / Tối theo thiết bị người dùng (System preference)
-const cheDoToi = ref(false)
-const tepLogo = computed(() => cheDoToi.value ? 'reverse' : 'color')
 const tuKhoaTimKiem = ref('')
-const phanTramCuon = ref(0)
-let boLangNgheTheme = null
-
-function apDungTheme(laToi) {
-  cheDoToi.value = laToi
-  if (typeof document !== 'undefined') {
-    if (laToi) {
-      document.documentElement.setAttribute('data-theme', 'dark')
-      document.body.classList.add('che-do-toi')
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light')
-      document.body.classList.remove('che-do-toi')
-    }
-  }
-}
-
-function capNhatCuon() {
-  if (typeof window === 'undefined') return
-  const scrollTop = window.scrollY || document.documentElement.scrollTop || 0
-  const docHeight = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight
-  phanTramCuon.value = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0
-}
-
-function khoiTaoAutoTheme() {
-  if (typeof window === 'undefined') return
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-  apDungTheme(mediaQuery.matches)
-
-  boLangNgheTheme = (e) => apDungTheme(e.matches)
-  if (mediaQuery.addEventListener) {
-    mediaQuery.addEventListener('change', boLangNgheTheme)
-  } else if (mediaQuery.addListener) {
-    mediaQuery.addListener(boLangNgheTheme)
-  }
-}
-
 function xuLyTimKiem() {
   const tuKhoa = tuKhoaTimKiem.value.trim()
   if (tuKhoa) {
@@ -66,32 +28,11 @@ function xuLyTimKiem() {
   }
 }
 
-onMounted(() => {
-  khoiTaoAutoTheme()
-  capNhatCuon()
-  window.addEventListener('scroll', capNhatCuon, { passive: true })
-})
-
-onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('scroll', capNhatCuon)
-    if (boLangNgheTheme) {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-      if (mediaQuery.removeEventListener) {
-        mediaQuery.removeEventListener('change', boLangNgheTheme)
-      } else if (mediaQuery.removeListener) {
-        mediaQuery.removeListener(boLangNgheTheme)
-      }
-    }
-  }
-})
-
-// Menu điều hướng theo đúng yêu cầu: Về chúng tôi, Sản phẩm, Đại lý, Blog, Liên hệ
 const danhSachDieuHuong = [
   { ten: 'Về chúng tôi', duongDan: '/gioi-thieu' },
   { ten: 'Sản phẩm', duongDan: '/san-pham' },
   { ten: 'Đại lý', duongDan: '/dai-ly' },
-  { ten: 'Blog', duongDan: '/blog' },
+  { ten: 'Cẩm nang', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
 ]
 
@@ -103,41 +44,10 @@ function dangXuat() {
 
 <template>
   <header class="dau-trang border-bottom sticky-top">
-    <!-- Dải Ticker Header chạy theo cuộn trang (Độc lập tại đầu trang, không phủ tràn màn hình) -->
-    <div class="dai-ticker-header position-relative overflow-hidden border-bottom">
-      <div class="container position-relative py-1" style="height: 28px;">
-        <!-- Vết đường di chuyển & Con chạy Shipper theo % cuộn trang -->
-        <div class="duong-chay-header position-absolute w-100 start-0 top-50 translate-middle-y">
-          <div
-            class="con-chay-shipper position-absolute"
-            :style="{ left: `calc(${phanTramCuon}% * 0.90)` }"
-          >
-            <span class="emoji-shipper-chay" title="NutriDaLat Giao Hàng Toàn Quốc">🏃‍♂️📦</span>
-            <span class="chu-chay-theo d-none d-sm-inline-block ms-1">Đang giao nhanh COD</span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
     <div class="container py-2 py-lg-3">
       <div class="d-flex align-items-center justify-content-between gap-3">
-        <RouterLink to="/" class="thuong-hieu flex-shrink-0">
-          <picture>
-            <source
-              media="(min-width: 1400px)"
-              :srcset="`/thuong-hieu/nutridalat-horizontal-${tepLogo}.svg`"
-              width="580"
-              height="161"
-            />
-            <img
-              :src="`/thuong-hieu/nutridalat-compact-${tepLogo}.svg`"
-              alt="NutriDaLat – Trang chủ"
-              width="420"
-              height="100"
-              class="logo-thuong-hieu-anh"
-            />
-          </picture>
+        <RouterLink to="/" class="thuong-hieu thuong-hieu-chuan text-decoration-none flex-shrink-0" aria-label="NutriDaLat – Trang chủ">
+          <LogoNutriDaLat bien-the="dau-trang" an-mo-ta />
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
@@ -174,11 +84,11 @@ function dangXuat() {
           <RouterLink
             to="/gio-hang"
             class="btn nut-gio-hang d-inline-flex align-items-center gap-2 py-2 px-3 position-relative"
-            aria-label="Giỏ hàng"
+            :aria-label="gioHangStore.tongSoLuong ? 'Giỏ hàng, ' + gioHangStore.tongSoLuong + ' sản phẩm' : 'Giỏ hàng'"
           >
             <ShoppingBag :size="18" />
             <span class="d-none d-xl-inline">Giỏ hàng</span>
-            <span class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
+            <span v-if="gioHangStore.tongSoLuong" class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
           </RouterLink>
 
           <!-- Nút điều hướng nội bộ nếu người dùng đã đăng nhập (ẩn hoàn toàn với khách bình thường) -->
@@ -214,7 +124,7 @@ function dangXuat() {
             type="button"
             class="btn nut-menu-mobile d-lg-none p-2"
             :aria-expanded="moMenuDiDong"
-            aria-label="Mở menu điều hướng"
+            :aria-label="moMenuDiDong ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'"
             @click="moMenuDiDong = !moMenuDiDong"
           >
             <X v-if="moMenuDiDong" :size="22" />
@@ -233,8 +143,9 @@ function dangXuat() {
               type="text"
               class="form-control"
               placeholder="Tìm sản phẩm..."
+              aria-label="Tìm sản phẩm"
             />
-            <button class="btn btn-success" type="submit">
+            <button class="btn btn-success" type="submit" aria-label="Tìm kiếm">
               <Search :size="18" />
             </button>
           </div>
@@ -271,96 +182,12 @@ function dangXuat() {
 </template>
 
 <style scoped>
-/* Dải Ticker Header chạy theo cuộn trang (Độc lập tại đầu trang) */
-.dai-ticker-header {
-  background: rgba(36, 79, 56, 0.06);
-  border-color: rgba(36, 79, 56, 0.12) !important;
-  font-size: 0.78rem;
-  z-index: 10;
-}
-
-.duong-chay-header {
-  height: 100%;
-}
-
-.con-chay-shipper {
-  top: 50%;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  z-index: 2;
-  transition: left 0.1s linear;
-}
-
-.emoji-shipper-chay {
-  font-size: 1.15rem;
-  display: inline-block;
-  animation: chayNhayHeader 0.5s infinite alternate ease-in-out;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
-}
-
-@keyframes chayNhayHeader {
-  0% { transform: translateY(0) rotate(-4deg); }
-  100% { transform: translateY(-3px) rotate(4deg); }
-}
-
-.chu-chay-theo {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--mau-xanh-thong);
-  background: rgba(255, 255, 255, 0.85);
-  padding: 1px 6px;
-  border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-:global([data-theme="dark"]) .dai-ticker-header {
-  background: rgba(0, 0, 0, 0.25);
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-:global([data-theme="dark"]) .chu-chay-theo {
-  background: rgba(26, 39, 31, 0.95);
-  color: var(--mau-vang-da-quy);
-}
-
-.logo-thuong-hieu-anh {
-  display: block;
-  width: 150px;
-  height: auto;
-}
-
-@media (min-width: 1400px) {
-  .logo-thuong-hieu-anh {
-    width: 280px;
-  }
-}
-
 /* Header */
 .dau-trang {
-  background-color: var(--mau-kem);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--mau-vien) !important;
+  background-color: var(--mau-kem-sang);
+  backdrop-filter: blur(8px);
   z-index: 1020;
   transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-/* Logo */
-.bieu-tuong-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-color: var(--mau-xanh-thong);
-  color: var(--mau-kem-sang);
-  box-shadow: 0 2px 6px rgba(36, 79, 56, 0.2);
-}
-
-.ten-thuong-hieu {
-  color: var(--mau-xanh-dam);
-  font-family: inherit;
-  letter-spacing: -0.5px;
 }
 
 /* Menu links */
@@ -437,15 +264,9 @@ function dangXuat() {
   transition: all 0.2s ease;
 }
 
-.nut-gio-hang:hover {
-  background-color: var(--mau-xanh-thong);
-  color: #ffffff;
-  border-color: var(--mau-xanh-thong);
-}
-
 .huy-hieu-gio {
-  background-color: #d9534f;
-  color: #ffffff;
+  background-color: var(--nen-phu);
+  color: var(--nhan-cua-hang);
   font-size: 0.72rem;
   padding: 0.2em 0.55em;
 }
@@ -481,33 +302,16 @@ function dangXuat() {
   color: var(--mau-xanh-thong);
 }
 
-/* Hỗ trợ chế độ tối Dark Mode tự động */
-:global([data-theme="dark"]) .dau-trang {
-  background-color: #17211b !important;
-  border-bottom-color: #27372d !important;
-}
+@media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
 
-:global([data-theme="dark"]) .ten-thuong-hieu {
-  color: #f8f5ec !important;
+.thuong-hieu-chuan { display: block; padding: 9px; }
+@media (min-width: 1400px) { .thuong-hieu-chuan { padding: 19.5px; } }
+@media (min-width: 576px) and (max-width: 1199px) {
+  .dau-trang .khung-tim-kiem { max-width: 132px; }
+  .dau-trang nav { gap: .7rem !important; }
 }
-
-:global([data-theme="dark"]) .lien-ket-menu {
-  color: #e2e8f0 !important;
-}
-
-:global([data-theme="dark"]) .lien-ket-menu:hover,
-:global([data-theme="dark"]) .lien-ket-menu.router-link-active {
-  color: #e5a93c !important;
-}
-
-:global([data-theme="dark"]) .o-nhap-tim-kiem {
-  background-color: #223027 !important;
-  color: #f8f5ec !important;
-  border-color: #384b3e !important;
-}
-
-:global([data-theme="dark"]) .nut-gio-hang {
-  color: #f8f5ec !important;
-  border-color: #384b3e !important;
+@media (max-width: 375px) {
+  .dau-trang .container > div { gap: .5rem !important; }
+  .thuong-hieu-chuan { padding-inline: 5px; }
 }
 </style>

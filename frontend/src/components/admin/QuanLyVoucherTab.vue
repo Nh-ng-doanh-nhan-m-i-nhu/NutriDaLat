@@ -14,6 +14,7 @@ import {
   Calendar,
   X,
   Ticket,
+  Clock,
   Percent,
   Coins,
   AlertTriangle,
@@ -28,7 +29,7 @@ const dangTai = ref(false)
 const thongBaoLoi = ref('')
 const thongBaoThanhCong = ref('')
 const tuKhoa = ref('')
-const boLocTrangThai = ref('TAT_CA') // 'TAT_CA', 'DANG_AP_DUNG', 'DA_TAT'
+const boLocTrangThai = ref('TAT_CA')
 
 // Modal tạo/sửa khuyến mãi
 const moModalLuu = ref(false)
@@ -72,20 +73,30 @@ const danhSachLoc = computed(() => {
     )
   }
 
-  // Lọc theo trạng thái
-  if (boLocTrangThai.value === 'DANG_AP_DUNG') {
-    list = list.filter((k) => k.kichHoat && k.hopLeHienTai)
-  } else if (boLocTrangThai.value === 'DA_TAT') {
-    list = list.filter((k) => !k.kichHoat || !k.hopLeHienTai)
-  }
-
-  return list
+  return boLocTrangThai.value === 'TAT_CA' ? list : list.filter(item => trangThaiVoucher(item) === boLocTrangThai.value)
 })
 
-// Thống kê nhanh
-const tongSoVoucher = computed(() => danhSachKhuyenMai.value.length)
-const voucherDangApDung = computed(() => danhSachKhuyenMai.value.filter(k => k.kichHoat && k.hopLeHienTai).length)
-const voucherDaTat = computed(() => danhSachKhuyenMai.value.filter(k => !k.kichHoat || !k.hopLeHienTai).length)
+function trangThaiVoucher(item) {
+  if (!item.kichHoat) return 'DA_TAT'
+  if (item.hopLeHienTai) return 'DANG_AP_DUNG'
+  return Date.parse(item.ngayKetThuc) <= Date.now() ? 'HET_HAN' : 'CHUA_BAT_DAU'
+}
+
+const nhanTrangThai = {
+  DANG_AP_DUNG: 'Đang áp dụng', DA_TAT: 'Đã tắt', HET_HAN: 'Hết hạn', CHUA_BAT_DAU: 'Chưa bắt đầu',
+}
+const tuyChonLoc = computed(() => [
+  { ma: 'TAT_CA', ten: 'Tất cả', soLuong: danhSachKhuyenMai.value.length },
+  ...Object.entries(nhanTrangThai).map(([ma, ten]) => ({
+    ma, ten, soLuong: danhSachKhuyenMai.value.filter(item => trangThaiVoucher(item) === ma).length,
+  })).filter(muc => muc.ma !== 'CHUA_BAT_DAU' || muc.soLuong > 0),
+])
+const thongKe = [
+  { ma: 'TAT_CA', ten: 'Tổng mã', icon: Ticket },
+  { ma: 'DANG_AP_DUNG', ten: 'Đang áp dụng', icon: CheckCircle2 },
+  { ma: 'DA_TAT', ten: 'Đã tắt', icon: ToggleLeft },
+  { ma: 'HET_HAN', ten: 'Hết hạn', icon: Clock },
+]
 
 async function taiDanhSach() {
   dangTai.value = true
@@ -246,86 +257,52 @@ onMounted(() => {
 
 <template>
   <div class="quan-ly-voucher">
-    <!-- Tiêu đề & Nút hành động phong cách NutriDaLat Xem Thử -->
-    <div class="admin-heading mb-4">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="cat-overline">TIẾP THỊ & KHUYẾN MÃI</span>
-          <span class="live-tag">● CHÍNH SÁCH ƯU ĐÃI</span>
+    <!-- Tiêu đề & Nút hành động -->
+    <div class="admin-card p-3 p-md-4 mb-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="voucher-icon-header">
+            <Ticket :size="24" />
+          </div>
+          <div>
+            <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Quản Lý Mã Khuyến Mãi & Voucher</h5>
+            <div class="text-muted small">Chính sách ưu đãi, coupon chiết khấu và kích cầu giỏ hàng đặc sản Đà Lạt</div>
+          </div>
         </div>
-        <h1>Quản lý mã khuyến mãi & Voucher</h1>
-        <p>Thiết lập coupon chiết khấu, hạn mức đơn tối thiểu và kích cầu giỏ hàng đặc sản Đà Lạt.</p>
-      </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <button
-          v-if="xacThucStore.laAdmin"
-          type="button"
-          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
-          @click="moFormTaoMoi"
-        >
-          <Plus :size="15" />
-          <span>Tạo voucher mới</span>
-        </button>
-        <button
-          type="button"
-          class="admin-btn admin-btn-secondary admin-btn-sm"
-          :disabled="dangTai"
-          @click="taiDanhSach"
-          title="Làm mới danh sách"
-        >
-          <RefreshCw :size="14" :class="{ 'spin-anim': dangTai }" />
-          <span>Làm mới</span>
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="admin-btn admin-btn-secondary"
+            :disabled="dangTai"
+            @click="taiDanhSach"
+            title="Làm mới danh sách"
+          >
+            <RefreshCw :size="15" :class="{ 'spin-animation': dangTai }" />
+            <span class="d-none d-sm-inline">Làm mới</span>
+          </button>
+
+          <button
+            v-if="xacThucStore.laAdmin"
+            type="button"
+            class="admin-btn admin-btn-primary"
+            @click="moFormTaoMoi"
+          >
+            <Plus :size="16" />
+            <span>Tạo Voucher Mới</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- 3 Thẻ KPI tóm tắt chính sách ưu đãi -->
-    <div class="admin-kpis" style="grid-template-columns: repeat(3, 1fr);">
-      <div
-        class="kpi cursor-pointer"
-        :class="{ 'border-success': boLocTrangThai === 'TAT_CA' }"
-        @click="boLocTrangThai = 'TAT_CA'"
-      >
-        <div class="kpi-top">
-          <span>Tổng mã khuyến mãi</span>
-          <span class="kpi-icon" style="background-color: var(--ad-primary-subtle); color: var(--ad-primary);">
-            <Ticket :size="18" />
-          </span>
-        </div>
-        <strong>{{ tongSoVoucher }}</strong>
-        <small>Toàn bộ chương trình đã thiết lập</small>
-      </div>
-
-      <div
-        class="kpi cursor-pointer"
-        :class="{ 'border-success': boLocTrangThai === 'DANG_AP_DUNG' }"
-        @click="boLocTrangThai = 'DANG_AP_DUNG'"
-      >
-        <div class="kpi-top">
-          <span>Đang hiệu lực</span>
-          <span class="kpi-icon" style="background-color: var(--ad-success-bg); color: var(--ad-success-text);">
-            <CheckCircle2 :size="18" />
-          </span>
-        </div>
-        <strong style="color: var(--ad-success-text);">{{ voucherDangApDung }}</strong>
-        <small><b>Sẵn sàng</b> khách nhập tại giỏ hàng</small>
-      </div>
-
-      <div
-        class="kpi cursor-pointer"
-        :class="{ 'border-success': boLocTrangThai === 'DA_TAT' }"
-        @click="boLocTrangThai = 'DA_TAT'"
-      >
-        <div class="kpi-top">
-          <span>Hết hạn / Tạm dừng</span>
-          <span class="kpi-icon" style="background-color: var(--ad-warning-bg); color: var(--ad-warning-text);">
-            <AlertCircle :size="18" />
-          </span>
-        </div>
-        <strong style="color: var(--ad-warning-text);">{{ voucherDaTat }}</strong>
-        <small>Đã tắt kích hoạt hoặc quá hạn</small>
-      </div>
+    <div class="luoi-chi-so-uu-dai mb-4" role="group" aria-label="Thống kê khuyến mãi">
+      <button v-for="muc in thongKe" :key="muc.ma" type="button" class="admin-kpi-card chi-so-uu-dai"
+        :aria-pressed="boLocTrangThai === muc.ma" @click="boLocTrangThai = muc.ma">
+        <span class="d-flex justify-content-between align-items-center gap-2">
+          <span>{{ muc.ten }}</span><component :is="muc.icon" :size="17" aria-hidden="true" />
+        </span>
+        <strong>{{ tuyChonLoc.find(loc => loc.ma === muc.ma)?.soLuong ?? 0 }}</strong>
+      </button>
     </div>
 
     <!-- Thông báo nổi bật -->
@@ -364,46 +341,28 @@ onMounted(() => {
         </div>
 
         <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-          <button
-            type="button"
-            class="admin-btn-pill"
-            :class="{ active: boLocTrangThai === 'TAT_CA' }"
-            @click="boLocTrangThai = 'TAT_CA'"
-          >
-            Tất cả ({{ tongSoVoucher }})
-          </button>
-          <button
-            type="button"
-            class="admin-btn-pill"
-            :class="{ active: boLocTrangThai === 'DANG_AP_DUNG' }"
-            @click="boLocTrangThai = 'DANG_AP_DUNG'"
-          >
-            Đang áp dụng ({{ voucherDangApDung }})
-          </button>
-          <button
-            type="button"
-            class="admin-btn-pill"
-            :class="{ active: boLocTrangThai === 'DA_TAT' }"
-            @click="boLocTrangThai = 'DA_TAT'"
-          >
-            Đã tắt / Hết hạn ({{ voucherDaTat }})
-          </button>
+          <div class="admin-button-group" role="group" aria-label="Lọc trạng thái khuyến mãi">
+            <button v-for="muc in tuyChonLoc" :key="muc.ma" type="button" class="admin-btn-pill"
+              :aria-pressed="boLocTrangThai === muc.ma" @click="boLocTrangThai = muc.ma">
+              {{ muc.ten }} ({{ muc.soLuong }})
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Bảng danh sách mã khuyến mãi -->
     <div class="admin-table-container">
-      <table class="admin-table">
+      <table class="admin-table bang-uu-dai">
         <thead>
           <tr>
-            <th style="min-width: 140px;">Mã Voucher</th>
-            <th style="min-width: 220px;">Tên chương trình & Mô tả</th>
-            <th style="min-width: 160px;">Mức chiết khấu</th>
-            <th style="min-width: 150px;">Điều kiện đơn</th>
-            <th style="min-width: 180px;">Hiệu lực</th>
-            <th class="text-center" style="min-width: 120px;">Trạng thái</th>
-            <th class="text-end" style="min-width: 130px;" v-if="xacThucStore.laAdmin">Thao tác</th>
+            <th>Mã ưu đãi</th>
+            <th>Chương trình</th>
+            <th>Mức giảm</th>
+            <th>Điều kiện đơn</th>
+            <th>Hiệu lực</th>
+            <th class="text-center">Trạng thái</th>
+            <th class="text-end" v-if="xacThucStore.laAdmin">Thao tác</th>
           </tr>
         </thead>
         <tbody>
@@ -436,21 +395,21 @@ onMounted(() => {
 
             <!-- Tên & Mô tả -->
             <td>
-              <div class="fw-bold" style="color: var(--ad-text-primary);">{{ item.tenKhuyenMai }}</div>
-              <div class="small text-muted text-truncate mt-0.5" style="max-width: 260px;" v-if="item.moTa">
+              <div class="fw-bold chu-uu-dai">{{ item.tenKhuyenMai }}</div>
+              <div class="small text-muted text-truncate mt-0.5" v-if="item.moTa">
                 {{ item.moTa }}
               </div>
             </td>
 
             <!-- Mức giảm -->
             <td>
-              <div class="fw-bold text-danger d-flex align-items-center gap-1" v-if="item.phanTramGiam">
+              <div class="fw-bold giam-gia-uu-dai d-flex align-items-center gap-1" v-if="item.phanTramGiam">
                 <Percent :size="14" />
-                <span>Giảm {{ item.phanTramGiam }}%</span>
+                <span>{{ item.phanTramGiam }}%</span>
               </div>
-              <div class="fw-bold text-danger d-flex align-items-center gap-1" v-else-if="item.soTienGiam">
+              <div class="fw-bold giam-gia-uu-dai d-flex align-items-center gap-1" v-else-if="item.soTienGiam">
                 <Coins :size="14" />
-                <span>Giảm {{ dinhDangTienVnd(item.soTienGiam) }}</span>
+                <span>{{ dinhDangTienVnd(item.soTienGiam) }}</span>
               </div>
               <div class="extra-small text-muted" v-if="item.giamToiDa">
                 Tối đa: {{ dinhDangTienVnd(item.giamToiDa) }}
@@ -482,7 +441,7 @@ onMounted(() => {
                 :class="item.kichHoat && item.hopLeHienTai ? 'admin-badge-success' : 'admin-badge-neutral'"
               >
                 <span class="status-dot"></span>
-                <span>{{ item.kichHoat && item.hopLeHienTai ? 'Đang áp dụng' : (!item.kichHoat ? 'Đã tắt' : 'Hết hạn') }}</span>
+                <span>{{ nhanTrangThai[trangThaiVoucher(item)] }}</span>
               </span>
             </td>
 
@@ -546,7 +505,7 @@ onMounted(() => {
               <input
                 v-model="formData.maKhuyenMai"
                 type="text"
-                class="admin-input text-uppercase font-monospace fw-bold"
+                class="admin-input text-uppercase fw-bold"
                 placeholder="VD: NUTRIDALAT10"
                 :disabled="formMode === 'sua'"
               />
@@ -661,10 +620,10 @@ onMounted(() => {
         </div>
 
         <div class="admin-modal-footer">
-          <button type="button" class="admin-btn-ghost" @click="moModalLuu = false">Hủy</button>
+          <button type="button" class="admin-btn admin-btn-secondary" @click="moModalLuu = false">Hủy</button>
           <button
             type="button"
-            class="admin-btn-primary"
+            class="admin-btn admin-btn-primary"
             :disabled="dangLuu"
             @click="luuKhuyenMai"
           >
@@ -689,7 +648,7 @@ onMounted(() => {
         <div class="admin-modal-body">
           <p class="small mb-2">
             Bạn có chắc chắn muốn xóa vĩnh viễn mã khuyến mãi
-            <strong class="text-danger font-monospace">[{{ modalXacNhanXoa.item?.maKhuyenMai }}]</strong>?
+            <strong class="text-danger">[{{ modalXacNhanXoa.item?.maKhuyenMai }}]</strong>?
           </p>
           <p class="extra-small text-muted mb-0">
             Hành động này không thể hoàn tác. Các đơn hàng cũ đã sử dụng mã này vẫn được giữ nguyên số tiền chiết khấu.
@@ -697,7 +656,7 @@ onMounted(() => {
         </div>
 
         <div class="admin-modal-footer">
-          <button type="button" class="admin-btn-ghost" @click="modalXacNhanXoa.hien = false">Hủy</button>
+          <button type="button" class="admin-btn admin-btn-secondary" @click="modalXacNhanXoa.hien = false">Hủy</button>
           <button
             type="button"
             class="btn btn-sm btn-danger px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1 rounded-2"
@@ -718,7 +677,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;
@@ -731,18 +690,26 @@ onMounted(() => {
   align-items: center;
   padding: 4px 10px;
   border-radius: 6px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
-  font-family: monospace;
   font-size: 0.85rem;
   font-weight: 700;
-  border: 1px dashed var(--ad-border-focus);
+  border: 1px dashed var(--ad-primary-border);
 }
 
-.kpi-active {
-  border-color: var(--ad-primary) !important;
-  box-shadow: 0 0 0 1px var(--ad-primary) !important;
-}
+.luoi-chi-so-uu-dai { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; }
+.chi-so-uu-dai { cursor: pointer; font-family: var(--font-chinh); text-align: left; color: var(--ad-text-muted); font-size: .85rem; }
+.chi-so-uu-dai strong { display: block; margin-top: .35rem; font-size: 1.45rem; color: var(--ad-text-heading); }
+.chi-so-uu-dai[aria-pressed="true"] { border-color: var(--ad-primary-border); background: var(--ad-primary-subtle); color: var(--ad-text-heading); }
+.bang-uu-dai { min-width: 850px; table-layout: fixed; }
+.bang-uu-dai :is(th, td) { padding-inline: .8rem; }
+.bang-uu-dai th:nth-child(2) { width: 22%; }
+.bang-uu-dai th:nth-child(7) { width: 120px; }
+.bang-uu-dai th:nth-child(6) { width: 112px; }
+.chu-uu-dai { color: var(--ad-text-heading); overflow-wrap: anywhere; }
+.giam-gia-uu-dai { color: var(--ad-success-text); white-space: nowrap; }
+.giam-gia-uu-dai svg { flex-shrink: 0; }
+@media (max-width: 767px) { .luoi-chi-so-uu-dai { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .btn-action-icon {
   width: 32px;
@@ -750,7 +717,7 @@ onMounted(() => {
   border-radius: 6px;
   border: 1px solid var(--ad-border);
   background: var(--ad-surface);
-  color: var(--ad-text-secondary);
+  color: var(--ad-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -760,14 +727,14 @@ onMounted(() => {
 
 .btn-action-icon:hover {
   background: var(--ad-bg);
-  color: var(--ad-text-primary);
-  border-color: var(--ad-border-focus);
+  color: var(--ad-text-heading);
+  border-color: var(--ad-primary-border);
 }
 
 .btn-action-danger:hover {
-  background: var(--ad-error-bg);
-  color: var(--ad-error);
-  border-color: var(--ad-error);
+  background: var(--ad-danger-bg);
+  color: var(--ad-danger-text);
+  border-color: var(--ad-danger-text);
 }
 
 .extra-small {

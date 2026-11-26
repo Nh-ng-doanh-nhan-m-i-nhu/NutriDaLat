@@ -16,6 +16,13 @@ const anDauChanTrang = computed(() => {
   return p === '/login' || p.startsWith('/admin') || p.startsWith('/nv') || p.startsWith('/quan-tri')
 })
 
+watch(anDauChanTrang, laNoiBo => {
+  if (!laNoiBo) {
+    document.documentElement.dataset.theme = 'light'
+    document.body.classList.remove('che-do-toi')
+  }
+}, { immediate: true, flush: 'sync' })
+
 function capNhatTienDoCuon() {
   if (typeof window === 'undefined') return
   const scrollTop = window.scrollY || document.documentElement.scrollTop || 0
@@ -69,7 +76,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="d-flex flex-column min-vh-100 position-relative">
+  <div class="d-flex flex-column min-vh-100 position-relative" :class="{ 'cua-hang': !anDauChanTrang }">
     <!-- Thanh tiến trình cuộn trang siêu mượt đỉnh màn hình (Fitfood motion style) -->
     <div
       v-if="!anDauChanTrang"
@@ -81,9 +88,9 @@ onUnmounted(() => {
     <ChuyenCanhDangNhap />
 
     <DauTrang v-if="!anDauChanTrang" />
-    <main class="flex-grow-1">
+    <div class="flex-grow-1" :role="route.path === '/login' || route.path === '/nv' ? 'main' : undefined">
       <RouterView />
-    </main>
+    </div>
     <ChanTrang v-if="!anDauChanTrang" />
     <HoTroChatWidget v-if="!anDauChanTrang" />
   </div>

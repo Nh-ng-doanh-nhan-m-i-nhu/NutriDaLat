@@ -80,7 +80,7 @@ public class DonHangEntity {
     @Column(name = "ma_khuyen_mai", length = 50)
     private String maKhuyenMai;
 
-    @Column(name = "tien_giam_gia", precision = 14, scale = 0)
+    @Column(name = "tien_giam_gia", nullable = false, precision = 14, scale = 0)
     private BigDecimal tienGiamGia = BigDecimal.ZERO;
 
     @Column(name = "phi_van_chuyen", nullable = false, precision = 14, scale = 0)
@@ -89,17 +89,8 @@ public class DonHangEntity {
     @Column(name = "tong_cod", nullable = false, precision = 14, scale = 0)
     private BigDecimal tongCod;
 
-    @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 32)
+    @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 16)
     private String phuongThucThanhToan = "COD";
-
-    @Column(name = "trang_thai_thanh_toan", length = 32)
-    private String trangThaiThanhToan = "CHUA_THANH_TOAN"; // CHUA_THANH_TOAN, DA_THANH_TOAN, THAT_BAI
-
-    @Column(name = "ma_giao_dich_vnpay", length = 100)
-    private String maGiaoDichVnpay;
-
-    @Column(name = "thoi_diem_thanh_toan")
-    private OffsetDateTime thoiDiemThanhToan;
 
     @Column(name = "so_ngay_giao_min", nullable = false)
     private Short soNgayGiaoMin;
@@ -205,14 +196,10 @@ public class DonHangEntity {
     public BigDecimal getTienGiamGia() { return tienGiamGia; }
     public void setTienGiamGia(BigDecimal tienGiamGia) { this.tienGiamGia = tienGiamGia; }
 
-    public String getTrangThaiThanhToan() { return trangThaiThanhToan; }
-    public void setTrangThaiThanhToan(String trangThaiThanhToan) { this.trangThaiThanhToan = trangThaiThanhToan; }
-
-    public String getMaGiaoDichVnpay() { return maGiaoDichVnpay; }
-    public void setMaGiaoDichVnpay(String maGiaoDichVnpay) { this.maGiaoDichVnpay = maGiaoDichVnpay; }
-
-    public OffsetDateTime getThoiDiemThanhToan() { return thoiDiemThanhToan; }
-    public void setThoiDiemThanhToan(OffsetDateTime thoiDiemThanhToan) { this.thoiDiemThanhToan = thoiDiemThanhToan; }
+    @Transient
+    public String getTrangThaiThanhToan() {
+        return deliveredAt == null ? "CHUA_THANH_TOAN" : "DA_THANH_TOAN";
+    }
 
     public BigDecimal getPhiVanChuyen() { return phiVanChuyen; }
     public void setPhiVanChuyen(BigDecimal phiVanChuyen) { this.phiVanChuyen = phiVanChuyen; }

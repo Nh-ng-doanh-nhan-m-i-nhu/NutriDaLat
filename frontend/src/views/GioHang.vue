@@ -119,15 +119,12 @@ function chuyenSangThanhToan() {
 <template>
   <main class="gio-hang py-5">
     <div class="container">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
-        <div>
-          <h1 class="h3 fw-bold mb-1 tieu-de-serif tieu-de-trang">Giỏ hàng đặc sản NutriDaLat</h1>
-          <p class="text-muted small mb-0">Tuyển chọn nông sản sạch & đặc sản tinh hoa từ cao nguyên Đà Lạt</p>
-        </div>
-        <RouterLink to="/san-pham" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
-          <ArrowLeft :size="16" />
-          <span>Tiếp tục chọn thêm đặc sản</span>
-        </RouterLink>
+      <div class="dau-trang-noi-dung">
+        <nav class="buoc-mua-hang" aria-label="Các bước đặt hàng">
+          <RouterLink to="/san-pham">Đặc sản</RouterLink><span aria-hidden="true">/</span>
+          <span aria-current="step">Giỏ hàng</span><span aria-hidden="true">/</span><span>Thanh toán</span>
+        </nav>
+        <h1 class="tieu-de-cua-hang mb-2">Giỏ hàng</h1>
       </div>
 
       <!-- Khi giỏ hàng trống -->
@@ -136,14 +133,12 @@ function chuyenSangThanhToan() {
         class="card border-0 shadow-sm card-bo-goc p-5 text-center bg-light"
       >
         <div class="py-4">
-          <div class="icon-gio-trong mx-auto mb-3 d-flex align-items-center justify-content-center">
-            <ShoppingBag :size="48" class="text-success" />
-          </div>
-          <h2 class="h4 fw-bold tieu-de-serif text-dark mb-2">Giỏ hàng của bạn đang trống</h2>
-          <p class="text-muted small mb-4" style="max-width: 480px; margin: 0 auto;">
-            Cao nguyên trong từng món quà — Hãy khám phá các thức quà trà atisô, hồng treo gió, dâu tây và hoa quả sấy dẻo tươi ngon ngay nhé!
+          <ShoppingBag :size="56" class="text-muted mb-3" />
+          <h2 class="h5 fw-bold text-muted mb-2">Giỏ hàng của bạn đang trống</h2>
+          <p class="text-muted small mb-4">
+            Hãy khám phá các món đặc sản Đà Lạt đóng gói tươi ngon và thêm vào giỏ nhé!
           </p>
-          <RouterLink to="/san-pham" class="btn nut-vang-nang-shine px-4 py-2 fw-bold">
+          <RouterLink to="/san-pham" class="btn nut-chinh px-4 py-2">
             Khám phá đặc sản ngay
           </RouterLink>
         </div>
@@ -153,14 +148,14 @@ function chuyenSangThanhToan() {
       <div v-else class="row g-4">
         <!-- Bảng danh sách dòng sản phẩm -->
         <div class="col-12 col-lg-8">
-          <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4 bg-white">
+          <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
             <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
-              <span class="fw-bold text-dark">
-                Có <span class="text-success">{{ gioHangStore.tongSoLuong }}</span> sản phẩm trong kiện quà
+              <span class="fw-bold">
+                Có {{ gioHangStore.tongSoLuong }} sản phẩm trong giỏ
               </span>
               <button
                 type="button"
-                class="btn btn-sm text-danger text-decoration-none d-inline-flex align-items-center gap-1 hover-opacity"
+                class="btn btn-sm text-danger text-decoration-none d-inline-flex align-items-center gap-1"
                 @click="gioHangStore.lamTrongGio"
               >
                 <Trash2 :size="16" />
@@ -172,19 +167,19 @@ function chuyenSangThanhToan() {
             <div
               v-for="muc in gioHangStore.danhSachMuc"
               :key="muc.bienTheId"
-              class="d-flex align-items-center justify-content-between py-3 border-bottom flex-wrap gap-3 item-gio-hang"
+              class="dong-hang-gio d-flex align-items-center justify-content-between py-3 border-bottom flex-wrap gap-2"
             >
               <div class="d-flex align-items-center gap-3">
                 <img
                   :src="muc.anhDaiDien || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=150&q=80'"
                   :alt="muc.tenSanPham"
-                  class="rounded-3 object-fit-cover shadow-2xs border"
-                  style="width: 74px; height: 74px;"
+                  class="rounded object-fit-cover"
+                  style="width: 70px; height: 70px;"
                 />
                 <div>
-                  <h3 class="h6 fw-bold mb-1 tieu-de-serif">{{ muc.tenSanPham }}</h3>
+                  <h3 class="h6 fw-bold mb-1">{{ muc.tenSanPham }}</h3>
                   <div class="small text-muted mb-1">
-                    Phân loại: <span class="fw-semibold badge bg-light text-dark border">{{ muc.tenBienThe }}</span>
+                    Phân loại: <span class="fw-semibold text-dark">{{ muc.tenBienThe }}</span>
                   </div>
                   <div class="small text-muted">
                     Đơn giá: <strong class="text-success">{{ dinhDangTienVnd(muc.donGiaTamTinh) }}</strong>
@@ -193,11 +188,12 @@ function chuyenSangThanhToan() {
               </div>
 
               <!-- Bộ tăng giảm số lượng & Thành tiền -->
-              <div class="d-flex align-items-center gap-4 ms-auto">
+              <div class="tac-vu-dong-hang d-flex align-items-center gap-2 gap-md-3 ms-auto">
                 <div class="input-group" style="width: 110px;">
                   <button
                     class="btn btn-sm btn-outline-secondary"
                     type="button"
+                    aria-label="Giảm số lượng"
                     @click="giamSoLuong(muc.bienTheId, muc.soLuong)"
                   >
                     <Minus :size="14" />
@@ -211,6 +207,7 @@ function chuyenSangThanhToan() {
                   <button
                     class="btn btn-sm btn-outline-secondary"
                     type="button"
+                    aria-label="Tăng số lượng"
                     @click="tangSoLuong(muc.bienTheId, muc.soLuong)"
                   >
                     <Plus :size="14" />
@@ -219,7 +216,7 @@ function chuyenSangThanhToan() {
 
                 <div class="text-end" style="min-width: 100px;">
                   <span class="d-block text-muted small" style="font-size: 0.75rem;">Thành tiền</span>
-                  <strong class="text-dark fs-6">
+                  <strong class="text-dark">
                     {{ dinhDangTienVnd(muc.donGiaTamTinh * muc.soLuong) }}
                   </strong>
                 </div>
@@ -246,11 +243,11 @@ function chuyenSangThanhToan() {
             </div>
           </div>
 
-          <!-- Khung Mã Ưu Đãi / Voucher -->
-          <div class="card border-0 shadow-sm card-bo-goc p-4 bg-white">
+          <!-- Khung Mã Ưu Đãi / Voucher (Port từ Fitfood) -->
+          <div class="card border-0 shadow-sm card-bo-goc p-4">
             <div class="d-flex align-items-center gap-2 mb-3">
               <Tag :size="20" class="text-success" />
-              <h2 class="h6 fw-bold mb-0 tieu-de-serif">Mã giảm giá & Ưu đãi đặc sản</h2>
+              <h2 class="h6 fw-bold mb-0">Mã giảm giá & Ưu đãi NutriDaLat</h2>
             </div>
 
             <div class="row g-2 align-items-center mb-3">
@@ -316,11 +313,11 @@ function chuyenSangThanhToan() {
 
         <!-- Cột tóm tắt thanh toán -->
         <div class="col-12 col-lg-4">
-          <div class="card border-0 shadow-sm card-bo-goc p-4 bg-light position-sticky" style="top: 90px;">
-            <h2 class="h5 fw-bold mb-3 tieu-de-serif tieu-de-trang">Tóm tắt đơn hàng</h2>
+          <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
+            <h2 class="mb-3">Tóm tắt đơn hàng</h2>
 
             <div class="d-flex justify-content-between mb-2">
-              <span class="text-muted">Tạm tính tiền hàng:</span>
+              <span class="text-muted">Tiền hàng</span>
               <strong class="text-dark">{{ dinhDangTienVnd(gioHangStore.tongTienTamTinh) }}</strong>
             </div>
 
@@ -331,7 +328,7 @@ function chuyenSangThanhToan() {
             </div>
 
             <div class="d-flex justify-content-between mb-3">
-              <span class="text-muted">Phí vận chuyển:</span>
+              <span class="text-muted">Phí giao hàng</span>
               <span class="text-muted small">Tính tại bước tiếp theo</span>
             </div>
 
@@ -346,18 +343,19 @@ function chuyenSangThanhToan() {
 
             <button
               type="button"
-              class="btn nut-vang-nang-shine w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 mb-3 shadow btn-shine"
+              class="btn nut-chinh w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 mb-3"
               @click="chuyenSangThanhToan"
             >
               <span>Tiến hành đặt hàng</span>
               <ArrowRight :size="18" />
             </button>
 
-            <!-- Ghi chú nghiệp vụ an toàn BR-003 & COD đồng kiểm -->
-            <div class="d-flex gap-2 text-muted small p-3 rounded-3 bg-white border">
-              <ShieldAlert :size="24" class="text-warning flex-shrink-0 mt-1" />
-              <div style="font-size: 0.78rem; line-height: 1.5;">
-                <strong>Cam kết COD đồng kiểm 100%:</strong> Quý khách được quyền mở kiện hàng kiểm tra đúng sản phẩm, tem nhãn nguyên vẹn trước khi thanh toán cho nhân viên giao hàng.
+            <!-- Ghi chú nghiệp vụ an toàn BR-003 -->
+            <div class="d-flex gap-2 text-muted small p-2 rounded bg-white border">
+              <ShieldAlert :size="24" class="text-warning flex-shrink-0" />
+              <div style="font-size: 0.78rem; line-height: 1.4;">
+                Hệ thống Backend sẽ kiểm tra tồn kho, cước vận chuyển và voucher chuẩn xác trước khi chốt đơn.
+                Phương thức thanh toán COD toàn quốc — quý khách được đồng kiểm 100% trước khi nhận hàng.
               </div>
             </div>
           </div>
@@ -376,27 +374,10 @@ function chuyenSangThanhToan() {
   color: var(--mau-xanh-thong);
 }
 
-.icon-gio-trong {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: rgba(85, 113, 92, 0.12);
-}
-
-.item-gio-hang {
-  transition: background-color 0.2s ease;
-}
-
-.item-gio-hang:hover {
-  background-color: rgba(250, 245, 234, 0.3);
-}
-
 .nut-chinh {
   background-color: var(--mau-xanh-thong);
   border-color: var(--mau-xanh-thong);
   color: var(--mau-kem-sang);
-  border-radius: var(--bo-goc-nho);
-  transition: all 0.2s;
 }
 
 .nut-chinh:hover {
@@ -408,6 +389,11 @@ function chuyenSangThanhToan() {
   border-style: dashed;
   font-size: 0.8rem;
   padding: 0.35rem 0.65rem;
-  border-radius: var(--bo-goc-nho);
+}
+
+.dong-hang-gio:last-child { border-bottom: 0 !important; }
+.tac-vu-dong-hang { min-width: 0; flex-wrap: wrap; }
+@media (max-width: 575px) {
+  .tac-vu-dong-hang { width: 100%; justify-content: space-between; }
 }
 </style>

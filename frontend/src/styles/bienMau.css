@@ -1,44 +1,40 @@
 :root {
-  /* ============================================================
-     BẢNG MÀU CHÍNH THỨC NUTRIDALAT (THEO QUY CHUẨN BRAND GUIDELINES PDF)
-     ============================================================ */
-  --mau-xanh-thong: #203F32;       /* Xanh thông chính thức - Đại diện rừng thông cao nguyên */
-  --mau-xanh-doi: #55715C;         /* Xanh đồi - Đồi chè & sườn núi Cầu Đất */
-  --mau-nau-dat: #92502E;          /* Nâu đất - Đất đỏ bazan, hạt Macca & cà phê rang */
-  --mau-vang-nang: #BA7A48;        /* Vàng nắng - Nắng ấm cao nguyên buổi sớm */
-  --mau-kem: #FAF5EA;              /* Kem nền chính - Giấy mộc & sương sớm mềm mại */
-  --mau-kem-sang: #FAF5EA;         /* Tương thích ngược với các thành phần cũ */
-  --mau-xanh-doi-sang: #A9BC9F;    /* Xanh đồi sáng - Búp non, tag trạng thái mượt mà */
-  --mau-vang-sang: #EDB781;        /* Vàng sáng - Điểm nhấn viền phát sáng & pill */
-  --mau-trang: #FFFFFF;
+  /* Bảng màu thương hiệu cốt lõi NutriDaLat */
+  --mau-xanh-thong: #244f38;       /* Xanh lá thông reo đặc trưng */
+  --mau-xanh-dam: #193b29;        /* Xanh rừng già LangBiang */
+  --mau-kem-sang: #f8f5ec;        /* Màu kem sương sớm cao nguyên */
+  --mau-nau-tra: #a97a48;         /* Nâu đất đỏ bazan & búp trà ủ */
+  --mau-chu-chinh: #252a27;
+  --mau-chu-phu: #66736b;
+  --mau-vien: #e5e8df;
+  --mau-trang: #ffffff;
 
-  /* Typography Colors */
-  --mau-chu-chinh: #1A3429;        /* Chữ chính xanh thông sâu thẳm, cực kỳ sang trọng */
-  --mau-chu-phu: #55715C;          /* Chữ phụ màu xanh đồi nhẹ nhàng */
-  --mau-chu-muted: #74897B;
-  --mau-vien: #DFE5DC;             /* Đường viền mỏng tự nhiên */
-  --mau-vien-manh: rgba(32, 63, 50, 0.12);
+  /* Bảng màu phụ hương sắc Đà Lạt ấn tượng */
+  --mau-vang-da-quy: #e5a93c;      /* Vàng rực rỡ hoa dã quỳ mùa đông */
+  --mau-vang-da-quy-dam: #d48b28;
+  --mau-tim-hoang-hon: #4b384c;    /* Tím hoàng hôn & hoa phượng tím Đà Lạt */
+  --mau-tim-suong-mu: #2c2230;
+  --mau-hong-chin: #c84b31;        /* Đỏ cam mật hồng treo gió Đơn Dương */
+  --mau-dau-tay: #d94a38;          /* Đỏ tươi dâu tây sấy thăng hoa */
+  --mau-xanh-matcha: #557a46;      /* Xanh ngọc đọt trà Tencha non */
+  --mau-suong-mu: rgba(248, 245, 236, 0.88);
 
-  /* Điểm nhấn & Trạng thái */
-  --mau-vang-da-quy: #BA7A48;      /* Vàng nắng ấm cao nguyên */
-  --mau-vang-da-quy-dam: #92502E;
-  --mau-thanh-cong: #203F32;
-  --mau-canh-bao: #BA7A48;
-  --mau-loi: #A63024;
+  /* Màu trạng thái đạt độ tương phản WCAG AA */
+  --mau-thanh-cong: #1f6b43;
+  --mau-canh-bao: #8a5a19;
+  --mau-loi: #a62626;
 
-  /* Typography Tokens */
-  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-chinh: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Typography */
+  --font-chinh: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Bo góc & Đổ bóng tự nhiên */
-  --bo-goc-nho: 6px;
-  --bo-goc-vua: 12px;
-  --bo-goc-lon: 20px;
+  /* Bo góc & Hiệu ứng chuyển động cinematic */
+  --bo-goc-nho: 8px;
+  --bo-goc-vua: 16px;
+  --bo-goc-lon: 24px;
   --bo-goc-tron: 9999px;
-  --do-bong-the: 0 4px 20px rgba(32, 63, 50, 0.06);
-  --do-bong-noi: 0 12px 35px rgba(32, 63, 50, 0.12);
-  --do-bong-da-quy: 0 8px 24px rgba(186, 122, 72, 0.28);
+  --do-bong-the: 0 10px 30px rgba(25, 59, 41, 0.08);
+  --do-bong-noi: 0 20px 45px rgba(25, 59, 41, 0.16);
+  --do-bong-da-quy: 0 10px 30px rgba(229, 169, 60, 0.35);
 }
 
 /* ============================================================
@@ -46,19 +42,18 @@
    ============================================================ */
 [data-theme='dark'],
 .che-do-toi {
-  --mau-kem-sang: #12241C;        /* Nền tối mềm mại xanh thông đêm sương */
-  --mau-kem: #12241C;
-  --mau-trang: #1B3328;           /* Nền thẻ / card sương đêm cao nguyên */
-  --mau-chu-chinh: #FAF5EA;       /* Chữ sáng màu kem ngà, chống mỏi mắt */
-  --mau-chu-phu: #A9BC9F;         /* Chữ phụ màu xanh đồi sáng */
-  --mau-chu-muted: #829A88;
-  --mau-vien: rgba(255, 255, 255, 0.08);
-  --mau-vien-manh: rgba(255, 255, 255, 0.14);
-  --mau-xanh-thong: #4E866D;      /* Xanh thông sáng nhẹ cho dark mode */
-  --mau-xanh-doi: #789981;
-  --mau-nau-dat: #D29A72;
-  --mau-vang-nang: #EDB781;
-  --mau-vang-da-quy: #EDB781;
+  --mau-kem-sang: #16201a;        /* Nền tối mềm mại tông lá thông, không đen kịt */
+  --mau-trang: #1f2c24;           /* Nền thẻ / card sương đêm cao nguyên */
+  --mau-chu-chinh: #e6ede8;       /* Chữ trắng ngà mềm mại, chống mỏi mắt */
+  --mau-chu-phu: #9cb1a5;        /* Chữ phụ màu sương lạnh cao nguyên */
+  --mau-vien: rgba(255, 255, 255, 0.1);
+  --mau-xanh-thong: #3b8b62;      /* Xanh thông sáng nhẹ nhàng cho dark mode */
+  --mau-xanh-dam: #193827;
+  --mau-nau-tra: #dca76a;
+  --mau-suong-mu: rgba(31, 44, 36, 0.92);
+  --mau-vang-da-quy: #e5a93c;
+  --mau-vang-da-quy-dam: #cf8926;
   --do-bong-the: 0 10px 30px rgba(0, 0, 0, 0.35);
   --do-bong-noi: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
+

@@ -1,38 +1,49 @@
 <template>
   <div class="quan-ly-phan-quyen">
-    <!-- 1. Header & Quick Overview chuẩn NutriDaLat Xem Thử -->
-    <div class="admin-heading mb-4">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="cat-overline">AN NINH & BẢO MẬT</span>
-          <span class="live-tag">● 33 QUYỀN NGUYÊN TỬ RBAC</span>
+    <!-- 1. Header & Quick Overview -->
+    <div class="admin-card p-3 p-md-4 mb-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="header-icon-box">
+            <Shield :size="24" />
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Ma Trận Phân Quyền RBAC</h5>
+              <span class="admin-badge admin-badge-success">
+                33 Quyền Nguyên Tử
+              </span>
+            </div>
+            <div class="text-muted small mt-1">
+              Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege)
+            </div>
+          </div>
         </div>
-        <h1>Vai trò & Phân quyền</h1>
-        <p>Thiết lập quyền truy cập chi tiết theo ma trận chức năng V2.1 REV2 và nguyên tắc đặc quyền tối thiểu (Least Privilege).</p>
-      </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <button
-          @click="luuPhanQuyen"
-          class="admin-btn admin-btn-primary btn-shine admin-btn-sm"
-          :disabled="dangLuu || !coThayDoi"
-        >
-          <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
-          <Save v-else :size="15" />
-          <span>Lưu ma trận quyền</span>
-          <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill extra-small">
-            Đã sửa
-          </span>
-        </button>
-        <button
-          @click="taiDuLieu"
-          class="admin-btn admin-btn-secondary admin-btn-sm"
-          :disabled="dangTai"
-          title="Tải lại ma trận quyền"
-        >
-          <RotateCw :size="14" :class="{ 'spin-anim': dangTai }" />
-          <span class="d-none d-sm-inline">Làm mới</span>
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            @click="taiDuLieu"
+            class="admin-btn admin-btn-secondary"
+            :disabled="dangTai"
+            title="Tải lại ma trận quyền"
+          >
+            <RotateCw :size="15" :class="{ 'spin-anim': dangTai }" />
+            <span class="d-none d-sm-inline">Làm mới</span>
+          </button>
+
+          <button
+            @click="luuPhanQuyen"
+            class="admin-btn admin-btn-primary"
+            :disabled="dangLuu || !coThayDoi"
+          >
+            <span v-if="dangLuu" class="spinner-border spinner-border-sm"></span>
+            <Save v-else :size="16" />
+            <span>Lưu Ma Trận Quyền</span>
+            <span v-if="coThayDoi" class="badge bg-warning text-dark ms-1 rounded-pill x-small">
+              Đã sửa
+            </span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -55,12 +66,12 @@
             >
               {{ vt.ma }}
             </span>
-            <span class="small fw-bold text-pine">
+            <span class="small fw-bold text-heading">
               {{ demSoQuyenCuaVaiTro(vt.id) }} / {{ danhSachTatCaQuyen.length }}
             </span>
           </div>
 
-          <h3 class="h6 fw-bold mb-1 text-pine">{{ vt.ten }}</h3>
+          <h3 class="h6 fw-bold mb-1 text-heading">{{ vt.ten }}</h3>
           <p class="text-muted x-small mb-2 text-truncate-2" style="min-height: 2.2rem;">
             {{ vt.moTa || 'Chưa có mô tả' }}
           </p>
@@ -80,10 +91,10 @@
     <!-- 3. Thanh Công Cụ & Bộ Lọc Phân Hệ -->
     <div class="admin-card p-3 mb-4">
       <!-- Phân hệ Pills -->
-      <div class="d-flex flex-wrap gap-1.5 pb-2.5 mb-2.5 border-bottom">
+      <div class="admin-button-group mb-3" role="group" aria-label="Lọc theo phân hệ">
         <button
-          class="admin-btn-pill"
-          :class="{ active: phanHeDangChon === '' }"
+          type="button" class="admin-btn-pill"
+          :aria-pressed="phanHeDangChon === ''"
           @click="phanHeDangChon = ''"
         >
           Tất cả phân hệ ({{ danhSachTatCaQuyen.length }})
@@ -91,8 +102,8 @@
         <button
           v-for="ph in danhSachPhanHe"
           :key="ph"
-          class="admin-btn-pill"
-          :class="{ active: phanHeDangChon === ph }"
+          type="button" class="admin-btn-pill"
+          :aria-pressed="phanHeDangChon === ph"
           @click="phanHeDangChon = ph"
         >
           {{ ph }} ({{ demSoQuyenTheoPhanHe(ph) }})
@@ -125,7 +136,7 @@
         <div class="col-12 col-md-6 d-flex justify-content-md-end gap-2">
           <button
             @click="chonTatCaTrongPhanHe"
-            class="admin-btn-ghost btn-sm x-small fw-semibold"
+            class="admin-btn admin-btn-secondary btn-sm x-small fw-semibold"
             :disabled="vaiTroDangChon?.ma === 'ADMIN'"
           >
             <CheckSquare :size="14" />
@@ -133,7 +144,7 @@
           </button>
           <button
             @click="boChonTatCaTrongPhanHe"
-            class="admin-btn-ghost btn-sm x-small fw-semibold text-danger"
+            class="admin-btn admin-btn-secondary btn-sm x-small fw-semibold text-danger"
             :disabled="vaiTroDangChon?.ma === 'ADMIN'"
           >
             <Square :size="14" />
@@ -158,10 +169,10 @@
       <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
         <div class="d-flex align-items-center gap-2">
           <Sliders :size="18" style="color: var(--ad-primary);" />
-          <span class="fw-bold" style="color: var(--ad-text-primary);">
+          <span class="fw-bold" style="color: var(--ad-text-heading);">
             Cấu hình quyền cho vai trò: <strong style="color: var(--ad-primary);">{{ vaiTroDangChon?.ten }}</strong>
           </span>
-          <span class="admin-badge admin-badge-neutral font-monospace">
+          <span class="admin-badge admin-badge-neutral">
             {{ vaiTroDangChon?.ma }}
           </span>
         </div>
@@ -211,9 +222,9 @@
                 </span>
               </td>
               <td>
-                <div class="fw-semibold text-pine">{{ q.ten }}</div>
+                <div class="fw-semibold text-heading">{{ q.ten }}</div>
                 <div class="d-flex align-items-center gap-1.5 mt-0.5">
-                  <span class="badge bg-pine-subtle text-pine border border-pine-subtle x-small font-monospace">
+                  <span class="badge bg-pine-subtle text-heading border border-pine-subtle x-small">
                     {{ q.ma }}
                   </span>
                 </div>
@@ -612,7 +623,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;

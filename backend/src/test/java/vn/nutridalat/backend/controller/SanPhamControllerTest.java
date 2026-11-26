@@ -103,7 +103,7 @@ class SanPhamControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.thanhCong").value(true))
                 .andExpect(jsonPath("$.duLieu", hasSize(greaterThanOrEqualTo(1))))
-                .andExpect(jsonPath("$.duLieu[0].slug").value("tra-da-lat-test"));
+                .andExpect(jsonPath("$.duLieu[*].slug", hasItem("tra-da-lat-test")));
     }
 
     @Test

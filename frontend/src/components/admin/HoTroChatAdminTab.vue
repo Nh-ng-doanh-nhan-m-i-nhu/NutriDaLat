@@ -126,7 +126,7 @@ onMounted(() => {
 
         <button
           type="button"
-          class="admin-btn-ghost"
+          class="admin-btn admin-btn-secondary"
           :disabled="dangTaiPhien"
           @click="taiDanhSachPhienChat"
           title="Làm mới danh sách phiên"
@@ -150,7 +150,7 @@ onMounted(() => {
           <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
             <div class="d-flex align-items-center gap-2">
               <MessageSquare :size="16" class="text-muted" />
-              <span class="fw-bold small" style="color: var(--ad-text-primary);">CUỘC TRÒ CHUYỆN</span>
+              <span class="fw-bold small" style="color: var(--ad-text-heading);">CUỘC TRÒ CHUYỆN</span>
             </div>
             <span class="admin-badge admin-badge-success">
               {{ danhSachPhienChat.length }} phiên
@@ -170,7 +170,7 @@ onMounted(() => {
                 <User :size="16" />
               </div>
               <div class="text-truncate flex-grow-1">
-                <div class="fw-bold font-monospace small" :style="{ color: phienDuocChon === phien ? 'var(--ad-primary)' : 'var(--ad-text-primary)' }">
+                <div class="fw-bold small" :style="{ color: phienDuocChon === phien ? 'var(--ad-primary)' : 'var(--ad-text-heading)' }">
                   {{ phien }}
                 </div>
                 <div class="extra-small text-muted mt-0.5">Khách vãng lai quan tâm sản phẩm</div>
@@ -194,7 +194,7 @@ onMounted(() => {
             <div class="d-flex align-items-center gap-2" v-if="phienDuocChon">
               <div class="d-flex align-items-center gap-2">
                 <span class="status-dot status-dot-success"></span>
-                <span class="fw-bold font-monospace small" style="color: var(--ad-text-primary);">
+                <span class="fw-bold small" style="color: var(--ad-text-heading);">
                   Phiên: {{ phienDuocChon }}
                 </span>
               </div>
@@ -205,7 +205,7 @@ onMounted(() => {
             <button
               v-if="phienDuocChon"
               type="button"
-              class="admin-btn-ghost btn-sm p-1.5"
+              class="admin-btn admin-btn-secondary btn-sm p-1.5"
               :disabled="dangTaiTinNhan"
               @click="chonPhien(phienDuocChon)"
               title="Tải lại nội dung trò chuyện"
@@ -277,7 +277,7 @@ onMounted(() => {
               />
               <button
                 type="button"
-                class="admin-btn-primary px-3 py-2 flex-shrink-0"
+                class="admin-btn admin-btn-primary px-3 py-2 flex-shrink-0"
                 :disabled="!noiDungTraLoi.trim() || dangGui"
                 @click="guiTraLoi"
               >
@@ -301,7 +301,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
   display: flex;
   align-items: center;
@@ -323,7 +323,7 @@ onMounted(() => {
 }
 
 .item-phien-active {
-  background-color: var(--ad-primary-light) !important;
+  background-color: var(--ad-primary-subtle) !important;
   border-left: 3px solid var(--ad-primary) !important;
 }
 
@@ -332,7 +332,7 @@ onMounted(() => {
   height: 36px;
   border-radius: 50%;
   background-color: var(--ad-bg);
-  color: var(--ad-text-secondary);
+  color: var(--ad-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,7 +393,7 @@ onMounted(() => {
 }
 
 .sender-nhanvien {
-  background-color: var(--ad-primary-light);
+  background-color: var(--ad-primary-subtle);
   color: var(--ad-primary);
 }
 
@@ -408,7 +408,7 @@ onMounted(() => {
 
 .dong-khach .bong-bong-chat {
   background-color: var(--ad-surface);
-  color: var(--ad-text-primary);
+  color: var(--ad-text-heading);
   border: 1px solid var(--ad-border);
   border-top-left-radius: 2px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);

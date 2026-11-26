@@ -93,24 +93,24 @@ const cacCapDo = [
 </script>
 
 <template>
-  <div class="trang-dai-ly">
-    <!-- Hero Banner Đại Lý mang phong cách Cao Nguyên -->
+  <main class="trang-dai-ly">
+    <!-- Hero Banner Đại Lý mang phong cách DaLaVi -->
     <section class="banner-dai-ly text-white py-5 position-relative overflow-hidden">
       <div class="lop-phu-nen"></div>
       <div class="container position-relative z-2 py-4">
         <div class="row align-items-center g-4">
           <div class="col-12 col-lg-8">
-            <span class="badge badge-dac-san px-3 py-2 fw-bold mb-3">
-              CAO NGUYÊN TRONG TỪNG MÓN QUÀ
+            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-3">
+              HỢP TÁC PHÁT TRIỂN NÔNG SẢN ĐÀ LẠT
             </span>
-            <h1 class="display-4 fw-bold mb-3 tieu-de-serif">
+            <h1 class="display-5 fw-semibold mb-3">
               Chính Sách Hợp Tác Đại Lý & Nhà Phân Phối
             </h1>
-            <p class="lead mb-4 text-white-50" style="max-width: 650px; line-height: 1.6;">
-              Cùng NutriDaLat lan tỏa tinh hoa nông sản cao nguyên sạch đến hàng triệu người tiêu dùng Việt Nam. Chiết khấu hấp dẫn đến 35%, hỗ trợ toàn diện và đồng hành bền vững.
+            <p class="lead mb-4 text-white-50" style="max-width: 650px;">
+              Cùng NutriDaLat lan tỏa tinh hoa nông sản cao nguyên sạch đến hàng triệu người tiêu dùng Việt Nam. Chiết khấu hấp dẫn, hỗ trợ toàn diện và đồng hành bền vững.
             </p>
             <div class="d-flex flex-wrap gap-3">
-              <a href="#form-dang-ky" class="btn nut-vang-nang-shine py-3 px-4 fw-bold shadow btn-shine">
+              <a href="#form-dang-ky" class="btn nut-da-quy py-3 px-4 fw-bold">
                 Đăng ký làm Đại lý ngay
               </a>
               <a href="tel:0388880701" class="btn btn-outline-light py-3 px-4 fw-semibold d-inline-flex align-items-center gap-2">
@@ -127,19 +127,19 @@ const cacCapDo = [
     <section class="py-5 bg-light-subtle">
       <div class="container">
         <div class="text-center mb-5">
-          <span class="badge badge-dac-san px-3 py-1 fw-bold text-uppercase mb-2">
+          <span class="text-warning fw-bold text-uppercase small" style="letter-spacing: 1px;">
             Lợi Thế Cạnh Tranh
           </span>
-          <h2 class="h3 fw-bold text-xanh-thong tieu-de-serif mt-1">Tại Sao Nên Đồng Hành Cùng NutriDaLat?</h2>
+          <h2 class="h3 fw-bold text-success mt-1">Tại Sao Nên Đồng Hành Cùng NutriDaLat?</h2>
         </div>
 
         <div class="row g-4">
           <div v-for="ql in quyenLoiDaiLy" :key="ql.tieuDe" class="col-12 col-md-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm p-4 rounded-4 the-san-pham-pro text-center bg-white">
+            <div class="card h-100 border-0 shadow-sm p-4 rounded-4 the-quyen-loi text-center">
               <div class="icon-hop mx-auto mb-3 text-success">
                 <component :is="ql.icon" :size="32" />
               </div>
-              <h3 class="h5 fw-bold mb-2 tieu-de-serif">{{ ql.tieuDe }}</h3>
+              <h3 class="h5 fw-bold mb-2">{{ ql.tieuDe }}</h3>
               <p class="text-muted small mb-0">{{ ql.moTa }}</p>
             </div>
           </div>
@@ -151,19 +151,19 @@ const cacCapDo = [
     <section class="py-5">
       <div class="container">
         <div class="text-center mb-5">
-          <span class="badge badge-xanh-doi px-3 py-1 fw-bold text-uppercase mb-2">
+          <span class="text-warning fw-bold text-uppercase small" style="letter-spacing: 1px;">
             Mô Hình Hợp Tác
           </span>
-          <h2 class="h3 fw-bold text-xanh-thong tieu-de-serif mt-1">Các Cấp Độ Phân Phối Linh Hoạt</h2>
+          <h2 class="h3 fw-bold text-success mt-1">Các Cấp Độ Phân Phối Linh Hoạt</h2>
         </div>
 
         <div class="row g-4">
           <div v-for="cap in cacCapDo" :key="cap.ten" class="col-12 col-lg-4">
-            <div class="card h-100 border-0 shadow-sm p-4 rounded-4 the-san-pham-pro bg-white">
-              <h3 class="h5 fw-bold mb-2 text-dark tieu-de-serif">{{ cap.ten }}</h3>
-              <div class="my-3 p-3 bg-light rounded-3 border">
+            <div class="card h-100 border-0 shadow-sm p-4 rounded-4 the-cap-do">
+              <h3 class="h5 fw-bold mb-2 text-dark">{{ cap.ten }}</h3>
+              <div class="my-3 p-3 bg-light rounded-3">
                 <div class="small text-muted">Mức chiết khấu:</div>
-                <div class="display-6 fw-bold text-warning-nang">{{ cap.chietKhau }}</div>
+                <div class="display-6 fw-bold text-warning">{{ cap.chietKhau }}</div>
                 <div class="extra-small text-muted mt-1">{{ cap.yeuCau }}</div>
               </div>
               <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -240,7 +240,7 @@ const cacCapDo = [
                   <textarea v-model="ghiChu" class="form-control" rows="3" placeholder="Nhập câu hỏi hoặc nhu cầu cần tư vấn..."></textarea>
                 </div>
 
-                <button type="submit" class="btn nut-vang-nang-shine py-3 fw-bold mt-2 d-flex align-items-center justify-content-center gap-2 shadow btn-shine" :disabled="dangGui">
+                <button type="submit" class="btn btn-success py-3 fw-bold mt-2 d-flex align-items-center justify-content-center gap-2" :disabled="dangGui">
                   <Send :size="18" />
                   <span>{{ dangGui ? 'Đang gửi thông tin...' : 'GỬI ĐĂNG KÝ HỢP TÁC ĐẠI LÝ' }}</span>
                 </button>
@@ -250,29 +250,40 @@ const cacCapDo = [
         </div>
       </div>
     </section>
-  </div>
+  </main>
 </template>
 
 <style scoped>
 .banner-dai-ly {
-  background: radial-gradient(circle at 70% 30%, var(--mau-xanh-doi) 0%, var(--mau-xanh-thong) 100%);
+  background: radial-gradient(circle at 70% 30%, #244F38 0%, #193B29 100%);
 }
 
-.text-xanh-thong {
-  color: var(--mau-xanh-thong);
+.the-quyen-loi {
+  transition: transform 0.25s, box-shadow 0.25s;
 }
 
-.text-warning-nang {
-  color: var(--mau-vang-nang);
+.the-quyen-loi:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
 }
 
-.icon-hop {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: rgba(85, 113, 92, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.the-cap-do {
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  transition: transform 0.25s;
+}
+
+.the-cap-do:hover {
+  transform: translateY(-4px);
+  border-color: #e5a93c !important;
+}
+
+.nut-da-quy {
+  background: linear-gradient(135deg, #e5a93c 0%, #c9881a 100%);
+  color: #1a2e22;
+  border: none;
+}
+
+.nut-da-quy:hover {
+  background: linear-gradient(135deg, #f0b84f 0%, #d89625 100%);
 }
 </style>

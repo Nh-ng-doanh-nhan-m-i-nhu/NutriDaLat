@@ -1,4 +1,5 @@
 <script setup>
+import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -327,7 +328,7 @@ onBeforeUnmount(() => {
       >
         <!-- Header đầu trang -->
         <header ref="topRef" class="nd-top">
-          <img src="/thuong-hieu/favicon.svg" alt="" width="44" height="44" class="nd-symbol" />
+          <LogoNutriDaLat bien-the="bieu-tuong" an-mo-ta class="nd-symbol" />
           <div>
             <div class="nd-brand">NutriDaLat</div>
             <div class="nd-tagline">Cao nguyên trong từng món quà</div>
@@ -450,7 +451,7 @@ onBeforeUnmount(() => {
           <!-- Cột phải: Lời chào đón nhận diện thương hiệu -->
           <div ref="welcomeRef" class="nd-welcome" aria-hidden="true">
             <div class="nd-eyebrow">NUTRIDALAT</div>
-            <h3>Tinh hoa Đà Lạt<br>trong từng món quà.</h3>
+            <h3>Cao nguyên<br>trong từng món quà</h3>
             <p>Chào mừng bạn trở lại với không gian làm việc NutriDaLat.</p>
             <div class="nd-welcome-rule"></div>
           </div>
@@ -467,13 +468,7 @@ onBeforeUnmount(() => {
 
       <!-- Màn hình chào mừng quét qua khi vừa vào trang (Center Intro) -->
       <div ref="introRef" class="nd-intro" aria-hidden="true">
-        <img
-          src="/thuong-hieu/nutridalat-symbol-reverse.svg"
-          alt=""
-          width="88"
-          height="53"
-          class="nd-intro-symbol"
-        />
+        <LogoNutriDaLat bien-the="chao" an-mo-ta class="nd-intro-symbol" />
         <div class="nd-intro-kicker">CHÀO MỪNG BẠN ĐẾN VỚI</div>
         <div class="nd-intro-brand">NutriDaLat</div>
         <div class="nd-intro-tagline">Cao nguyên trong từng món quà</div>
@@ -498,7 +493,7 @@ onBeforeUnmount(() => {
   --nd-muted: #adbaad;
   color-scheme: dark;
   color: var(--nd-ink);
-  font: 14px/1.55 'Be Vietnam Pro', Inter, Arial, sans-serif;
+  font: 14px/1.55 var(--font-chinh);
   width: 100%;
   isolation: isolate;
   position: relative;
@@ -561,12 +556,10 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-.nd-symbol {
-  flex-shrink: 0;
-}
+.nd-symbol { --rong-logo: 44px; margin: 11px; }
 
 .nd-brand {
-  font: 26px/1.1 'Be Vietnam Pro', Georgia, serif;
+  font: 26px/1.1 var(--font-chinh);
   letter-spacing: -0.7px;
   color: #d9c693;
   font-weight: 700;
@@ -789,7 +782,7 @@ onBeforeUnmount(() => {
 }
 
 .nd-welcome h3 {
-  font: 38px/1.23 Georgia, serif;
+  font: 38px/1.23 var(--font-chinh);
   font-weight: 400;
   letter-spacing: -0.4px;
   text-wrap: balance;
@@ -860,10 +853,7 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
-.nd-intro-symbol {
-  height: auto;
-  margin-bottom: 6px;
-}
+.nd-intro-symbol { margin: 14px; }
 
 .nd-intro-kicker {
   font-size: 11px;
@@ -872,7 +862,7 @@ onBeforeUnmount(() => {
 }
 
 .nd-intro-brand {
-  font: 48px/1.15 Georgia, serif;
+  font: 48px/1.15 var(--font-chinh);
   color: #faf5df;
   letter-spacing: -1px;
 }
