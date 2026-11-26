@@ -153,8 +153,8 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - **Mục đích:** Danh sách sản phẩm có tìm kiếm không dấu, lọc theo danh mục, khoảng giá, sắp xếp và phân trang (FR-001, FR-003, FR-004, FR-005).
 - **Quyền:** Công khai (`C`).
 - **Tham số truy vấn (Query Params):**
-  - `tuKhoa` (string, tùy chọn): Từ khóa tìm kiếm tiếng Việt (hỗ trợ có dấu và không dấu).
-  - `danhMucSlug` (string, tùy chọn): Lọc theo danh mục.
+  - `tuKhoa` (string, tùy chọn): Từ khóa tìm kiếm tiếng Việt theo tên và mô tả ngắn; không phân biệt dấu, ví dụ `ca phe` khớp `cà phê`.
+  - `danhMucId` (long, tùy chọn): ID danh mục dùng để lọc; sản phẩm thuộc danh mục ẩn hoặc đã xóa mềm không xuất hiện.
   - `giaTu` (number, tùy chọn): Giá thấp nhất (VND).
   - `giaDen` (number, tùy chọn): Giá cao nhất (VND).
   - `sapXep` (string, mặc định `moi-nhat`): `moi-nhat`, `gia-tang-dan`, `gia-giam-dan`, `ban-chay`.
@@ -363,7 +363,9 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   - `token` (string, bắt buộc): Chuỗi token xem đơn ngẫu nhiên 32 bytes.
 - **Xử lý Backend:**
   - Băm SHA-256 `token` gửi lên, tìm trong `quyen_truy_cap_don_hang` với `muc_dich = 'XEM_DON'`.
-  - Kiểm tra `revoked_at IS NULL` và `expires_at > NOW()`.
+  - Kiểm tra `revoked_at IS NULL`. Nếu quyền có hạn dùng, kiểm tra `expires_at > NOW()`.
+  - Thiếu token, token hết hạn, bị thu hồi hoặc gắn với đơn khác trả HTTP 403. Mã đơn dùng để đối chiếu khi có token hợp lệ.
+  - Khách yêu cầu hủy qua cửa hàng theo BR-018. API hủy công khai trả HTTP 403, nhân viên xử lý qua API quản trị.
   - Áp dụng Masking số điện thoại: chỉ hiển thị dạng `098***4321`.
   - Tuyệt đối không trả về tiến trình xử lý nội bộ của nhân viên (BR-004, BR-022).
 - **Phản hồi mẫu:**
@@ -481,6 +483,14 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - **Quy tắc lọc:** Nếu bài viết không tồn tại hoặc có trạng thái `BAN_NHAP` / `AN` (hoặc `published_at > NOW()`), trả về `HTTP 404 Not Found` (`maLoi = "KHONG_TIM_THAY"`).
 
 ---
+
+### 2.6. Mã ưu đãi và chat hỗ trợ cho bản COD
+
+- `GET /api/v1/cong-khai/khuyen-mai/hieu-luc` trả các mã đang bật trong khoảng `ngayBatDau <= thời điểm hiện tại < ngayKetThuc`.
+- `GET /api/v1/cong-khai/khuyen-mai/kiem-tra?ma=...&tongTienHang=...` tính tạm mức giảm trên tiền hàng. Mỗi mã là một khoản giảm theo phần trăm hoặc số tiền cố định, với ngưỡng đơn và mức giảm tối đa tùy cấu hình.
+- `POST /api/v1/cong-khai/don-hang` nhận một trường tùy chọn `maKhuyenMai`. Backend tính lại tiền hàng, giảm giá và phí giao. Tổng COD bằng tiền hàng trừ tiền giảm cộng phí giao. Nếu tổng tăng so với số tiền khách đã xác nhận, API trả HTTP 409. Đơn đã tạo giữ nguyên mã và số tiền giảm lúc đặt. Trường `phuongThucThanhToan` mặc định là `COD`; giá trị khác trả HTTP 400.
+- `POST /api/v1/cong-khai/chat/gui-tin-nhan` nhận `noiDung` tối đa 2.000 ký tự và `tenNguoiGui` tùy chọn. Lần gửi đầu cấp cookie phiên `nutridalat_chat` dạng HttpOnly, SameSite Strict và có hạn 30 ngày trên trình duyệt. CSDL chỉ lưu mã phiên dẫn xuất bằng SHA-256.
+- `GET /api/v1/cong-khai/chat/lich-su` đọc lịch sử theo cookie. `GET /api/v1/quan-tri/chat/phien-chat`, `GET /api/v1/quan-tri/chat/lich-su?phienChatId=...` và `POST /api/v1/quan-tri/chat/tra-loi` dành cho quản trị viên và nhân viên bán hàng. Tên người trả lời lấy từ tài khoản đã xác thực.
 
 ## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
 
@@ -675,7 +685,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-001` | Xem danh sách sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham` | Công khai (`C`) |
 | `FR-002` | Xem chi tiết sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
 | `FR-003` | Tìm kiếm sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?tuKhoa=...` | Công khai (`C`) |
-| `FR-004` | Lọc và sắp xếp sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?danhMucSlug=...` | Công khai (`C`) |
+| `FR-004` | Lọc và sắp xếp sản phẩm | Công khai | `GET /api/v1/cong-khai/san-pham?danhMucId=...` | Công khai (`C`) |
 | `FR-005` | Phân trang danh sách | Công khai | `GET /api/v1/cong-khai/san-pham?trang=0&kichThuoc=12` | Công khai (`C`) |
 | `FR-006` | Chọn biến thể sản phẩm | Công khai | Nằm trong `GET /api/v1/cong-khai/san-pham/{slug}` | Công khai (`C`) |
 | `FR-007` | Kiểm tra khả năng mua | Công khai | Nằm trong `trangThaiTonKho` và `choPhepDat` | Công khai (`C`) |

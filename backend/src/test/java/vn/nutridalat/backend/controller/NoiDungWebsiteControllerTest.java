@@ -93,8 +93,12 @@ class NoiDungWebsiteControllerTest {
         bannerHetHan = taoBanner("Banner Hết Hạn", "/images/banner-het-han.jpg", true, now.minusDays(5), now.minusHours(1), 3);
         bannerChuaToiHan = taoBanner("Banner Chưa Tới Hạn", "/images/banner-tuong-lai.jpg", true, now.plusDays(1), now.plusDays(5), 4);
 
-        CauHinhTrangChuEntity ch = new CauHinhTrangChuEntity();
-        ch.setMaCauHinh("TRANG_CHU_CHINH");
+        CauHinhTrangChuEntity ch = trangChuRepository.findByMaCauHinh("TRANG_CHU_CHINH")
+                .orElseGet(() -> {
+                    CauHinhTrangChuEntity moi = new CauHinhTrangChuEntity();
+                    moi.setMaCauHinh("TRANG_CHU_CHINH");
+                    return moi;
+                });
         ch.setDuLieu("{\"bannerChinh\":{\"tieuDe\":\"Cao nguyên\",\"tieuDePhu\":\"trong từng món quà\",\"moTa\":\"Mô tả mặc định\"}}");
         ch.setVersion(1);
         trangChuRepository.save(ch);
@@ -302,22 +306,34 @@ class NoiDungWebsiteControllerTest {
     }
 
     private VaiTroEntity taoVaiTro(String ma, String ten, Set<QuyenEntity> quyens) {
-        VaiTroEntity vt = new VaiTroEntity();
-        vt.setMa(ma);
-        vt.setTen(ten);
-        vt.setDangHoatDong(true);
-        vt.setQuyens(new HashSet<>(quyens));
+        VaiTroEntity vt = vaiTroRepository.findByMa(ma).orElseGet(() -> {
+            VaiTroEntity moi = new VaiTroEntity();
+            moi.setMa(ma);
+            moi.setTen(ten);
+            moi.setDangHoatDong(true);
+            return moi;
+        });
+        if (vt.getQuyens() == null) {
+            vt.setQuyens(new HashSet<>());
+        }
+        vt.getQuyens().addAll(quyens);
         return vaiTroRepository.save(vt);
     }
 
     private void taoTaiKhoan(String username, String password, VaiTroEntity vt) {
-        TaiKhoanNoiBoEntity tk = new TaiKhoanNoiBoEntity();
-        tk.setTenDangNhap(username);
+        TaiKhoanNoiBoEntity tk = taiKhoanRepository.findByTenDangNhap(username).orElseGet(() -> {
+            TaiKhoanNoiBoEntity moi = new TaiKhoanNoiBoEntity();
+            moi.setTenDangNhap(username);
+            moi.setEmail(username + "@nutridalat.vn");
+            return moi;
+        });
         tk.setMatKhauHash(passwordEncoder.encode(password));
         tk.setHoTen(username);
-        tk.setEmail(username + "@nutridalat.vn");
         tk.setDangHoatDong(true);
-        tk.setVaiTros(new HashSet<>(Set.of(vt)));
+        if (tk.getVaiTros() == null) {
+            tk.setVaiTros(new HashSet<>());
+        }
+        tk.getVaiTros().add(vt);
         taiKhoanRepository.save(tk);
     }
 

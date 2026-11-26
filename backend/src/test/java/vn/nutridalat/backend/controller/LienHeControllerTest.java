@@ -316,22 +316,34 @@ class LienHeControllerTest {
     }
 
     private VaiTroEntity taoVaiTro(String ma, String ten, Set<QuyenEntity> quyens) {
-        VaiTroEntity vt = new VaiTroEntity();
-        vt.setMa(ma);
-        vt.setTen(ten);
-        vt.setDangHoatDong(true);
-        vt.setQuyens(new HashSet<>(quyens));
+        VaiTroEntity vt = vaiTroRepository.findByMa(ma).orElseGet(() -> {
+            VaiTroEntity moi = new VaiTroEntity();
+            moi.setMa(ma);
+            moi.setTen(ten);
+            moi.setDangHoatDong(true);
+            return moi;
+        });
+        if (vt.getQuyens() == null) {
+            vt.setQuyens(new HashSet<>());
+        }
+        vt.getQuyens().addAll(quyens);
         return vaiTroRepository.save(vt);
     }
 
     private TaiKhoanNoiBoEntity taoTaiKhoan(String username, String password, String hoTen, VaiTroEntity vt) {
-        TaiKhoanNoiBoEntity tk = new TaiKhoanNoiBoEntity();
-        tk.setTenDangNhap(username);
+        TaiKhoanNoiBoEntity tk = taiKhoanRepository.findByTenDangNhap(username).orElseGet(() -> {
+            TaiKhoanNoiBoEntity moi = new TaiKhoanNoiBoEntity();
+            moi.setTenDangNhap(username);
+            moi.setEmail(username + "@nutridalat.vn");
+            return moi;
+        });
         tk.setMatKhauHash(passwordEncoder.encode(password));
         tk.setHoTen(hoTen);
-        tk.setEmail(username + "@nutridalat.vn");
         tk.setDangHoatDong(true);
-        tk.setVaiTros(new HashSet<>(Set.of(vt)));
+        if (tk.getVaiTros() == null) {
+            tk.setVaiTros(new HashSet<>());
+        }
+        tk.getVaiTros().add(vt);
         return taiKhoanRepository.save(tk);
     }
 

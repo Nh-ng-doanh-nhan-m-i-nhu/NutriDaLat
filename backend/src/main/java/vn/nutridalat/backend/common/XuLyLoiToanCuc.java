@@ -14,6 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class XuLyLoiToanCuc {
@@ -41,6 +42,12 @@ public class XuLyLoiToanCuc {
     public ResponseEntity<PhanHoiApi<Void>> xuLyKhongCoQuyen() {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(PhanHoiApi.thatBai("KHONG_CO_QUYEN", "Bạn không có quyền thực hiện thao tác này.", null));
+    }
+
+    @ExceptionHandler(XungDotIdempotencyException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyYeuCauTrungLap(XungDotIdempotencyException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(PhanHoiApi.thatBai("YEU_CAU_TRUNG_LAP", ex.getMessage()));
     }
 
     @ExceptionHandler(XungDotGiaCuocException.class)
@@ -86,6 +93,12 @@ public class XuLyLoiToanCuc {
     public ResponseEntity<PhanHoiApi<Void>> xuLyTrangThaiKhongHopLe(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(PhanHoiApi.thatBai("TRANG_THAI_KHONG_HOP_LE", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHttp(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(PhanHoiApi.thatBai("YEU_CAU_KHONG_THANH_CONG", ex.getReason()));
     }
 
     @ExceptionHandler(Exception.class)

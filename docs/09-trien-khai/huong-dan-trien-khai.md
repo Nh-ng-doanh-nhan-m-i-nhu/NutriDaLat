@@ -20,9 +20,11 @@
 
 ## 2. CẤU HÌNH CƠ SỞ DỮ LIỆU & FLYWAY MIGRATION
 
-Hệ thống quản lý toàn bộ 28 bảng và dữ liệu khởi tạo thông qua 2 file Flyway migration nằm tại `backend/src/main/resources/db/migration/`:
+Bản COD quản lý 30 bảng nghiệp vụ và dữ liệu khởi tạo qua các migration Flyway tại `backend/src/main/resources/db/migration/`:
 - `V1__initial_schema.sql`: 28 bảng, 41 quan hệ khóa ngoại, ràng buộc CHECK và khóa loại trừ Exclusion Constraint `btree_gist`.
 - `V2__seed_rbac_and_initial_data.sql`: 33 quyền nguyên tử, 3 vai trò chuẩn (`ADMIN`, `NHAN_VIEN_BAN_HANG`, `NHAN_VIEN_KHO`), 5 danh mục đặc sản, danh mục tỉnh/phường và biểu phí cước vận chuyển.
+
+- V3 thêm hai bảng `khuyen_mai` và `tin_nhan_chat`. Đơn hàng giữ mã ưu đãi và tiền giảm tại thời điểm đặt. Các đơn cũ được gán tiền giảm bằng 0.
 
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml

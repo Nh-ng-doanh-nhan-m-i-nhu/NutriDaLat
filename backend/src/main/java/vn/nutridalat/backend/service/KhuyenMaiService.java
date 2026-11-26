@@ -50,7 +50,7 @@ public class KhuyenMaiService {
         if (now.isBefore(km.getNgayBatDau())) {
             return KiemTraKhuyenMaiResponse.thatBai("Chương trình khuyến mãi chưa bắt đầu!");
         }
-        if (now.isAfter(km.getNgayKetThuc())) {
+        if (!now.isBefore(km.getNgayKetThuc())) {
             return KiemTraKhuyenMaiResponse.thatBai("Mã khuyến mãi đã hết hạn sử dụng!");
         }
 
@@ -95,23 +95,29 @@ public class KhuyenMaiService {
         List<KhuyenMaiEntity> list = Boolean.TRUE.equals(chiHoatDong)
                 ? repository.findByKichHoatTrueOrderByCreatedAtDesc()
                 : repository.findAllByOrderByCreatedAtDesc();
-        return list.stream().map(this::chuyenDto).toList();
+        return list.stream()
+                .filter(km -> !Boolean.TRUE.equals(chiHoatDong) || km.isHieuLuc())
+                .map(this::chuyenDto)
+                .toList();
     }
 
     @Transactional
     public KhuyenMaiDto luuKhuyenMai(LuuKhuyenMaiRequest req) {
         String code = req.maKhuyenMai().trim().toUpperCase(Locale.ROOT);
-        KhuyenMaiEntity entity;
-
-        if (req.id() != null) {
-            entity = repository.findById(req.id())
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mã khuyến mãi ID " + req.id()));
-        } else {
-            if (repository.findByMaKhuyenMaiIgnoreCase(code).isPresent()) {
-                throw new IllegalArgumentException("Mã khuyến mãi [" + code + "] đã tồn tại trong hệ thống!");
-            }
-            entity = new KhuyenMaiEntity();
+        if ((req.phanTramGiam() == null) == (req.soTienGiam() == null)) {
+            throw new IllegalArgumentException("Chọn đúng một hình thức giảm giá.");
         }
+        if (!req.ngayBatDau().isBefore(req.ngayKetThuc())) {
+            throw new IllegalArgumentException("Thời gian bắt đầu phải trước thời gian kết thúc.");
+        }
+        repository.findByMaKhuyenMaiIgnoreCase(code)
+                .filter(km -> !km.getId().equals(req.id()))
+                .ifPresent(km -> {
+                    throw new IllegalArgumentException("Mã khuyến mãi đã tồn tại.");
+                });
+
+        KhuyenMaiEntity entity = req.id() == null ? new KhuyenMaiEntity() : repository.findById(req.id())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mã khuyến mãi."));
 
         entity.setMaKhuyenMai(code);
         entity.setTenKhuyenMai(req.tenKhuyenMai().trim());

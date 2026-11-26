@@ -54,23 +54,23 @@ class XacThucControllerTest {
 
     @BeforeEach
     void setupData() {
-        QuyenEntity qTaoDanhMuc = new QuyenEntity();
+        QuyenEntity qTaoDanhMuc = quyenRepository.findByMa("DANH_MUC_TAO").orElseGet(QuyenEntity::new);
         qTaoDanhMuc.setMa("DANH_MUC_TAO");
         qTaoDanhMuc.setTen("Tạo danh mục");
         quyenRepository.save(qTaoDanhMuc);
 
-        QuyenEntity qXemTonKho = new QuyenEntity();
+        QuyenEntity qXemTonKho = quyenRepository.findByMa("TON_KHO_XEM").orElseGet(QuyenEntity::new);
         qXemTonKho.setMa("TON_KHO_XEM");
         qXemTonKho.setTen("Xem tồn kho");
         quyenRepository.save(qXemTonKho);
 
-        VaiTroEntity vtAdmin = new VaiTroEntity();
+        VaiTroEntity vtAdmin = vaiTroRepository.findByMa("ADMIN").orElseGet(VaiTroEntity::new);
         vtAdmin.setMa("ADMIN");
         vtAdmin.setTen("Quản trị viên");
         vtAdmin.setQuyens(new HashSet<>(Set.of(qTaoDanhMuc, qXemTonKho)));
         vaiTroRepository.save(vtAdmin);
 
-        VaiTroEntity vtNhanVien = new VaiTroEntity();
+        VaiTroEntity vtNhanVien = vaiTroRepository.findByMa("NHAN_VIEN_KHO").orElseGet(VaiTroEntity::new);
         vtNhanVien.setMa("NHAN_VIEN_KHO");
         vtNhanVien.setTen("Nhân viên kho");
         vtNhanVien.setQuyens(new HashSet<>(Set.of(qXemTonKho))); // Không có DANH_MUC_TAO

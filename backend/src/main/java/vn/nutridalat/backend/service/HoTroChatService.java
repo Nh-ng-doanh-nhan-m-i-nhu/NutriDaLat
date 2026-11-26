@@ -1,17 +1,29 @@
 package vn.nutridalat.backend.service;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nutridalat.backend.entity.TinNhanChatEntity;
 import vn.nutridalat.backend.repository.TinNhanChatRepository;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 
 @Service
 public class HoTroChatService {
 
+    public static final String DINH_DANG_MA_PHIEN = "[0-9a-f]{64}";
+    private static final String DINH_DANG_KHOA_PHIEN = "[A-Za-z0-9_-]{43}";
+
+    private final SecureRandom secureRandom = new SecureRandom();
     private final TinNhanChatRepository repository;
 
     public HoTroChatService(TinNhanChatRepository repository) {
@@ -28,30 +40,43 @@ public class HoTroChatService {
     ) {}
 
     public record GuiTinNhanRequest(
-            String phienChatId,
-            String tenNguoiGui,
-            String noiDung
+            @Size(max = 100) String tenNguoiGui,
+            @NotBlank @Size(max = 2000) String noiDung
     ) {}
 
+    public String taoKhoaPhien() {
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    public String maPhienTuKhoa(String khoaPhien) {
+        if (khoaPhien == null || !khoaPhien.matches(DINH_DANG_KHOA_PHIEN)) {
+            return null;
+        }
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(khoaPhien.getBytes(StandardCharsets.US_ASCII));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Thiếu thuật toán SHA-256", ex);
+        }
+    }
+
     public List<TinNhanDto> layLichSu(String phienChatId) {
-        if (phienChatId == null || phienChatId.isBlank()) {
+        if (phienChatId == null || !phienChatId.matches(DINH_DANG_MA_PHIEN)) {
             return List.of();
         }
-        return repository.findByPhienChatIdOrderByCreatedAtAsc(phienChatId.trim())
+        return repository.findByPhienChatIdOrderByCreatedAtAscIdAsc(phienChatId)
                 .stream()
                 .map(t -> new TinNhanDto(t.getId(), t.getPhienChatId(), t.getTenNguoiGui(), t.getVaiTroNguoiGui(), t.getNoiDung(), t.getCreatedAt()))
                 .toList();
     }
 
     @Transactional
-    public List<TinNhanDto> khachGuiTinNhan(GuiTinNhanRequest req) {
+    public List<TinNhanDto> khachGuiTinNhan(String phienId, GuiTinNhanRequest req) {
         if (req.noiDung() == null || req.noiDung().isBlank()) {
             throw new IllegalArgumentException("Nội dung tin nhắn không được để trống");
         }
-        String phienId = (req.phienChatId() != null && !req.phienChatId().isBlank())
-                ? req.phienChatId().trim()
-                : "guest_" + System.currentTimeMillis();
-
         String ten = (req.tenNguoiGui() != null && !req.tenNguoiGui().isBlank())
                 ? req.tenNguoiGui().trim()
                 : "Khách hàng";
@@ -75,6 +100,10 @@ public class HoTroChatService {
         if (noiDung == null || noiDung.isBlank()) {
             throw new IllegalArgumentException("Nội dung phản hồi không được để trống");
         }
+        if (phienChatId == null || !phienChatId.matches(DINH_DANG_MA_PHIEN)
+                || !repository.existsByPhienChatId(phienChatId)) {
+            throw new IllegalArgumentException("Phiên chat không tồn tại");
+        }
         TinNhanChatEntity staffMsg = new TinNhanChatEntity(
                 phienChatId.trim(),
                 tenNhanVien != null ? tenNhanVien : "Chuyên viên NutriDaLat",
@@ -93,7 +122,7 @@ public class HoTroChatService {
     private String sinhCauTraLoiTuDong(String message) {
         String lower = message.toLowerCase(Locale.ROOT);
 
-        if (lower.contains("chào") || lower.contains("hi") || lower.contains("hello") || lower.contains("tư vấn")) {
+        if (lower.contains("chào") || lower.equals("hi") || lower.contains("hello") || lower.contains("tư vấn")) {
             return "Dạ NutriDaLat xin chào quý khách! Em là trợ lý tư vấn đặc sản Đà Lạt. Quý khách đang quan tâm đến Trà Oolong, Cà phê Cầu Đất, Bột Matcha, Hồng treo gió hay Hạt dinh dưỡng ạ?";
         }
         if (lower.contains("cà phê") || lower.contains("cafe") || lower.contains("cầu đất")) {
@@ -111,13 +140,13 @@ public class HoTroChatService {
         if (lower.contains("ship") || lower.contains("vận chuyển") || lower.contains("bao lâu") || lower.contains("giao hàng")) {
             return "Dạ NutriDaLat giao hàng toàn quốc từ kho Đà Lạt: Nội tỉnh Lâm Đồng giao trong 1-2 ngày, khu vực TP.HCM & Miền Nam từ 2-3 ngày, Miền Trung & Hà Nội từ 3-4 ngày. Cước phí được tự động tính toán chuẩn xác theo km.";
         }
-        if (lower.contains("thanh toán") || lower.contains("cod") || lower.contains("vnpay") || lower.contains("chuyển khoản")) {
-            return "Quý khách có thể chọn: 1) Thanh toán COD tiền mặt tận tay khi nhận hàng; hoặc 2) Thanh toán trực tuyến VNPay Sandbox qua quét mã QR/thẻ ATM/Visa bảo mật cao. Quý khách được đồng kiểm mở hộp kiểm tra đúng số lượng trước khi nhận!";
+        if (lower.contains("thanh toán") || lower.contains("cod") || lower.contains("chuyển khoản")) {
+            return "NutriDaLat áp dụng thanh toán COD. Quý khách thanh toán cho đơn vị giao hàng khi nhận hàng.";
         }
         if (lower.contains("khuyến mãi") || lower.contains("voucher") || lower.contains("mã giảm") || lower.contains("discount")) {
-            return "Hiện NutriDaLat đang có các mã ưu đãi đặc biệt: Nhập [NUTRIDALAT10] để được giảm 10% đơn hàng hoặc [FREESHIP] để giảm 30.000₫ cước vận chuyển tại trang Giỏ hàng & Thanh toán quý khách nhé!";
+            return "Quý khách có thể nhập một mã ưu đãi ở bước thanh toán. Hệ thống sẽ kiểm tra hiệu lực, điều kiện đơn và cập nhật tổng COD.";
         }
 
-        return "Cảm ơn quý khách đã gửi tin nhắn! Chuyên viên tư vấn NutriDaLat đã ghi nhận câu hỏi và sẽ phản hồi quý khách trong ít phút. Quý khách cũng có thể để lại số điện thoại để shop hỗ trợ nhanh nhất nhé!";
+        return "NutriDaLat đã nhận tin nhắn. Nhân viên sẽ trả lời trong hội thoại này khi có thể.";
     }
 }
