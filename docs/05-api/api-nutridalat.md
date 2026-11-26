@@ -444,7 +444,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ### 3.1. Xác thực & Tài khoản (FR-023 đến FR-026, FR-035, FR-036)
 
-#### `POST /api/v1/quan-tri/auth/dang-nhap`
+#### `POST /api/v1/xac-thuc/dang-nhap`
 - **Mục đích:** Đăng nhập nhân viên/admin bằng tài khoản nội bộ (FR-023, SEC-001..004).
 - **Request Body:**
 ```json
@@ -453,17 +453,21 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   "matKhau": "MatKhauBaoMat@123"
 }
 ```
-- **Phản hồi:** Trả về access token JWT ngắn hạn kèm thông tin tài khoản và danh sách mã quyền RBAC.
+- **Phản hồi:** Trả về access token JWT kèm thông tin tài khoản, mã quyền RBAC và cờ `doiMatKhauLanDau`.
 
-#### `POST /api/v1/quan-tri/auth/dang-xuat`
-- **Mục đích:** Vô hiệu hóa phiên làm việc hiện tại (FR-024).
+#### `POST /api/v1/xac-thuc/dang-xuat`
+- **Mục đích:** Ghi nhận đăng xuất hiện tại (FR-024). Việc thu hồi JWT theo phiên còn phụ thuộc quyết định thiết kế phiên đăng nhập.
 
-#### `POST /api/v1/quan-tri/auth/doi-mat-khau`
-- **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
+#### `PUT /api/v1/xac-thuc/doi-mat-khau`
+- **Mục đích:** Đổi mật khẩu cá nhân; mật khẩu mới tối thiểu 8 ký tự (FR-026).
+- **Request Body:** `matKhauCu`, `matKhauMoi`.
+- Tài khoản có `doiMatKhauLanDau = true` chỉ được gọi API đổi mật khẩu hoặc đăng xuất cho tới khi đổi thành công.
 
 #### `GET/POST /api/v1/quan-tri/tai-khoan`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.
 - **Mục đích:** Liệt kê và tạo tài khoản nội bộ; mật khẩu được băm, email chuẩn hóa chữ thường (FR-035).
+- **Phân trang danh sách:** `trang` (mặc định `0`), `kichThuoc` (mặc định `10`, tối đa `50`), `tuKhoa`, `vaiTro`, `trangThai` (`ACTIVE`, `LOCKED`, `ALL`). Response có `content`, `number`, `size`, `totalPages`, `totalElements`, cùng các tổng số liệu toàn hệ thống.
+- Tài khoản mới và tài khoản được đặt lại mật khẩu phải đổi mật khẩu ở lần đăng nhập tiếp theo.
 
 #### `PUT /api/v1/quan-tri/tai-khoan/{id}`
 - **Quyền:** `TAI_KHOAN_QUAN_LY`.

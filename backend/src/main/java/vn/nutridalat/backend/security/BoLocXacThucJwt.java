@@ -40,6 +40,13 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
                 UserDetails userDetails = dichVuChiTietNguoiDung.loadUserByUsername(tenDangNhap);
 
                 if (userDetails.isEnabled()) {
+                    if (userDetails instanceof TaiKhoanPrincipal principal
+                            && principal.isDoiMatKhauLanDau()
+                            && !duocPhepKhiDoiMatKhauLanDau(request)) {
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                                "Vui lòng đổi mật khẩu trước khi tiếp tục sử dụng hệ thống");
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
@@ -61,5 +68,13 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
             return bearerToken.substring(7);
         }
         return null;
+    }
+
+    private boolean duocPhepKhiDoiMatKhauLanDau(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return ("PUT".equalsIgnoreCase(request.getMethod())
+                        && "/api/v1/xac-thuc/doi-mat-khau".equals(path))
+                || ("POST".equalsIgnoreCase(request.getMethod())
+                        && "/api/v1/xac-thuc/dang-xuat".equals(path));
     }
 }

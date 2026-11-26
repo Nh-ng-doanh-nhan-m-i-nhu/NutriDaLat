@@ -206,7 +206,9 @@ async function xuLyDangNhap() {
     // 1. Gọi API xác thực thật của Spring Boot
     const res = await xacThucStore.dangNhap(tenDangNhap.value.trim(), matKhau.value)
     const vaiTros = res?.vaiTros || []
-    const dichDen = (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) ? '/admin' : '/nv'
+    const dichDen = res?.doiMatKhauLanDau
+      ? '/doi-mat-khau'
+      : ((vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) ? '/admin' : '/nv')
 
     // 2. Xác thực thành công -> Khóa tương tác và bắt đầu animation chuyển cảnh
     busy.value = true

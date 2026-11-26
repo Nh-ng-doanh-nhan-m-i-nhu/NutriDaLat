@@ -40,7 +40,7 @@
             <Users :size="18" />
           </span>
         </div>
-        <strong>{{ danhSachTaiKhoan.length }}</strong>
+        <strong>{{ tongSoTaiKhoan }}</strong>
         <small>Hệ thống nội bộ NutriDaLat</small>
       </div>
 
@@ -120,7 +120,7 @@
         </div>
 
         <div class="col-12 col-md-2 text-md-end text-muted small">
-          <span>Hiển thị <strong>{{ danhSachDaLoc.length }}</strong> / {{ danhSachTaiKhoan.length }}</span>
+          <span>Hiển thị <strong>{{ danhSachTaiKhoan.length }}</strong> / {{ tongSoKetQua }}</span>
         </div>
       </div>
     </div>
@@ -170,7 +170,7 @@
 
             <!-- Row Item -->
             <tr v-else v-for="(tk, idx) in danhSachDaLoc" :key="tk.id">
-              <td class="ps-3 text-muted small fw-semibold">{{ idx + 1 }}</td>
+              <td class="ps-3 text-muted small fw-semibold">{{ trangHienTai * 10 + idx + 1 }}</td>
               <td>
                 <div class="d-flex align-items-center gap-2.5">
                   <div
@@ -300,6 +300,14 @@
           </tbody>
         </table>
     </div>
+
+    <nav class="d-flex align-items-center justify-content-between gap-3 mb-4" aria-label="Phân trang tài khoản">
+      <span class="small text-muted">Trang {{ soTrang ? trangHienTai + 1 : 0 }} / {{ soTrang }}</span>
+      <div class="d-flex gap-2">
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" type="button" :disabled="dangTai || trangHienTai === 0" @click="doiTrang(trangHienTai - 1)">Trước</button>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" type="button" :disabled="dangTai || trangHienTai + 1 >= soTrang" @click="doiTrang(trangHienTai + 1)">Tiếp</button>
+      </div>
+    </nav>
 
     <!-- 6. Modal Thêm Nhân Sự Mới -->
     <div v-if="hienModalTao" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
@@ -565,7 +573,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import {
   Users,
   UserPlus,
@@ -596,6 +604,13 @@ const xacThucStore = useXacThucStore()
 // State dữ liệu
 const danhSachTaiKhoan = ref([])
 const danhSachVaiTro = ref([])
+const tongSoKetQua = ref(0)
+const tongSoTaiKhoan = ref(0)
+const soTaiKhoanHoatDong = ref(0)
+const soTaiKhoanBiKhoa = ref(0)
+const soQuanTriVien = ref(0)
+const trangHienTai = ref(0)
+const soTrang = ref(0)
 const dangTai = ref(false)
 const dangLuu = ref(false)
 const dangCapNhatId = ref(null)
@@ -643,46 +658,7 @@ const formVaiTro = reactive({
 })
 
 // Metrics
-const soTaiKhoanHoatDong = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => tk.dangHoatDong).length
-})
-
-const soTaiKhoanBiKhoa = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => !tk.dangHoatDong).length
-})
-
-const soQuanTriVien = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) =>
-    tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === 'ADMIN')
-  ).length
-})
-
-// Danh sách sau khi lọc
-const danhSachDaLoc = computed(() => {
-  return danhSachTaiKhoan.value.filter((tk) => {
-    // Lọc theo từ khóa
-    if (boLoc.tuKhoa && boLoc.tuKhoa.trim()) {
-      const kw = boLoc.tuKhoa.toLowerCase().trim()
-      const matchUser = tk.tenDangNhap?.toLowerCase().includes(kw)
-      const matchName = tk.hoTen?.toLowerCase().includes(kw)
-      const matchEmail = tk.email?.toLowerCase().includes(kw)
-      const matchPhone = tk.soDienThoai?.includes(kw)
-      if (!matchUser && !matchName && !matchEmail && !matchPhone) return false
-    }
-
-    // Lọc theo vai trò
-    if (boLoc.vaiTro) {
-      const hasRole = tk.vaiTros && tk.vaiTros.some((vt) => vt.ma === boLoc.vaiTro)
-      if (!hasRole) return false
-    }
-
-    // Lọc theo trạng thái
-    if (boLoc.trangThai === 'ACTIVE' && !tk.dangHoatDong) return false
-    if (boLoc.trangThai === 'LOCKED' && tk.dangHoatDong) return false
-
-    return true
-  })
-})
+const danhSachDaLoc = computed(() => danhSachTaiKhoan.value)
 
 // Helper checks
 function laAdminGoc(tk) {
@@ -747,24 +723,63 @@ function dinhDangNgayNgan(dateStr) {
 
 // API Calls
 async function taiDuLieuTaiKhoan() {
+  const soTrangTai = ++lanTaiDuLieu
   dangTai.value = true
   try {
-    const resUsers = await goiApi('/quan-tri/tai-khoan')
+    const query = new URLSearchParams({ trang: String(trangHienTai.value), kichThuoc: '10' })
+    if (boLoc.tuKhoa.trim()) query.set('tuKhoa', boLoc.tuKhoa.trim())
+    if (boLoc.vaiTro) query.set('vaiTro', boLoc.vaiTro)
+    if (boLoc.trangThai !== 'ALL') query.set('trangThai', boLoc.trangThai)
+    const resUsers = await goiApi(`/quan-tri/tai-khoan?${query}`)
+    if (soTrangTai !== lanTaiDuLieu) return
     if (resUsers.thanhCong && resUsers.duLieu) {
-      danhSachTaiKhoan.value = resUsers.duLieu
+      const trang = resUsers.duLieu
+      if (trang.totalPages > 0 && trang.number >= trang.totalPages) {
+        trangHienTai.value = trang.totalPages - 1
+        taiDuLieuTaiKhoan()
+        return
+      }
+      danhSachTaiKhoan.value = trang.content || []
+      tongSoKetQua.value = trang.totalElements || 0
+      soTrang.value = trang.totalPages || 0
+      trangHienTai.value = trang.number || 0
+      tongSoTaiKhoan.value = trang.tongSoTaiKhoan || 0
+      soTaiKhoanHoatDong.value = trang.soTaiKhoanHoatDong || 0
+      soTaiKhoanBiKhoa.value = trang.soTaiKhoanBiKhoa || 0
+      soQuanTriVien.value = trang.soQuanTriVien || 0
     }
 
-    const resRoles = await goiApi('/quan-tri/vai-tro')
-    if (resRoles.thanhCong && resRoles.duLieu) {
-      danhSachVaiTro.value = resRoles.duLieu
+    if (danhSachVaiTro.value.length === 0) {
+      const resRoles = await goiApi('/quan-tri/vai-tro')
+      if (resRoles.thanhCong && resRoles.duLieu) danhSachVaiTro.value = resRoles.duLieu
     }
   } catch (err) {
     thongBao.noiDung = 'Không thể tải danh sách tài khoản: ' + (err.message || 'Lỗi kết nối')
     thongBao.loai = 'danger'
   } finally {
-    dangTai.value = false
+    if (soTrangTai === lanTaiDuLieu) dangTai.value = false
   }
 }
+
+let lanTaiDuLieu = 0
+let boHenTimKiem
+
+function doiTrang(trangMoi) {
+  if (trangMoi < 0 || trangMoi >= soTrang.value) return
+  trangHienTai.value = trangMoi
+  taiDuLieuTaiKhoan()
+}
+
+watch(() => [boLoc.vaiTro, boLoc.trangThai], () => {
+  trangHienTai.value = 0
+  taiDuLieuTaiKhoan()
+})
+
+watch(() => boLoc.tuKhoa, () => {
+  clearTimeout(boHenTimKiem)
+  trangHienTai.value = 0
+  boHenTimKiem = setTimeout(taiDuLieuTaiKhoan, 300)
+})
 
 function moModalTaoTaiKhoan() {
   formTao.tenDangNhap = ''
@@ -793,6 +808,7 @@ async function xuLyTaoTaiKhoan() {
 
     if (res.thanhCong) {
       hienModalTao.value = false
+      trangHienTai.value = 0
       thongBao.noiDung = 'Đã tạo tài khoản ' + formTao.tenDangNhap + ' thành công!'
       thongBao.loai = 'success'
       await taiDuLieuTaiKhoan()
@@ -864,6 +880,7 @@ async function xacNhanDoiTrangThai(tk) {
       tk.dangHoatDong = !tk.dangHoatDong
       thongBao.noiDung = `Đã ${hanhDong} tài khoản @${tk.tenDangNhap} thành công!`
       thongBao.loai = 'success'
+      await taiDuLieuTaiKhoan()
     } else {
       thongBao.noiDung = res.thongDiep || 'Cập nhật thất bại'
       thongBao.loai = 'danger'
@@ -913,6 +930,7 @@ async function xuLyDatLaiMatKhau() {
       hienModalMatKhau.value = false
       thongBao.noiDung = `Đã đặt lại mật khẩu cho @${taiKhoanDangChon.value.tenDangNhap} thành công!`
       thongBao.loai = 'success'
+      await taiDuLieuTaiKhoan()
     } else {
       loiModal.value = res.thongDiep || 'Đặt lại mật khẩu thất bại'
     }
@@ -961,6 +979,10 @@ async function xuLyCapNhatVaiTro() {
 
 onMounted(() => {
   taiDuLieuTaiKhoan()
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(boHenTimKiem)
 })
 </script>
 

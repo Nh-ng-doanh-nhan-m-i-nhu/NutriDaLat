@@ -142,6 +142,14 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     }
   }
 
+  function danhDauDaDoiMatKhauLanDau() {
+    if (!nguoiDung.value) return
+    nguoiDung.value = { ...nguoiDung.value, doiMatKhauLanDau: false }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
+    }
+  }
+
   return {
     token,
     nguoiDung,
@@ -152,5 +160,6 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     dangNhap,
     layThongTinHienTai,
     dangXuat,
+    danhDauDaDoiMatKhauLanDau,
   }
 })

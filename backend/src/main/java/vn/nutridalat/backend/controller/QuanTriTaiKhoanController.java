@@ -1,8 +1,10 @@
 package vn.nutridalat.backend.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -54,30 +56,35 @@ public class QuanTriTaiKhoanController {
 
     @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
     @GetMapping("/tai-khoan")
-    public ResponseEntity<PhanHoiApi<List<TaiKhoanQuanTriDto>>> layDanhSachTaiKhoan(
+    @Transactional(readOnly = true)
+    public ResponseEntity<PhanHoiApi<TrangTaiKhoanQuanTriDto>> layDanhSachTaiKhoan(
             @RequestParam(required = false) String tuKhoa,
-            @RequestParam(required = false) String vaiTro
+            @RequestParam(required = false) String vaiTro,
+            @RequestParam(required = false) String trangThai,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "10") int kichThuoc
     ) {
-        List<TaiKhoanNoiBoEntity> danhSach = taiKhoanRepository.findAll();
-
-        List<TaiKhoanQuanTriDto> ketQua = danhSach.stream()
-                .filter(tk -> {
-                    if (tuKhoa == null || tuKhoa.isBlank()) return true;
-                    String kw = tuKhoa.toLowerCase().trim();
-                    boolean matchUser = tk.getTenDangNhap() != null && tk.getTenDangNhap().toLowerCase().contains(kw);
-                    boolean matchName = tk.getHoTen() != null && tk.getHoTen().toLowerCase().contains(kw);
-                    boolean matchEmail = tk.getEmail() != null && tk.getEmail().toLowerCase().contains(kw);
-                    boolean matchPhone = tk.getSoDienThoai() != null && tk.getSoDienThoai().contains(kw);
-                    return matchUser || matchName || matchEmail || matchPhone;
-                })
-                .filter(tk -> {
-                    if (vaiTro == null || vaiTro.isBlank()) return true;
-                    return tk.getVaiTros().stream().anyMatch(v -> v.getMa().equalsIgnoreCase(vaiTro));
-                })
-                .map(this::chuyenThanhDto)
-                .sorted(Comparator.comparing(TaiKhoanQuanTriDto::id))
-                .toList();
-
+        String tuKhoaChuanHoa = tuKhoa == null || tuKhoa.isBlank() ? null : tuKhoa.trim();
+        String vaiTroChuanHoa = vaiTro == null || vaiTro.isBlank() ? null : vaiTro.trim();
+        Boolean dangHoatDong = switch (trangThai == null ? "" : trangThai.trim().toUpperCase(Locale.ROOT)) {
+            case "ACTIVE" -> true;
+            case "LOCKED" -> false;
+            case "", "ALL" -> null;
+            default -> throw new IllegalArgumentException("Trạng thái lọc không hợp lệ");
+        };
+        Page<TaiKhoanNoiBoEntity> page = taiKhoanRepository.timKiemQuanTri(
+                tuKhoaChuanHoa,
+                vaiTroChuanHoa,
+                dangHoatDong,
+                PageRequest.of(Math.max(0, trang), Math.max(1, Math.min(kichThuoc, 50)), Sort.by("id").ascending())
+        );
+        TrangTaiKhoanQuanTriDto ketQua = new TrangTaiKhoanQuanTriDto(
+                page.getContent().stream().map(this::chuyenThanhDto).toList(),
+                page.getNumber(), page.getSize(), page.getTotalPages(), page.getTotalElements(),
+                page.isFirst(), page.isLast(), taiKhoanRepository.count(),
+                taiKhoanRepository.countByDangHoatDongTrue(), taiKhoanRepository.countByDangHoatDongFalse(),
+                taiKhoanRepository.demTatCaAdmin()
+        );
         return ResponseEntity.ok(PhanHoiApi.thanhCong(ketQua));
     }
 

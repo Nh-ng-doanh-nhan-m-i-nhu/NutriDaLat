@@ -11,6 +11,8 @@ import DaiLy from '@/views/DaiLy.vue'
 import BlogDacSan from '@/views/BlogDacSan.vue'
 import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
 import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
+import DoiMatKhauBatBuoc from '@/views/DoiMatKhauBatBuoc.vue'
+import { useXacThucStore } from '@/stores/xacThuc'
 
 const routes = [
   {
@@ -82,6 +84,12 @@ const routes = [
     meta: { tieuDe: 'Đăng nhập hệ thống — NutriDaLat' },
   },
   {
+    path: '/doi-mat-khau',
+    name: 'doi-mat-khau-bat-buoc',
+    component: DoiMatKhauBatBuoc,
+    meta: { tieuDe: 'Đổi mật khẩu — NutriDaLat', chiCanDangNhap: true },
+  },
+  {
     path: '/admin',
     alias: ['/admin/don-hang', '/quan-tri/don-hang'],
     name: 'quan-tri-admin',
@@ -103,6 +111,19 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   },
+})
+
+router.beforeEach((to) => {
+  const xacThuc = useXacThucStore()
+  if (to.name === 'doi-mat-khau-bat-buoc') {
+    if (!xacThuc.daDangNhap) return { name: 'dang-nhap' }
+    return true
+  }
+  if (xacThuc.daDangNhap && xacThuc.nguoiDung?.doiMatKhauLanDau) {
+    return { name: 'doi-mat-khau-bat-buoc' }
+  }
+  if (to.meta.chiCanDangNhap && !xacThuc.daDangNhap) return { name: 'dang-nhap' }
+  return true
 })
 
 router.afterEach((to) => {
