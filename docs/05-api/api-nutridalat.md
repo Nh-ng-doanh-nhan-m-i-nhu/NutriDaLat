@@ -461,8 +461,23 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 #### `POST /api/v1/quan-tri/auth/doi-mat-khau`
 - **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
 
-#### `GET /api/v1/quan-tri/tai-khoan` & `POST /api/v1/quan-tri/tai-khoan`
-- **Mục đích:** Quản lý tài khoản nội bộ (Admin duy nhất có quyền `TAI_KHOAN_QUAN_LY`) (FR-035).
+#### `GET/POST /api/v1/quan-tri/tai-khoan`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Liệt kê và tạo tài khoản nội bộ; mật khẩu được băm, email chuẩn hóa chữ thường (FR-035).
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Cập nhật họ tên, email và số điện thoại; email phải duy nhất.
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}/trang-thai`, `/{id}/vai-tro`, `/{id}/dat-lai-mat-khau`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Khóa/mở khóa, gán vai trò và đặt lại mật khẩu. Không cho tự đổi vai trò hoặc khóa Admin cuối cùng.
+
+#### `GET /api/v1/quan-tri/vai-tro`
+- **Quyền:** `TAI_KHOAN_QUAN_LY` hoặc `VAI_TRO_QUAN_LY`.
+
+#### `GET /api/v1/quan-tri/quyen`, `PUT /api/v1/quan-tri/vai-tro/{id}/quyen`
+- **Quyền:** `PHAN_QUYEN_QUAN_LY`; ma trận quyền của `ADMIN` không thể sửa.
 
 ---
 

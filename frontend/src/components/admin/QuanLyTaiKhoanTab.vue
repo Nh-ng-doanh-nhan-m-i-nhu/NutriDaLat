@@ -262,6 +262,12 @@
                   </button>
                   <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1">
                     <li>
+                      <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalSuaThongTin(tk)">
+                        <Pencil :size="15" class="text-primary" />
+                        <span>Sửa thông tin</span>
+                      </button>
+                    </li>
+                    <li>
                       <button class="dropdown-item d-flex align-items-center gap-2 small py-2 rounded-2" @click="moModalSuaVaiTro(tk)">
                         <ShieldCheck :size="15" class="text-primary" />
                         <span>Phân bổ vai trò</span>
@@ -327,7 +333,7 @@
                   v-model="formTao.matKhau"
                   :type="hienMatKhau ? 'text' : 'password'"
                   class="form-control"
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Nhập mật khẩu khởi tạo"
                   required
                 />
                 <button
@@ -339,6 +345,9 @@
                   <EyeOff v-else :size="14" />
                 </button>
               </div>
+              <button type="button" class="btn btn-link btn-sm p-0 mt-2 x-small text-decoration-none" @click="formTao.matKhau = sinhMatKhauNgauNhien()">
+                Tạo mật khẩu ngẫu nhiên an toàn
+              </button>
             </div>
 
             <div class="col-12">
@@ -407,6 +416,32 @@
             <button type="submit" class="btn btn-nutridalat btn-sm px-4 rounded-3 fw-semibold" :disabled="dangLuu">
               <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span>
               <span>Tạo Tài Khoản</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal cập nhật hồ sơ tài khoản -->
+    <div v-if="hienModalSuaThongTin" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
+      <div class="card border-0 shadow-lg rounded-4 modal-box overflow-hidden" style="max-width: 480px; width: 100%;">
+        <div class="modal-header bg-pine text-white p-3.5 d-flex align-items-center justify-content-between">
+          <h2 class="modal-title h6 fw-bold mb-0">Cập nhật thông tin tài khoản</h2>
+          <button type="button" class="btn-close btn-close-white" aria-label="Đóng" @click="hienModalSuaThongTin = false"></button>
+        </div>
+        <form class="card-body p-4" @submit.prevent="xuLyCapNhatThongTin">
+          <p class="small text-muted">Tên đăng nhập và mật khẩu được quản lý riêng.</p>
+          <label for="sua-ho-ten" class="form-label small fw-semibold">Họ và tên</label>
+          <input id="sua-ho-ten" v-model="formSua.hoTen" class="form-control mb-3" maxlength="180" required />
+          <label for="sua-email" class="form-label small fw-semibold">Email</label>
+          <input id="sua-email" v-model="formSua.email" class="form-control mb-3" type="email" maxlength="254" />
+          <label for="sua-so-dien-thoai" class="form-label small fw-semibold">Số điện thoại</label>
+          <input id="sua-so-dien-thoai" v-model="formSua.soDienThoai" class="form-control" maxlength="30" />
+          <div v-if="loiModal" class="alert alert-danger py-2 px-3 small mt-3 mb-0" role="alert">{{ loiModal }}</div>
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm" @click="hienModalSuaThongTin = false">Hủy</button>
+            <button type="submit" class="btn btn-nutridalat btn-sm px-4" :disabled="dangLuu">
+              <span v-if="dangLuu" class="spinner-border spinner-border-sm me-1"></span> Lưu thay đổi
             </button>
           </div>
         </form>
@@ -542,6 +577,7 @@ import {
   X,
   RotateCw,
   MoreVertical,
+  Pencil,
   Mail,
   Phone,
   KeyRound,
@@ -579,6 +615,7 @@ const thongBao = reactive({
 
 // Modals
 const hienModalTao = ref(false)
+const hienModalSuaThongTin = ref(false)
 const hienModalMatKhau = ref(false)
 const hienModalVaiTro = ref(false)
 const taiKhoanDangChon = ref(null)
@@ -598,6 +635,8 @@ const formTao = reactive({
 const formMatKhau = reactive({
   matKhauMoi: '',
 })
+
+const formSua = reactive({ hoTen: '', email: '', soDienThoai: '' })
 
 const formVaiTro = reactive({
   vaiTroIds: [],
@@ -729,7 +768,7 @@ async function taiDuLieuTaiKhoan() {
 
 function moModalTaoTaiKhoan() {
   formTao.tenDangNhap = ''
-  formTao.matKhau = 'Nutri@123456'
+  formTao.matKhau = ''
   formTao.hoTen = ''
   formTao.email = ''
   formTao.soDienThoai = ''
@@ -762,6 +801,40 @@ async function xuLyTaoTaiKhoan() {
     }
   } catch (err) {
     loiModal.value = err.message || 'Lỗi xử lý hệ thống'
+  } finally {
+    dangLuu.value = false
+  }
+}
+
+function moModalSuaThongTin(tk) {
+  taiKhoanDangChon.value = tk
+  formSua.hoTen = tk.hoTen || ''
+  formSua.email = tk.email || ''
+  formSua.soDienThoai = tk.soDienThoai || ''
+  loiModal.value = ''
+  hienModalSuaThongTin.value = true
+}
+
+async function xuLyCapNhatThongTin() {
+  if (!taiKhoanDangChon.value) return
+  dangLuu.value = true
+  loiModal.value = ''
+  try {
+    const res = await goiApi(`/quan-tri/tai-khoan/${taiKhoanDangChon.value.id}`, {
+      method: 'PUT',
+      body: JSON.stringify(formSua),
+    })
+    if (res.thanhCong && res.duLieu) {
+      const viTri = danhSachTaiKhoan.value.findIndex((tk) => tk.id === res.duLieu.id)
+      if (viTri !== -1) danhSachTaiKhoan.value[viTri] = res.duLieu
+      hienModalSuaThongTin.value = false
+      thongBao.noiDung = 'Đã cập nhật thông tin tài khoản.'
+      thongBao.loai = 'success'
+    } else {
+      loiModal.value = res.thongDiep || 'Cập nhật thông tin thất bại'
+    }
+  } catch (err) {
+    loiModal.value = err.message || 'Lỗi hệ thống'
   } finally {
     dangLuu.value = false
   }
@@ -811,13 +884,15 @@ function moModalDatLaiMatKhau(tk) {
 }
 
 function taoMatKhauNgauNhien() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*'
-  let pass = ''
-  for (let i = 0; i < 10; i++) {
-    pass += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  formMatKhau.matKhauMoi = pass
+  formMatKhau.matKhauMoi = sinhMatKhauNgauNhien()
   hienMatKhauMoi.value = true
+}
+
+function sinhMatKhauNgauNhien() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*'
+  const randomBytes = new Uint8Array(16)
+  crypto.getRandomValues(randomBytes)
+  return Array.from(randomBytes, (byte) => chars.charAt(byte % chars.length)).join('')
 }
 
 async function xuLyDatLaiMatKhau() {
