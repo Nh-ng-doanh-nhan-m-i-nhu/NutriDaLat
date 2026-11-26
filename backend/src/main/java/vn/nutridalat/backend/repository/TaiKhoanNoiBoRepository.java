@@ -3,12 +3,14 @@ package vn.nutridalat.backend.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.nutridalat.backend.entity.TaiKhoanNoiBoEntity;
 
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface TaiKhoanNoiBoRepository extends JpaRepository<TaiKhoanNoiBoEntity, Long> {
@@ -27,6 +29,10 @@ public interface TaiKhoanNoiBoRepository extends JpaRepository<TaiKhoanNoiBoEnti
 
     @Query("SELECT COUNT(DISTINCT tk.id) FROM TaiKhoanNoiBoEntity tk JOIN tk.vaiTros vt WHERE vt.ma = 'ADMIN'")
     long demTatCaAdmin();
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT tk FROM TaiKhoanNoiBoEntity tk WHERE LOWER(tk.tenDangNhap) = 'admin'")
+    Optional<TaiKhoanNoiBoEntity> khoaTaiKhoanQuanTriGoc();
 
     @Query(value = """
         SELECT DISTINCT tk FROM TaiKhoanNoiBoEntity tk

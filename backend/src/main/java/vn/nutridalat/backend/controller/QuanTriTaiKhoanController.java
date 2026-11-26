@@ -182,9 +182,12 @@ public class QuanTriTaiKhoanController {
         }
 
         boolean laAdmin = tk.getVaiTros().stream().anyMatch(vt -> "ADMIN".equalsIgnoreCase(vt.getMa()));
-        if (laAdmin && Boolean.TRUE.equals(tk.getDangHoatDong()) && Boolean.FALSE.equals(request.dangHoatDong())
-                && taiKhoanRepository.demAdminDangHoatDong() <= 1) {
-            throw new IllegalArgumentException("Không thể khóa tài khoản Admin hoạt động cuối cùng");
+        if (laAdmin && Boolean.TRUE.equals(tk.getDangHoatDong()) && Boolean.FALSE.equals(request.dangHoatDong())) {
+            taiKhoanRepository.khoaTaiKhoanQuanTriGoc()
+                    .orElseThrow(() -> new IllegalStateException("Thiếu tài khoản quản trị gốc để khóa thao tác đồng thời"));
+            if (taiKhoanRepository.demAdminDangHoatDong() <= 1) {
+                throw new IllegalArgumentException("Không thể khóa tài khoản Admin hoạt động cuối cùng");
+            }
         }
 
         if (principal != null && principal.getId().equals(id) && Boolean.FALSE.equals(request.dangHoatDong())) {
@@ -238,9 +241,12 @@ public class QuanTriTaiKhoanController {
 
         boolean dangLaAdmin = tk.getVaiTros().stream().anyMatch(vt -> "ADMIN".equalsIgnoreCase(vt.getMa()));
         boolean seLaAdmin = vaiTros.stream().anyMatch(vt -> "ADMIN".equalsIgnoreCase(vt.getMa()));
-        if (dangLaAdmin && !seLaAdmin && Boolean.TRUE.equals(tk.getDangHoatDong())
-                && taiKhoanRepository.demAdminDangHoatDong() <= 1) {
-            throw new IllegalArgumentException("Không thể gỡ quyền Admin khỏi tài khoản Admin hoạt động cuối cùng");
+        if (dangLaAdmin && !seLaAdmin && Boolean.TRUE.equals(tk.getDangHoatDong())) {
+            taiKhoanRepository.khoaTaiKhoanQuanTriGoc()
+                    .orElseThrow(() -> new IllegalStateException("Thiếu tài khoản quản trị gốc để khóa thao tác đồng thời"));
+            if (taiKhoanRepository.demAdminDangHoatDong() <= 1) {
+                throw new IllegalArgumentException("Không thể gỡ quyền Admin khỏi tài khoản Admin hoạt động cuối cùng");
+            }
         }
 
         tk.setVaiTros(vaiTros);
