@@ -1,6 +1,8 @@
 package vn.nutridalat.backend.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -14,6 +16,7 @@ public class CauHinhTrangChuEntity {
     @Column(name = "ma_cau_hinh", nullable = false, unique = true, length = 80)
     private String maCauHinh;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "du_lieu", nullable = false, columnDefinition = "jsonb")
     private String duLieu;
 

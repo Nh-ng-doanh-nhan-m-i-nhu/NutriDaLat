@@ -9,7 +9,9 @@ import java.util.List;
 
 @Repository
 public interface TinNhanChatRepository extends JpaRepository<TinNhanChatEntity, Long> {
-    List<TinNhanChatEntity> findByPhienChatIdOrderByCreatedAtAsc(String phienChatId);
+    List<TinNhanChatEntity> findByPhienChatIdOrderByCreatedAtAscIdAsc(String phienChatId);
+
+    boolean existsByPhienChatId(String phienChatId);
 
     @Query("SELECT t.phienChatId FROM TinNhanChatEntity t GROUP BY t.phienChatId ORDER BY MAX(t.createdAt) DESC")
     List<String> findRecentPhienChatIds();

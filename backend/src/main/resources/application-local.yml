@@ -19,17 +19,10 @@ server:
 
 nutridalat:
   cors:
-    allowed-origins: http://localhost:5173,http://localhost:3000
+    allowed-origins: http://localhost:1573,http://localhost:5173,http://localhost:3000
   jwt:
     secret: NutriDaLatLocalDemoSecretKeyMustBeAtLeast256BitsLong2026!
     expiration-ms: 86400000
   quote:
     secret: NutriDaLatLocalQuoteSigningSecretKeyAtLeast256Bits2026!
     ttl-minutes: 15
-
-vnpay:
-  tmn-code: NUTRIDALAT
-  hash-secret: NUTRIDALATHASHSECRET2026TESTKEY
-  pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-  return-url: http://localhost:8085/api/v1/cong-khai/thanh-toan/vnpay/return
-  frontend-redirect-url: http://localhost:5173/ket-qua-dat-hang

@@ -2,19 +2,9 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { goiApi } from '@/services/apiClient'
 
-function layNguoiDungLuu() {
-  if (typeof localStorage === 'undefined') return null
-  try {
-    const raw = localStorage.getItem('nutridalat_user')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
 export const useXacThucStore = defineStore('xacThuc', () => {
   const token = ref(typeof localStorage !== 'undefined' ? localStorage.getItem('nutridalat_token') || '' : '')
-  const nguoiDung = ref(layNguoiDungLuu())
+  const nguoiDung = ref(null)
   const dangTai = ref(false)
 
   const daDangNhap = computed(() => !!token.value && !!nguoiDung.value)
@@ -28,9 +18,9 @@ export const useXacThucStore = defineStore('xacThuc', () => {
   function coQuyen(maQuyen) {
     if (!nguoiDung.value) return false
     const vaiTros = nguoiDung.value.vaiTros || []
-    if (vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN')) return true
+    if (vaiTros.includes('ADMIN')) return true
     const quyens = nguoiDung.value.quyens || []
-    return quyens.includes(maQuyen) || quyens.includes('*')
+    return quyens.includes(maQuyen)
   }
 
   async function dangNhap(tenDangNhap, matKhau) {
@@ -42,7 +32,10 @@ export const useXacThucStore = defineStore('xacThuc', () => {
       })
       if (res?.duLieu?.token) {
         token.value = res.duLieu.token
-        const thongTinUser = {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('nutridalat_token', res.duLieu.token)
+        }
+        nguoiDung.value = {
           id: res.duLieu.id,
           tenDangNhap: res.duLieu.tenDangNhap,
           hoTen: res.duLieu.hoTen,
@@ -51,64 +44,8 @@ export const useXacThucStore = defineStore('xacThuc', () => {
           quyens: res.duLieu.quyens || [],
           doiMatKhauLanDau: res.duLieu.doiMatKhauLanDau,
         }
-        nguoiDung.value = thongTinUser
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('nutridalat_token', res.duLieu.token)
-          localStorage.setItem('nutridalat_user', JSON.stringify(thongTinUser))
-        }
         return res.duLieu
       }
-    } catch (err) {
-      // Hỗ trợ kiểm thử ngoại tuyến / dự phòng nếu máy chủ backend chưa kết nối
-      const laLoiKetNoi = !err.maTrangThai || err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError')
-      if (laLoiKetNoi && matKhau === 'Admin@123456') {
-        let thongTinFallback = null
-        if (tenDangNhap === 'admin') {
-          thongTinFallback = {
-            id: 1,
-            tenDangNhap: 'admin',
-            hoTen: 'Vũ Quốc Cường (Admin)',
-            email: 'admin@nutridalat.vn',
-            vaiTros: ['ADMIN', 'ROLE_ADMIN'],
-            quyens: ['*'],
-            doiMatKhauLanDau: false,
-            token: 'demo-local-admin-token-' + Date.now(),
-          }
-        } else if (tenDangNhap === 'nv_banhang') {
-          thongTinFallback = {
-            id: 2,
-            tenDangNhap: 'nv_banhang',
-            hoTen: 'Nguyễn Văn Bán Hàng',
-            email: 'banhang@nutridalat.vn',
-            vaiTros: ['NHAN_VIEN_BAN_HANG'],
-            quyens: ['DON_HANG_XEM', 'DON_HANG_XAC_NHAN', 'DON_HANG_XEM_CHI_TIET'],
-            doiMatKhauLanDau: false,
-            token: 'demo-local-sales-token-' + Date.now(),
-          }
-        } else if (tenDangNhap === 'nv_kho') {
-          thongTinFallback = {
-            id: 3,
-            tenDangNhap: 'nv_kho',
-            hoTen: 'Trần Văn Thủ Kho',
-            email: 'kho@nutridalat.vn',
-            vaiTros: ['THU_KHO'],
-            quyens: ['TON_KHO_XEM', 'TON_KHO_DIEU_CHINH', 'DON_HANG_XU_LY_HOAN'],
-            doiMatKhauLanDau: false,
-            token: 'demo-local-warehouse-token-' + Date.now(),
-          }
-        }
-
-        if (thongTinFallback) {
-          token.value = thongTinFallback.token
-          nguoiDung.value = thongTinFallback
-          if (typeof localStorage !== 'undefined') {
-            localStorage.setItem('nutridalat_token', thongTinFallback.token)
-            localStorage.setItem('nutridalat_user', JSON.stringify(thongTinFallback))
-          }
-          return thongTinFallback
-        }
-      }
-      throw err
     } finally {
       dangTai.value = false
     }
@@ -120,17 +57,12 @@ export const useXacThucStore = defineStore('xacThuc', () => {
       const res = await goiApi('/xac-thuc/thong-tin-ca-nhan')
       if (res?.duLieu) {
         nguoiDung.value = res.duLieu
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('nutridalat_user', JSON.stringify(res.duLieu))
-        }
         return res.duLieu
       }
-    } catch (err) {
-      if (err?.maTrangThai === 401 || err?.maTrangThai === 403) {
-        dangXuat()
-      }
+    } catch {
+      dangXuat()
     }
-    return nguoiDung.value
+    return null
   }
 
   async function dangXuat() {
@@ -139,7 +71,6 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     nguoiDung.value = null
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('nutridalat_token')
-      localStorage.removeItem('nutridalat_user')
     }
 
     if (tokenCanThuHoi) {

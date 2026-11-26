@@ -12,6 +12,8 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,9 @@ import java.util.Map;
 @Service
 @Transactional(readOnly = true)
 public class SanPhamService {
+
+    private static final String CHUOI_CO_DAU = "áàảãạắằẳẵặấầẩẫậèéẻẽẹếềểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵđ";
+    private static final String CHUOI_KHONG_DAU = "aaaaaaaaaaaaaaaeeeeeeeeeeiiiiiooooooooooooooouuuuuuuuuuyyyyyd";
 
     private final DanhMucRepository danhMucRepository;
     private final SanPhamRepository sanPhamRepository;
@@ -70,18 +75,30 @@ public class SanPhamService {
             default -> Sort.by(Sort.Direction.DESC, "createdAt");
         };
 
+        sort = sort.and(Sort.by(Sort.Direction.DESC, "id"));
         Pageable pageable = PageRequest.of(Math.max(0, trang), Math.max(1, kichThuoc), sort);
         Page<SanPhamEntity> page = sanPhamRepository.timKiemCongKhai(
                 danhMucId,
-                tuKhoa != null && !tuKhoa.trim().isEmpty() ? tuKhoa.trim() : null,
+                chuanHoaTuKhoa(tuKhoa),
+                CHUOI_CO_DAU,
+                CHUOI_KHONG_DAU,
                 pageable
         );
 
         return page.map(this::chuyenSangTomTat);
     }
 
+    private String chuanHoaTuKhoa(String tuKhoa) {
+        if (tuKhoa == null || tuKhoa.isBlank()) return null;
+        String daTachDau = Normalizer.normalize(tuKhoa.trim().toLowerCase(java.util.Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return daTachDau.replace('đ', 'd');
+    }
+
     public SanPhamChiTietResponse layChiTietSanPhamCongKhai(String slug) {
         SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slug, "CONG_KHAI")
+                .filter(sanPham -> danhMucRepository.findById(sanPham.getDanhMucId())
+                        .filter(muc -> Boolean.TRUE.equals(muc.getDangHoatDong()) && muc.getDeletedAt() == null).isPresent())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh"));
 
         List<BienTheSanPhamEntity> bienThes = bienTheRepository.findBySanPhamIdAndDeletedAtIsNullOrderByGiaBanAsc(sp.getId());
@@ -122,13 +139,17 @@ public class SanPhamService {
     }
 
     public TrangChuResponse layDuLieuTrangChu() {
+        OffsetDateTime hienTai = OffsetDateTime.now();
         List<TrangChuResponse.BannerDto> banners = bannerRepository.findByDangHoatDongTrueOrderByThuTuAsc().stream()
+                .filter(b -> (b.getHienTu() == null || !b.getHienTu().isAfter(hienTai))
+                        && (b.getHienDen() == null || b.getHienDen().isAfter(hienTai)))
                 .map(b -> new TrangChuResponse.BannerDto(b.getId(), b.getTen(), b.getImageKey(), b.getAltText(), b.getLinkUrl(), b.getThuTu()))
                 .toList();
 
         List<DanhMucResponse> danhMucs = layDanhSachDanhMucCongKhai();
 
-        Page<SanPhamEntity> sanPhamPage = sanPhamRepository.timKiemCongKhai(null, null, PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Page<SanPhamEntity> sanPhamPage = sanPhamRepository.timKiemCongKhai(null, null, CHUOI_CO_DAU, CHUOI_KHONG_DAU,
+                PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))));
         List<SanPhamTomTatResponse> sanPhamNoiBat = sanPhamPage.getContent().stream()
                 .map(this::chuyenSangTomTat)
                 .toList();

@@ -235,7 +235,7 @@ public class VanChuyenService {
 
             PayloadBaoGia payload = objectMapper.readValue(payloadJson, PayloadBaoGia.class);
 
-            if (Instant.now().toEpochMilli() > payload.exp()) {
+            if (Instant.now().toEpochMilli() >= payload.exp()) {
                 throw new IllegalArgumentException("Báo giá cước vận chuyển đã hết hạn (quá 15 phút). Vui lòng tính lại cước.");
             }
 

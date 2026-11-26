@@ -29,12 +29,12 @@ function guiLienHe() {
   <main class="lien-he py-5">
     <div class="container">
       <!-- Tiêu đề trang -->
-      <div class="text-center mb-5">
-        <span class="badge badge-dac-san px-3 py-2 fw-bold mb-2">
+      <div class="dau-trang-noi-dung">
+        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">
           HỆ THỐNG TRỰC TIẾP & TRỰC TUYẾN
         </span>
-        <h1 class="display-5 fw-bold text-xanh-thong tieu-de-serif mb-2">Liên Hệ & Showroom NutriDaLat</h1>
-        <p class="text-muted mx-auto" style="max-width: 650px; line-height: 1.6;">
+        <h1 class="tieu-de-cua-hang mb-2">Liên hệ NutriDaLat</h1>
+        <p class="mo-ta-cua-hang">
           NutriDaLat sẵn sàng tư vấn đặc sản cao nguyên, chính sách phân phối quà biếu doanh nghiệp và hỗ trợ đơn hàng COD toàn quốc.
         </p>
       </div>
@@ -54,7 +54,7 @@ function guiLienHe() {
               <div class="dia-diem-card p-3 rounded-3 mb-3 border border-success-subtle bg-success-subtle bg-opacity-25">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                   <span class="badge bg-success text-white">SHOWROOM TRƯNG BÀY MIỀN BẮC</span>
-                  <span class="extra-small text-muted font-monospace">Hải Phòng</span>
+                  <span class="extra-small text-muted">Hải Phòng</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Địa chỉ Hải Phòng</strong>
                 <p class="mb-2 text-dark small">
@@ -76,7 +76,7 @@ function guiLienHe() {
               <div class="dia-diem-card p-3 rounded-3 mb-4 bg-light border">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                   <span class="badge bg-secondary text-white">XƯỞNG ĐÓNG GÓI & KHO TRUNG TÂM</span>
-                  <span class="extra-small text-muted font-monospace">Đà Lạt</span>
+                  <span class="extra-small text-muted">Đà Lạt</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Xưởng Cao Nguyên</strong>
                 <p class="mb-0 text-muted small">
@@ -161,7 +161,7 @@ function guiLienHe() {
                   ></textarea>
                 </div>
                 <div class="col-12">
-                  <button type="submit" class="btn nut-vang-nang-shine px-4 py-3 fw-bold d-inline-flex align-items-center gap-2 shadow btn-shine">
+                  <button type="submit" class="btn nut-chinh px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
                     <Send :size="16" />
                     <span>Gửi tin nhắn yêu cầu</span>
                   </button>
@@ -223,10 +223,6 @@ function guiLienHe() {
 <style scoped>
 .card-bo-goc {
   border-radius: var(--bo-goc-vua);
-}
-
-.text-xanh-thong {
-  color: var(--mau-xanh-thong);
 }
 
 .dia-diem-card {

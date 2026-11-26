@@ -38,7 +38,7 @@
 | **`DB-T14`** | Xác nhận đơn khi tồn đã giảm $\le 10$ | Kịch bản mở rộng | Trước đây là `DB-T06` | Bảo toàn ca kiểm thử V1.0: Từ chối xác nhận theo TC-SALE-008 nếu lúc xác nhận tồn $\le 10$. |
 | **`DB-T15`** | Toàn vẹn địa giới hành chính | Kịch bản mở rộng | Trước đây là `DB-T11` | Bảo toàn ca kiểm thử V1.0: Khóa ngoại ghép `(phuong_xa_id, tinh_thanh_id)`. |
 | **`DB-T16`** | Toàn vẹn thành tiền dòng đơn | Kịch bản mở rộng | Trước đây là `DB-T12` | Bảo toàn ca kiểm thử V1.0: `CHECK (thanh_tien = so_luong * don_gia)`. |
-| **`DB-T17`** | Toàn vẹn tổng tiền đơn hàng COD | Kịch bản mở rộng | Bổ sung theo review Chat 00 | Bảo toàn ca kiểm thử V1.0: `CHECK (tong_cod = tien_hang + phi_van_chuyen)`. |
+| **`DB-T17`** | Toàn vẹn tổng tiền đơn hàng COD | Kịch bản mở rộng | Bổ sung theo review Chat 00 | Từ Flyway V3, `CHECK (tong_cod = tien_hang - tien_giam_gia + phi_van_chuyen)`. Đơn từ V2 nâng cấp có tiền giảm mặc định bằng 0. |
 | **`DB-T18`** | Giới hạn số lượng ảnh nhận xét | Kịch bản mở rộng | Trước đây là `DB-T15` | Bảo toàn ca kiểm thử V1.0: `CHECK (thu_tu BETWEEN 1 AND 3)`. |
 | **`DB-T19`** | Kiểm tra thời hạn nhận xét ngoài 24h | Kịch bản mở rộng | Trước đây là `DB-T16` | Bảo toàn ca kiểm thử V1.0: Chặn gửi nhận xét khi `now >= delivered_at + 24h`. |
 | **`DB-T20`** | Bảo toàn lịch sử khi xóa mềm sản phẩm | Kịch bản mở rộng | Trước đây là `DB-T17` | Bảo toàn ca kiểm thử V1.0: Xóa mềm sản phẩm không làm ảnh hưởng việc đọc lịch sử đơn hàng cũ. |
@@ -83,7 +83,7 @@ Bảng dưới đây tái dựng đúng ý nghĩa các kịch bản kỹ thuật
 | **DB-T14**<br>Xác nhận đơn khi tồn $\le 10$ | `don_hang`, `bien_the_san_pham` | Kiểm tra tồn tại thời điểm xác nhận: bắt buộc phải $> 10$ | Nếu tồn thực tế đã giảm còn $\le 10 \implies$ từ chối xác nhận theo TC-SALE-008, giữ đơn chờ. |
 | **DB-T15**<br>Toàn vẹn địa giới hành chính | `don_hang`, `phuong_xa` | Khóa ngoại ghép `FOREIGN KEY (phuong_xa_id, tinh_thanh_id)` (INT-01) | Chặn đứng việc chèn đơn hàng có phường/xã không thuộc tỉnh/thành đã chọn. |
 | **DB-T16**<br>Toàn vẹn thành tiền dòng đơn | `chi_tiet_don_hang` | `CHECK (thanh_tien = so_luong * don_gia)` | CSDL từ chối ghi nhận dòng đơn nếu thành tiền không khớp tích số lượng nhân đơn giá. |
-| **DB-T17**<br>Toàn vẹn tổng tiền đơn COD | `don_hang` | `CHECK (tong_cod = tien_hang + phi_van_chuyen)` cùng bảng | Tổng tiền thu COD bắt buộc bằng tiền hàng cộng phí vận chuyển; chặn sai lệch số học. |
+| **DB-T17**<br>Toàn vẹn tổng tiền đơn COD | `don_hang` | `CHECK (tong_cod = tien_hang - tien_giam_gia + phi_van_chuyen)` và `CHECK (tien_giam_gia BETWEEN 0 AND tien_hang)` từ V3 | Tổng COD bằng tiền hàng sau giảm cộng phí giao. Chặn tổng sai, giảm âm và giảm vượt tiền hàng. |
 | **DB-T18**<br>Giới hạn số ảnh nhận xét | `anh_nhan_xet` | `CHECK (thu_tu BETWEEN 1 AND 3)` và `UNIQUE (nhan_xet_id, thu_tu)` | Ngăn chặn lưu quá 3 ảnh cho một nhận xét và không cho trùng lặp thứ tự ảnh. |
 | **DB-T19**<br>Kiểm tra thời hạn nhận xét | `nhan_xet_san_pham`, `don_hang` | Server-side validation: `delivered_at <= now < delivered_at + 24h` | Từ chối tiếp nhận nhận xét gửi sau mốc 24 giờ kể từ thời điểm giao hàng thành công. |
 | **DB-T20**<br>Bảo toàn lịch sử khi xóa mềm | `san_pham`, `bien_the_san_pham`, `chi_tiet_don_hang` | Soft delete (`deleted_at IS NOT NULL`) và snapshot độc lập | Xóa mềm sản phẩm ngừng kinh doanh không làm ảnh hưởng việc đọc lịch sử đơn hàng cũ. |
@@ -101,7 +101,7 @@ Bảng dưới đây tái dựng đúng ý nghĩa các kịch bản kỹ thuật
 | **DB-T25**<br>Toàn vẹn loại biến động, dấu delta và nguồn sổ kho (BLOCK-05) | `bien_dong_ton_kho` | Mệnh đề `CHECK` tương thích toàn diện giữa `loai_bien_dong`, dấu `so_luong_thay_doi` và nguồn tham chiếu. | **Kịch bản:** (1) Thử ghi `XUAT_BAN_DON` với delta dương, (2) Ghi `NHAP_HANG_HOAN_DAT_CHUAN` nhưng gắn `chi_tiet_don_hang_id`, (3) Gắn đồng thời cả 2 nguồn.<br>**Kết quả:** Vi phạm ràng buộc `CHECK`, CSDL từ chối toàn bộ. |
 | **DB-T26**<br>Toàn vẹn tham số công thức bước km (DB-D13, D-13/M-04) | `bang_phi_van_chuyen` | Mệnh đề `CHECK (chk_loai_quy_tac_toan_ven)` đối xứng phân nhánh: kiểm tra $d_{\text{base}} \ge 0$, $\Delta d > 0$, $P_{\text{base}} \ge 0$, $P_{\text{step}} \ge 0$, $P_{\text{cap}} \ge P_{\text{base}}$, $P_{\text{cap}} \pmod{1000} = 0$, $hieu\_luc\_den > hieu\_luc\_tu$, `so_ngay_min/max` kiểu `smallint`. | **Kịch bản:** (1) Tạo rule `KM_STEP` nhưng để $\Delta d = 0$ hoặc $P_{\text{cap}} < P_{\text{base}}$, (2) Tạo rule `KM_STEP` với $P_{\text{cap}} = 45500$ (không chia hết 1000), (3) Tạo rule `KM_STEP` nhưng để `cuc_ly_co_so_km = NULL`, (4) Tạo rule `FALLBACK_ZONE` nhưng lại điền tham số km, (5) Tạo rule có `hieu_luc_den <= hieu_luc_tu`.<br>**Kết quả:** Toàn bộ đều vi phạm ràng buộc CHECK, CSDL từ chối chèn bản ghi. |
 | **DB-T27**<br>Toàn vẹn snapshot vận chuyển Hybrid trong `don_hang` (DB-D15, BLOCK-V13-01) | `don_hang`, `bang_phi_van_chuyen` | Khóa ngoại ghép `FOREIGN KEY (bang_phi_van_chuyen_id, loai_quy_tac_phi)` kết hợp `CHECK (chk_don_hang_van_chuyen_toan_ven)`. | **Kịch bản:** (1) Đơn hàng có `phuong_thuc_tinh_phi = 'GEOAPIFY_KM'` nhưng lưu `khoang_cach_km = NULL`, (2) Đơn có `phuong_thuc_tinh_phi = 'FALLBACK_ZONE'` nhưng lại lưu `khoang_cach_km = 15.5` hoặc lưu `nguon_khoang_cach = NULL` (vi phạm BLOCK-V13-01), (3) Đơn tính cước km nhưng lại trỏ `bang_phi_van_chuyen_id` sang rule có `loai_quy_tac = 'FALLBACK_ZONE'`.<br>**Kết quả:** CSDL từ chối chèn/cập nhật đơn hàng do vi phạm ràng buộc CHECK hoặc Composite FK. |
-| **DB-T28**<br>Chặn tạo đơn COD khi cước không xác định / tổng COD tăng (DB-D14, FR-013, TC-SHIP-07, TC-SHIP-08, BLOCK-V13-02) | `don_hang`, `bang_phi_van_chuyen` | Backend thẩm định Quote Token TTL 15 phút (TC-SHIP-07), tính lại cước độc lập; nếu đổi biểu phí làm tổng COD mới tăng $\implies$ trả lỗi `HTTP 409 Conflict` (TC-SHIP-08); chặn đơn khi cước không xác định; phân biệt với cước = 0 hợp lệ (Freeship). | **Kịch bản:** (1) Submit đơn với Quote Token đã quá 15 phút (TC-SHIP-07), (2) Khách có Quote Token còn hạn nhưng Admin vừa đổi biểu phí làm tổng COD tăng lên (TC-SHIP-08: cước tăng từ 25k lên 35k), (3) Sửa đổi giá cước từ 30.000đ thành 0đ trong payload mà không có rule Freeship, (4) Tổng tiền COD không khớp tích tiền hàng + phí.<br>**Kết quả:** Backend từ chối với lỗi HTTP 400/409, CSDL chặn vi phạm CHECK, không tạo đơn rác. |
+| **DB-T28**<br>Chặn tạo đơn COD khi cước không xác định / tổng COD tăng (DB-D14, FR-013, TC-SHIP-07, TC-SHIP-08, BLOCK-V13-02) | `don_hang`, `bang_phi_van_chuyen` | Backend thẩm định Quote Token TTL 15 phút (TC-SHIP-07), tính lại cước độc lập; nếu đổi biểu phí làm tổng COD mới tăng $\implies$ trả lỗi `HTTP 409 Conflict` (TC-SHIP-08); chặn đơn khi cước không xác định; phân biệt với cước = 0 hợp lệ (Freeship). | **Kịch bản:** (1) Submit đơn với Quote Token đã quá 15 phút (TC-SHIP-07), (2) Khách có Quote Token còn hạn nhưng Admin vừa đổi biểu phí làm tổng COD tăng lên (TC-SHIP-08: cước tăng từ 25k lên 35k), (3) Sửa đổi giá cước từ 30.000đ thành 0đ trong payload mà không có rule Freeship, (4) Tổng COD không khớp tiền hàng trừ tiền giảm cộng phí giao.<br>**Kết quả:** Backend từ chối với lỗi HTTP 400/409, CSDL chặn vi phạm CHECK, không tạo đơn rác. |
 | **DB-T29**<br>Chống chồng lấn thời gian hiệu lực quy tắc `KM_STEP` (DB-D13, BLOCK-03) | `bang_phi_van_chuyen` | PostgreSQL Exclusion Constraint `excl_phi_km_step` trên `tstzrange` qua extension `btree_gist`: nửa khoảng mở cận trên `[hieu_luc_tu, hieu_luc_den)` kết hợp `WHERE (dang_ap_dung = true)`. | **Kịch bản:** Tạo rule `KM_STEP` mới có thời gian hiệu lực giao thoa với rule `KM_STEP` đang áp dụng mà không đóng hiệu lực rule cũ.<br>**Kết quả:** PostgreSQL ném lỗi vi phạm Exclusion Constraint, giao dịch bị rollback. |
 
 ---
@@ -276,7 +276,28 @@ Giả sử cấu hình cước đang áp dụng: $d_{\text{base}} = 5.000\text{ 
 ### 6.7. Kiểm thử phân biệt cước = 0 hợp lệ (Freeship) với lỗi cước không xác định
 - **Kịch bản A (Cấu hình miễn phí vận chuyển hợp lệ):**
   - Admin cấu hình quy tắc `KM_STEP` với chính sách ưu đãi Freeship: `phi_co_so = 0`, `phi_buoc_nhay = 0`, `phi_tran = 0`. Ràng buộc CHECK `phi_co_so >= 0` và `phi_buoc_nhay >= 0` cho phép chèn bản ghi này hợp lệ.
-  - Khi khách đặt hàng: cước tính ra = 0 VND, `tong_cod = tien_hang`. Đơn hàng được tạo thành công hợp lệ với `phi_van_chuyen = 0`.
+  - Khi khách đặt hàng: cước tính ra = 0 VND, `tong_cod = tien_hang - tien_giam_gia`. Đơn hàng được tạo thành công hợp lệ với `phi_van_chuyen = 0`.
 - **Kịch bản B (Lỗi không xác định được quy tắc cước):**
   - Địa chỉ nhận hàng ở khu vực không thuộc bất kỳ phân vùng fallback nào và API Geoapify bị lỗi kết nối, hệ thống không tìm thấy bất kỳ rule nào thỏa mãn trong `bang_phi_van_chuyen`.
   - Backend từ chối tạo đơn, trả về lỗi HTTP 422/400 thông báo không xác định được cước vận chuyển cho địa bàn này, yêu cầu khách liên hệ CSKH. Tuyệt đối không gán cước = 0 tùy tiện khi chưa có quy tắc phí hợp lệ.
+
+## 7. Cách chạy kiểm thử DB-02 trên PostgreSQL
+
+Dùng PostgreSQL 16 và một database trống hoặc dành riêng cho kiểm thử. Lệnh dưới chạy cả bộ kiểm thử backend, để Flyway quản lý schema và Hibernate kiểm tra ánh xạ.
+
+```powershell
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:55439/nutridalat_db02_kiem_thu'
+$env:SPRING_DATASOURCE_DRIVER_CLASS_NAME = 'org.postgresql.Driver'
+$env:SPRING_DATASOURCE_USERNAME = 'nutridalat_test'
+$env:SPRING_DATASOURCE_PASSWORD = '<mật khẩu database kiểm thử>'
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO = 'validate'
+$env:SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT = 'org.hibernate.dialect.PostgreSQLDialect'
+$env:SPRING_FLYWAY_ENABLED = 'true'
+$env:NUTRIDALAT_TEST_POSTGRES = 'true'
+mvn -q -f backend/pom.xml test
+```
+
+- `FlywayPostgreSqlIntegrationTest` kiểm tra V1–V3 và các ràng buộc DB-T15–18, DB-T21–27 và DB-T29. DB-T22 tại đây chỉ xác nhận khóa ngoại từ chối grant chéo ở tầng SQL.
+- DB-T01, DB-T02 và DB-T05 mở hai giao dịch Spring trên hai kết nối PostgreSQL riêng rồi gọi nghiệp vụ xác nhận hoặc hủy đơn cùng lúc. Các ca kiểm tra số dư kho, số bản ghi sổ kho và lịch sử đơn. DB-T03 kiểm tra đơn nhiều dòng giữ nguyên trạng thái và số dư của mọi biến thể khi có dòng thiếu tồn. Dữ liệu mẫu của các ca này được commit để giao dịch khác đọc được, rồi được dọn theo mã kiểm thử ở cuối mỗi ca. Các ca SQL còn lại rollback dữ liệu mẫu.
+- `DonHangIntegrationTest` kiểm tra hủy đơn chưa xác nhận, Bill hết hạn hoặc thu hồi, gửi lại yêu cầu đặt đơn, ngưỡng tồn lúc đặt và xác nhận, tổng COD khi phí hoặc mức ưu đãi đổi, cước 0 hợp lệ và lỗi khi thiếu biểu phí. Các ca này không thay thế kiểm thử tranh chấp tồn kho bằng nhiều giao dịch thật.
+- Báo cáo Maven nằm trong `backend/target/surefire-reports`. Các ca PostgreSQL trực tiếp được bỏ qua khi chạy profile H2 mặc định.
