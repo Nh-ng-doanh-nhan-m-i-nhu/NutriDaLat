@@ -121,7 +121,7 @@ public class QuanTriTaiKhoanController {
         tk.setDoiMatKhauLanDau(true);
         tk.setVaiTros(vaiTros);
         tk.setCreatedAt(OffsetDateTime.now());
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
 
         TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
 
@@ -158,7 +158,7 @@ public class QuanTriTaiKhoanController {
         tk.setEmail(email);
         tk.setSoDienThoai(request.soDienThoai() == null || request.soDienThoai().isBlank()
                 ? null : request.soDienThoai().trim());
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
         TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
 
         ghiNhatKy(principal != null ? principal.getId() : null, "CAP_NHAT_TAI_KHOAN",
@@ -200,7 +200,7 @@ public class QuanTriTaiKhoanController {
         } else {
             tk.setDisabledAt(null);
         }
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
 
         TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
 
@@ -250,7 +250,7 @@ public class QuanTriTaiKhoanController {
         }
 
         tk.setVaiTros(vaiTros);
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
 
         TaiKhoanNoiBoEntity saved = taiKhoanRepository.save(tk);
 
@@ -278,7 +278,7 @@ public class QuanTriTaiKhoanController {
 
         tk.setMatKhauHash(passwordEncoder.encode(request.matKhauMoi()));
         tk.setDoiMatKhauLanDau(true);
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
         taiKhoanRepository.save(tk);
 
         ghiNhatKy(

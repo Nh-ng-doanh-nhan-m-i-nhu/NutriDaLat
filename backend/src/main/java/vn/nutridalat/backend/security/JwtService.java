@@ -40,6 +40,8 @@ public class JwtService {
                 .claim("userId", principal.getId())
                 .claim("hoTen", principal.getHoTen())
                 .claim("authorities", authorities)
+                .claim("accountVersion", principal.getUpdatedAt() == null
+                        ? 0L : principal.getUpdatedAt().toInstant().toEpochMilli())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(key)
@@ -50,8 +52,9 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
-    public Date layThoiDiemPhatHanh(String token) {
-        return parseClaims(token).getIssuedAt();
+    public long layPhienBanTaiKhoanTuToken(String token) {
+        Number version = parseClaims(token).get("accountVersion", Number.class);
+        return version == null ? -1L : version.longValue();
     }
 
     public boolean hopLeToken(String token) {

@@ -103,7 +103,7 @@ public class XacThucController {
     public ResponseEntity<PhanHoiApi<Map<String, String>>> dangXuat(@AuthenticationPrincipal TaiKhoanPrincipal principal) {
         if (principal != null) {
             taiKhoanRepository.findById(principal.getId()).ifPresent(tk -> {
-                tk.setUpdatedAt(OffsetDateTime.now());
+                tk.danhDauThayDoiTaiKhoan();
                 taiKhoanRepository.save(tk);
             });
             ghiNhatKy(principal.getId(), "DANG_XUAT", "tai_khoan_noi_bo", principal.getId().toString(), "THANH_CONG");
@@ -154,7 +154,7 @@ public class XacThucController {
 
         tk.setMatKhauHash(passwordEncoder.encode(request.matKhauMoi()));
         tk.setDoiMatKhauLanDau(false);
-        tk.setUpdatedAt(OffsetDateTime.now());
+        tk.danhDauThayDoiTaiKhoan();
         taiKhoanRepository.save(tk);
 
         ghiNhatKy(tk.getId(), "DOI_MAT_KHAU", "tai_khoan_noi_bo", tk.getId().toString(), "THANH_CONG");
