@@ -456,15 +456,16 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - **Phản hồi:** Trả về access token JWT kèm thông tin tài khoản, mã quyền RBAC và cờ `doiMatKhauLanDau`.
 
 #### `POST /api/v1/xac-thuc/dang-xuat`
-- **Mục đích:** Ghi nhận đăng xuất hiện tại (FR-024). Việc thu hồi JWT theo phiên còn phụ thuộc quyết định thiết kế phiên đăng nhập.
+- **Mục đích:** Ghi nhận đăng xuất và vô hiệu hóa ngay các JWT đã cấp cho tài khoản bằng mốc cập nhật tài khoản (FR-024, SEC-004).
 
 #### `PUT /api/v1/xac-thuc/doi-mat-khau`
 - **Mục đích:** Đổi mật khẩu cá nhân; mật khẩu mới tối thiểu 8 ký tự (FR-026).
 - **Request Body:** `matKhauCu`, `matKhauMoi`.
 - Tài khoản có `doiMatKhauLanDau = true` chỉ được gọi API đổi mật khẩu hoặc đăng xuất cho tới khi đổi thành công.
+- Đổi mật khẩu thành công trả JWT mới cho thiết bị hiện tại; JWT cũ của tài khoản hết hiệu lực. Thay đổi trạng thái, hồ sơ hoặc vai trò cũng làm hết hiệu lực JWT đã cấp trước thay đổi.
 
-#### `GET/POST /api/v1/quan-tri/tai-khoan`
-- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+#### `GET/POST /api/v1/quan-tri/tai-khoan` và các API tài khoản theo ID
+- **Quyền:** Vai trò `ADMIN` và quyền `TAI_KHOAN_QUAN_LY`.
 - **Mục đích:** Liệt kê và tạo tài khoản nội bộ; mật khẩu được băm, email chuẩn hóa chữ thường (FR-035).
 - **Phân trang danh sách:** `trang` (mặc định `0`), `kichThuoc` (mặc định `10`, tối đa `50`), `tuKhoa`, `vaiTro`, `trangThai` (`ACTIVE`, `LOCKED`, `ALL`). Response có `content`, `number`, `size`, `totalPages`, `totalElements`, cùng các tổng số liệu toàn hệ thống.
 - Tài khoản mới và tài khoản được đặt lại mật khẩu phải đổi mật khẩu ở lần đăng nhập tiếp theo.
@@ -478,10 +479,10 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - **Mục đích:** Khóa/mở khóa, gán vai trò và đặt lại mật khẩu. Không cho tự đổi vai trò hoặc khóa Admin cuối cùng.
 
 #### `GET /api/v1/quan-tri/vai-tro`
-- **Quyền:** `TAI_KHOAN_QUAN_LY` hoặc `VAI_TRO_QUAN_LY`.
+- **Quyền:** Vai trò `ADMIN` và một trong các quyền `TAI_KHOAN_QUAN_LY`, `VAI_TRO_QUAN_LY`.
 
 #### `GET /api/v1/quan-tri/quyen`, `PUT /api/v1/quan-tri/vai-tro/{id}/quyen`
-- **Quyền:** `PHAN_QUYEN_QUAN_LY`; ma trận quyền của `ADMIN` không thể sửa.
+- **Quyền:** Vai trò `ADMIN` và quyền `PHAN_QUYEN_QUAN_LY`; ma trận quyền của `ADMIN` không thể sửa.
 
 ---
 

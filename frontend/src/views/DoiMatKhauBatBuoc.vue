@@ -62,11 +62,11 @@ async function xuLyDoiMatKhau() {
 
   dangXuLy.value = true
   try {
-    await goiApi('/xac-thuc/doi-mat-khau', {
+    const res = await goiApi('/xac-thuc/doi-mat-khau', {
       method: 'PUT',
       body: JSON.stringify({ matKhauCu: matKhauCu.value, matKhauMoi: matKhauMoi.value }),
     })
-    xacThuc.danhDauDaDoiMatKhauLanDau()
+    xacThuc.danhDauDaDoiMatKhauLanDau(res?.duLieu?.token)
     const vaiTros = xacThuc.nguoiDung?.vaiTros || []
     const dichDen = vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN') ? '/admin' : '/nv'
     await router.replace(dichDen)

@@ -54,7 +54,7 @@ public class QuanTriTaiKhoanController {
     // 1. QUẢN LÝ TÀI KHOẢN NỘI BỘ
     // =========================================================================
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @GetMapping("/tai-khoan")
     @Transactional(readOnly = true)
     public ResponseEntity<PhanHoiApi<TrangTaiKhoanQuanTriDto>> layDanhSachTaiKhoan(
@@ -88,7 +88,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(ketQua));
     }
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @PostMapping("/tai-khoan")
     @Transactional
     public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> taoTaiKhoan(
@@ -136,7 +136,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Tạo tài khoản thành công"));
     }
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @PutMapping("/tai-khoan/{id}")
     @Transactional
     public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> capNhatThongTinTaiKhoan(
@@ -166,7 +166,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật tài khoản thành công"));
     }
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @PutMapping("/tai-khoan/{id}/trang-thai")
     @Transactional
     public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> capNhatTrangThai(
@@ -213,7 +213,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật trạng thái thành công"));
     }
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @PutMapping("/tai-khoan/{id}/vai-tro")
     @Transactional
     public ResponseEntity<PhanHoiApi<TaiKhoanQuanTriDto>> capNhatVaiTro(
@@ -259,7 +259,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(chuyenThanhDto(saved), "Cập nhật vai trò thành công"));
     }
 
-    @PreAuthorize("hasAuthority('TAI_KHOAN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('TAI_KHOAN_QUAN_LY')")
     @PutMapping("/tai-khoan/{id}/dat-lai-mat-khau")
     @Transactional
     public ResponseEntity<PhanHoiApi<Map<String, String>>> datLaiMatKhau(
@@ -290,7 +290,7 @@ public class QuanTriTaiKhoanController {
     // 2. MA TRẬN PHÂN QUYỀN & VAI TRÒ
     // =========================================================================
 
-    @PreAuthorize("hasAnyAuthority('TAI_KHOAN_QUAN_LY', 'VAI_TRO_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAnyAuthority('TAI_KHOAN_QUAN_LY', 'VAI_TRO_QUAN_LY')")
     @GetMapping("/vai-tro")
     public ResponseEntity<PhanHoiApi<List<VaiTroQuanTriDto>>> layDanhSachVaiTro() {
         List<VaiTroEntity> list = vaiTroRepository.findAll();
@@ -303,7 +303,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(ketQua));
     }
 
-    @PreAuthorize("hasAuthority('PHAN_QUYEN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PHAN_QUYEN_QUAN_LY')")
     @GetMapping("/quyen")
     public ResponseEntity<PhanHoiApi<List<QuyenQuanTriDto>>> layDanhSachQuyen() {
         List<QuyenEntity> list = quyenRepository.findAll();
@@ -316,7 +316,7 @@ public class QuanTriTaiKhoanController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(ketQua));
     }
 
-    @PreAuthorize("hasAuthority('PHAN_QUYEN_QUAN_LY')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PHAN_QUYEN_QUAN_LY')")
     @PutMapping("/vai-tro/{id}/quyen")
     @Transactional
     public ResponseEntity<PhanHoiApi<VaiTroQuanTriDto>> capNhatQuyenChoVaiTro(

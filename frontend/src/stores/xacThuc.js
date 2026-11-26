@@ -117,7 +117,7 @@ export const useXacThucStore = defineStore('xacThuc', () => {
   async function layThongTinHienTai() {
     if (!token.value) return null
     try {
-      const res = await goiApi('/xac-thuc/toi')
+      const res = await goiApi('/xac-thuc/thong-tin-ca-nhan')
       if (res?.duLieu) {
         nguoiDung.value = res.duLieu
         if (typeof localStorage !== 'undefined') {
@@ -133,7 +133,14 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     return nguoiDung.value
   }
 
-  function dangXuat() {
+  async function dangXuat() {
+    if (token.value) {
+      try {
+        await goiApi('/xac-thuc/dang-xuat', { method: 'POST' })
+      } catch {
+        // Luôn xóa thông tin phiên phía trình duyệt, kể cả khi máy chủ tạm thời không kết nối.
+      }
+    }
     token.value = ''
     nguoiDung.value = null
     if (typeof localStorage !== 'undefined') {
@@ -142,10 +149,12 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     }
   }
 
-  function danhDauDaDoiMatKhauLanDau() {
+  function danhDauDaDoiMatKhauLanDau(tokenMoi) {
     if (!nguoiDung.value) return
+    if (tokenMoi) token.value = tokenMoi
     nguoiDung.value = { ...nguoiDung.value, doiMatKhauLanDau: false }
     if (typeof localStorage !== 'undefined') {
+      if (tokenMoi) localStorage.setItem('nutridalat_token', tokenMoi)
       localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
     }
   }

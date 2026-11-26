@@ -50,6 +50,10 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
+    public Date layThoiDiemPhatHanh(String token) {
+        return parseClaims(token).getIssuedAt();
+    }
+
     public boolean hopLeToken(String token) {
         try {
             Claims claims = parseClaims(token);

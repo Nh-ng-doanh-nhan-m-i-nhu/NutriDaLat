@@ -41,6 +41,14 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
 
                 if (userDetails.isEnabled()) {
                     if (userDetails instanceof TaiKhoanPrincipal principal
+                            && principal.getUpdatedAt() != null
+                            && !jwtService.layThoiDiemPhatHanh(token).toInstant()
+                                    .isBefore(principal.getUpdatedAt().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toInstant())) {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED,
+                                "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại");
+                        return;
+                    }
+                    if (userDetails instanceof TaiKhoanPrincipal principal
                             && principal.isDoiMatKhauLanDau()
                             && !duocPhepKhiDoiMatKhauLanDau(request)) {
                         response.sendError(HttpServletResponse.SC_FORBIDDEN,

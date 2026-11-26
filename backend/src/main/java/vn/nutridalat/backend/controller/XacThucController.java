@@ -102,6 +102,10 @@ public class XacThucController {
     @PostMapping("/dang-xuat")
     public ResponseEntity<PhanHoiApi<Map<String, String>>> dangXuat(@AuthenticationPrincipal TaiKhoanPrincipal principal) {
         if (principal != null) {
+            taiKhoanRepository.findById(principal.getId()).ifPresent(tk -> {
+                tk.setUpdatedAt(OffsetDateTime.now());
+                taiKhoanRepository.save(tk);
+            });
             ghiNhatKy(principal.getId(), "DANG_XUAT", "tai_khoan_noi_bo", principal.getId().toString(), "THANH_CONG");
         }
         return ResponseEntity.ok(PhanHoiApi.thanhCong(Map.of("thongBao", "Đăng xuất thành công")));
@@ -155,7 +159,11 @@ public class XacThucController {
 
         ghiNhatKy(tk.getId(), "DOI_MAT_KHAU", "tai_khoan_noi_bo", tk.getId().toString(), "THANH_CONG");
 
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(Map.of("thongBao", "Đổi mật khẩu thành công")));
+        String tokenMoi = jwtService.sinhToken(new TaiKhoanPrincipal(tk));
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(Map.of(
+                "thongBao", "Đổi mật khẩu thành công",
+                "token", tokenMoi
+        )));
     }
 
     private void ghiNhatKy(Long actorId, String loaiSuKien, String doiTuong, String doiTuongId, String ketQua) {
