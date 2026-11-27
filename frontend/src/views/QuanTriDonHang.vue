@@ -242,7 +242,7 @@ const soDonHoanThanh = computed(() => {
 
 const tongDoanhThuUocTinh = computed(() => {
   return danhSachDonHang.value
-    .filter((d) => d.trangThai === 'GIAO_THANH_CONG')
+    .filter((d) => d.trangThai === 'GIAO_THANH_CONG' && d.phuongThucThanhToan !== 'VNPAY')
     .reduce((tong, d) => tong + Number(d.tongCod || 0), 0)
 })
 
@@ -753,7 +753,7 @@ onMounted(async () => {
                         {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
                       </td>
                       <td class="text-end fw-bold text-heading">
-                        {{ dinhDangTienVnd(don.tongCod) }}
+                        {{ don.phuongThucThanhToan === 'VNPAY' ? 'VNPay · 0 ₫' : dinhDangTienVnd(don.tongCod) }}
                       </td>
                       <td class="text-center">
                         <span class="admin-badge" :class="layMauTrangThai(don.trangThai)">
@@ -874,7 +874,7 @@ onMounted(async () => {
                       {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
                     </td>
                     <td class="text-end fw-bold text-heading">
-                      {{ dinhDangTienVnd(don.tongCod) }}
+                      {{ don.phuongThucThanhToan === 'VNPAY' ? 'VNPay · 0 ₫' : dinhDangTienVnd(don.tongCod) }}
                     </td>
                     <td class="text-center">
                       <span class="admin-badge" :class="layMauTrangThai(don.trangThai)">
@@ -994,7 +994,7 @@ onMounted(async () => {
                     @click="inHoaDon()"
                   >
                     <Printer :size="14" />
-                    <span>In Phiếu COD</span>
+                    <span>In phiếu giao hàng</span>
                   </button>
                   <button ref="nutDongChiTiet" type="button" class="nut-tai-khoan" aria-label="Đóng chi tiết đơn hàng" @click="dongChiTiet"><X :size="19" /></button>
                 </div>
@@ -1057,11 +1057,11 @@ onMounted(async () => {
                         <span>-{{ dinhDangTienVnd(donHangChiTiet.tienGiamGia) }}</span>
                       </div>
                       <div class="d-flex justify-content-between small text-muted mb-2">
-                        <span>Phí ship COD:</span>
+                        <span>Phí giao hàng</span>
                         <span>{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</span>
                       </div>
                       <div class="d-flex justify-content-between fw-bold border-top pt-2" style="color: var(--ad-success-text); font-size: 1.05rem;">
-                        <span>Tổng Thu COD:</span>
+                        <span>{{ donHangChiTiet.phuongThucThanhToan === 'VNPAY' ? 'Tổng thanh toán VNPay' : 'Tổng thu COD' }}</span>
                         <span>{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</span>
                       </div>
                     </div>
@@ -1263,7 +1263,7 @@ onMounted(async () => {
           <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
         </div>
         <div class="text-end">
-          <h3 class="h5 fw-bold mb-1">PHIẾU XUẤT KHO & GIAO HÀNG COD</h3>
+          <h3 class="h5 fw-bold mb-1">PHIẾU XUẤT KHO & GIAO HÀNG</h3>
           <div class="small text-muted">Mã đơn: <strong>{{ donHangChiTiet.maDonHang }}</strong></div>
           <div class="small text-muted">Ngày: {{ new Date(donHangChiTiet.createdAt).toLocaleDateString('vi-VN') }}</div>
         </div>
@@ -1279,8 +1279,10 @@ onMounted(async () => {
         </div>
         <div class="col-6">
           <div class="p-2 border rounded">
-            <strong>Hình thức:</strong> Thanh toán khi nhận hàng (COD)<br />
-            <strong>Chính sách:</strong> Cho phép đồng kiểm 100% trước thanh toán<br />
+                        <strong>Hình thức:</strong> {{ donHangChiTiet.phuongThucThanhToan === 'VNPAY' ? 'Thanh toán VNPay' : 'Thanh toán khi nhận hàng (COD)' }}<br />
+                        <template v-if="donHangChiTiet.phuongThucThanhToan !== 'VNPAY'">
+              <strong>Chính sách:</strong> Cho phép đồng kiểm trước thanh toán<br />
+            </template>
             <strong>Ghi chú:</strong> {{ donHangChiTiet.ghiChuGiaoHang || 'Không có' }}
           </div>
         </div>
@@ -1319,8 +1321,8 @@ onMounted(async () => {
             <td class="text-end">{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</td>
           </tr>
           <tr class="fw-bold fs-6">
-            <td colspan="4" class="text-end text-success">TỔNG THU TIỀN MẶT (COD):</td>
-            <td class="text-end text-success">{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</td>
+            <td colspan="4" class="text-end text-success">{{ donHangChiTiet.phuongThucThanhToan === 'VNPAY' ? 'THU HỘ KHI GIAO' : 'TỔNG THU TIỀN MẶT (COD)' }}</td>
+            <td class="text-end text-success">{{ dinhDangTienVnd(donHangChiTiet.phuongThucThanhToan === 'VNPAY' ? 0 : donHangChiTiet.tongCod) }}</td>
           </tr>
         </tfoot>
       </table>

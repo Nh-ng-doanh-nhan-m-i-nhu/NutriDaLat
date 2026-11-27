@@ -44,6 +44,7 @@ const dangGuiDon = ref(false)
 const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
+const vnpayKhaDung = ref(false)
 
 // Tính tổng tiền thanh toán cuối cùng
 const tongCod = computed(() => {
@@ -219,7 +220,18 @@ async function xacNhanDatHang() {
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
 
-      // Dự án mặc định 100% COD đồng kiểm
+      if (res.duLieu.duongDanThanhToan) {
+        if (billToken) {
+          try {
+            sessionStorage.setItem('nutridalat.vnpay.bill', JSON.stringify({ maDonHang, billToken }))
+          } catch {
+            // Khách có thể tra cứu trạng thái bằng số điện thoại khi trình duyệt chặn lưu Bill.
+          }
+        }
+        window.location.assign(res.duLieu.duongDanThanhToan)
+        return
+      }
+
       router.push({
         path: '/tra-cuu-don-hang',
         query: {
@@ -248,6 +260,9 @@ onMounted(() => {
     router.replace('/gio-hang')
   } else {
     taiDanhSachTinhThanh()
+    goiApi('/cong-khai/thanh-toan/vnpay/kha-dung')
+      .then((khaDung) => { vnpayKhaDung.value = khaDung === true })
+      .catch(() => { vnpayKhaDung.value = false })
   }
 })
 </script>
@@ -477,6 +492,16 @@ onMounted(() => {
                 </label>
               </div>
             </div>
+            <div class="mt-3 p-3 border rounded-3 bg-white">
+              <div class="d-flex align-items-start gap-3">
+                <input id="vnpay" v-model="phuongThucThanhToan" type="radio"
+                  name="pttt" value="VNPAY" :disabled="!vnpayKhaDung" class="form-check-input mt-1" />
+                <label for="vnpay" class="form-check-label">
+                  <span class="fw-bold">Thanh toán qua VNPay Sandbox</span>
+                  <span class="d-block small text-muted mt-1">{{ vnpayKhaDung ? 'Thanh toán trên cổng thử nghiệm VNPay.' : 'VNPay Sandbox chưa được cấu hình.' }}</span>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -553,7 +578,7 @@ onMounted(() => {
 
             <!-- Tổng tiền thanh toán -->
             <div class="d-flex justify-content-between align-items-baseline mb-4">
-              <span class="fw-bold">Tổng tiền COD nhận hàng:</span>
+              <span class="fw-bold">{{ phuongThucThanhToan === 'VNPAY' ? 'Tổng thanh toán VNPay' : 'Tổng tiền COD khi nhận hàng' }}</span>
               <span class="h3 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(tongCod) }}
               </span>
@@ -569,7 +594,7 @@ onMounted(() => {
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else>Đặt hàng COD</span>
+              <span v-else>{{ phuongThucThanhToan === 'VNPAY' ? 'Tiếp tục qua VNPay' : 'Đặt hàng COD' }}</span>
             </button>
 
             <div class="text-center mt-3">

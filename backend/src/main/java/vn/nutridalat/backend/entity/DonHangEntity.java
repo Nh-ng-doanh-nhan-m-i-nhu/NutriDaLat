@@ -92,6 +92,12 @@ public class DonHangEntity {
     @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 16)
     private String phuongThucThanhToan = "COD";
 
+    @Column(name = "trang_thai_vnpay", length = 20)
+    private String trangThaiVnpay;
+
+    @Column(name = "ma_giao_dich_vnpay", length = 32, unique = true)
+    private String maGiaoDichVnpay;
+
     @Column(name = "so_ngay_giao_min", nullable = false)
     private Short soNgayGiaoMin;
 
@@ -198,6 +204,9 @@ public class DonHangEntity {
 
     @Transient
     public String getTrangThaiThanhToan() {
+        if ("VNPAY".equals(phuongThucThanhToan)) {
+            return trangThaiVnpay;
+        }
         return deliveredAt == null ? "CHUA_THANH_TOAN" : "DA_THANH_TOAN";
     }
 
@@ -209,6 +218,9 @@ public class DonHangEntity {
 
     public String getPhuongThucThanhToan() { return phuongThucThanhToan; }
     public void setPhuongThucThanhToan(String phuongThucThanhToan) { this.phuongThucThanhToan = phuongThucThanhToan; }
+
+    public void setTrangThaiVnpay(String trangThaiVnpay) { this.trangThaiVnpay = trangThaiVnpay; }
+    public void setMaGiaoDichVnpay(String maGiaoDichVnpay) { this.maGiaoDichVnpay = maGiaoDichVnpay; }
 
     public Short getSoNgayGiaoMin() { return soNgayGiaoMin; }
     public void setSoNgayGiaoMin(Short soNgayGiaoMin) { this.soNgayGiaoMin = soNgayGiaoMin; }

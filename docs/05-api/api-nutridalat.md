@@ -357,6 +357,10 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ### 2.4. Tra cứu đơn hàng Bill/QR & Đánh giá (FR-015 đến FR-017, FR-020 đến FR-022)
 
+#### `POST /api/v1/cong-khai/don-hang/tra-cuu-so-dien-thoai`
+
+Gửi JSON chứa `soDienThoai` ở dạng nội địa hoặc `+84`. Trả tối đa 5 đơn gần nhất, gồm mã đơn rút gọn và trạng thái xử lý. Các trường tên, địa chỉ và số điện thoại trả chuỗi `**`. Chi tiết Bill tiếp tục dùng liên kết có token. Phản hồi đặt `Cache-Control: no-store` và có giới hạn tần suất.
+
 #### `GET /api/v1/cong-khai/don-hang/tra-cuu`
 - **Mục đích:** Xem chi tiết đơn hàng thông qua liên kết Bill hoặc quét mã QR (FR-016, FR-017, D-02).
 - **Tham số truy vấn (Query Params):**

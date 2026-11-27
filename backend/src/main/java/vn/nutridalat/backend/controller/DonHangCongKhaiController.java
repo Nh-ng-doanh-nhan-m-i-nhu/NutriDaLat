@@ -85,10 +85,7 @@ public class DonHangCongKhaiController {
             @Valid @RequestBody TaoDonHangRequest request,
             HttpServletRequest servletRequest
     ) {
-        String clientIp = servletRequest.getHeader("X-Forwarded-For");
-        if (clientIp == null || clientIp.isEmpty()) {
-            clientIp = servletRequest.getRemoteAddr();
-        }
+        String clientIp = servletRequest.getRemoteAddr();
         KetQuaDatHangResponse response;
         try {
             response = donHangService.taoDonHangCod(request, clientIp);
@@ -99,7 +96,8 @@ public class DonHangCongKhaiController {
             // Transaction tạo đơn đã rollback. Đọc kết quả đã commit của yêu cầu gửi đồng thời.
             response = donHangService.layDonDaDat(request).orElseThrow(() -> loi);
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(PhanHoiApi.thanhCong(response));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(response));
     }
 
     /**

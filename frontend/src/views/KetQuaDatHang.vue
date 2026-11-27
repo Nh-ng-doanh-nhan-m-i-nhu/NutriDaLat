@@ -28,12 +28,44 @@ const router = useRouter()
 
 const tokenTraCuu = ref(route.query.token || '')
 const maDonHangQuery = ref(route.query.maDonHang || '')
-const laDatThanhCong = ref(route.query.datThanhCong === 'true')
+const laDatThanhCong = ref(route.query.datThanhCong === 'true' && route.query.thanhToan !== 'vnpay')
+const quayVeTuVnpay = route.query.thanhToan === 'vnpay'
+
+if (quayVeTuVnpay && !tokenTraCuu.value) {
+  try {
+    const billDaLuu = JSON.parse(sessionStorage.getItem('nutridalat.vnpay.bill') || 'null')
+    if (billDaLuu?.maDonHang === maDonHangQuery.value) tokenTraCuu.value = billDaLuu.billToken
+  } catch {
+    // Khách có thể tra cứu theo số điện thoại khi trình duyệt không lưu Bill.
+  }
+}
 
 const donHang = ref(null)
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
 const daSaoChep = ref(false)
+const soDienThoaiTraCuu = ref('')
+const donHangDaChe = ref(null)
+const dangTraCuuSoDienThoai = ref(false)
+const loiTraCuuSoDienThoai = ref('')
+
+async function traCuuTheoSoDienThoai() {
+  if (dangTraCuuSoDienThoai.value || !soDienThoaiTraCuu.value.trim()) return
+  dangTraCuuSoDienThoai.value = true
+  donHangDaChe.value = null
+  loiTraCuuSoDienThoai.value = ''
+  try {
+    const phanHoi = await goiApi('/cong-khai/don-hang/tra-cuu-so-dien-thoai', {
+      method: 'POST',
+      body: JSON.stringify({ soDienThoai: soDienThoaiTraCuu.value.trim() }),
+    })
+    donHangDaChe.value = phanHoi.duLieu
+  } catch (loi) {
+    loiTraCuuSoDienThoai.value = loi.message || 'Tra cứu chưa thành công. Vui lòng thử lại.'
+  } finally {
+    dangTraCuuSoDienThoai.value = false
+  }
+}
 
 // Trạng thái modal gửi nhận xét (D-03)
 const moModalNhanXet = ref(false)
@@ -75,8 +107,9 @@ async function traCuuDonHang() {
 }
 
 function saoChepLienKet() {
-  const url = window.location.href
-  navigator.clipboard.writeText(url)
+  const url = new URL('/tra-cuu-don-hang', window.location.origin)
+  if (tokenTraCuu.value) url.searchParams.set('token', tokenTraCuu.value)
+  navigator.clipboard.writeText(url.toString())
   daSaoChep.value = true
   setTimeout(() => {
     daSaoChep.value = false
@@ -199,9 +232,7 @@ function layTenTrangThai(trangThai) {
 }
 
 onMounted(() => {
-  if (tokenTraCuu.value || maDonHangQuery.value) {
-    traCuuDonHang()
-  }
+  if (tokenTraCuu.value) traCuuDonHang()
 })
 </script>
 
@@ -227,30 +258,35 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Ô tìm kiếm mã đơn hoặc token nếu chưa có trong URL -->
-      <div v-if="!donHang && !tokenTraCuu" class="card bang-tra-cuu p-4 mb-4">
-        <h2 class="h6 fw-semibold mb-2">Tìm đơn của bạn</h2>
-        <p class="text-muted small mb-3">
-          Nhập mã đơn hàng (VD: NDL-...) hoặc dán Token bảo mật để theo dõi tiến trình và in hóa đơn.
-        </p>
-        <div class="input-group">
-          <input
-            v-model="maDonHangQuery"
-            aria-label="Mã đơn hàng hoặc token"
-            type="text"
-            class="form-control"
-            placeholder="Nhập mã đơn hàng (VD: NDL-261119-88123) hoặc Token..."
-            @keyup.enter="traCuuDonHang()"
-          />
-          <button
-            class="btn nut-chinh px-4"
-            type="button"
-            :disabled="!maDonHangQuery"
-            @click="traCuuDonHang()"
-          >
-            Tra cứu
+      <section v-if="!donHang && !tokenTraCuu" class="card bang-tra-cuu p-4 mb-4">
+        <h2 class="h6 fw-semibold mb-2">Tra cứu bằng số điện thoại</h2>
+        <p class="text-muted small mb-3">Nhập số điện thoại đặt hàng để xem trạng thái. Thông tin cá nhân được che khi tra cứu.</p>
+        <form class="input-group" @submit.prevent="traCuuTheoSoDienThoai">
+          <input v-model="soDienThoaiTraCuu" aria-label="Số điện thoại đặt hàng" type="tel"
+            class="form-control" placeholder="Số điện thoại đặt hàng" maxlength="30" required />
+          <button class="btn nut-chinh px-4" type="submit" :disabled="dangTraCuuSoDienThoai">
+            {{ dangTraCuuSoDienThoai ? 'Đang tra cứu…' : 'Tra cứu' }}
           </button>
+        </form>
+        <p v-if="loiTraCuuSoDienThoai" class="alert alert-danger mt-3 mb-0" role="alert">{{ loiTraCuuSoDienThoai }}</p>
+        <div v-if="donHangDaChe" class="mt-3" aria-live="polite">
+          <p v-if="!donHangDaChe.length" class="text-muted mb-0">Không tìm thấy đơn hàng phù hợp.</p>
+          <article v-for="(don, index) in donHangDaChe" :key="index" class="border rounded-3 p-3 mb-2">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+              <strong>{{ don.maDonHang }}</strong>
+              <span class="badge" :class="layMauTrangThai(don.trangThai)">{{ layTenTrangThai(don.trangThai) }}</span>
+            </div>
+            <p class="small text-muted mb-0">Người nhận {{ don.hoTenNguoiNhan }} · Số điện thoại {{ don.soDienThoai }} · Địa chỉ {{ don.diaChi }}</p>
+          </article>
         </div>
+      </section>
+
+      <div v-if="quayVeTuVnpay && tokenTraCuu && donHang" class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'">VNPay đã xác nhận thanh toán.</span>
+        <span v-else-if="donHang.trangThaiThanhToan === 'THAT_BAI'">Giao dịch VNPay chưa thành công.</span>
+        <span v-else>Đang chờ VNPay xác nhận thanh toán.</span>
+        <button v-if="donHang.trangThaiThanhToan === 'CHO_THANH_TOAN'" type="button"
+          class="btn btn-outline-success btn-sm" @click="traCuuDonHang">Tải trạng thái</button>
       </div>
 
       <!-- Loading spinner -->
@@ -470,15 +506,16 @@ onMounted(() => {
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Hình thức thanh toán:</span>
               <span class="fw-bold">
-                Thanh toán khi nhận hàng (COD - Đồng kiểm)
+                {{ donHang.phuongThucThanhToan === 'VNPAY' ? 'VNPay' : 'Thanh toán khi nhận hàng (COD)' }}
                 <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">Đã thanh toán</span>
-                <span v-else class="badge bg-warning text-dark ms-1">Thu tiền khi nhận hàng</span>
+                <span v-else-if="donHang.phuongThucThanhToan === 'COD'" class="badge bg-warning text-dark ms-1">Thu tiền khi nhận hàng</span>
+                <span v-else class="badge bg-warning text-dark ms-1">{{ donHang.trangThaiThanhToan === 'THAT_BAI' ? 'Giao dịch thất bại' : 'Chờ xác nhận' }}</span>
               </span>
             </div>
 
             <hr class="my-2" />
             <div class="d-flex justify-content-between align-items-baseline">
-              <span class="fw-bold h6 mb-0">Tổng tiền cần thanh toán:</span>
+              <span class="fw-bold h6 mb-0">Tổng tiền đơn hàng</span>
               <span class="h4 fw-bold text-success mb-0">{{ dinhDangTienVnd(donHang.tongCod) }}</span>
             </div>
           </div>

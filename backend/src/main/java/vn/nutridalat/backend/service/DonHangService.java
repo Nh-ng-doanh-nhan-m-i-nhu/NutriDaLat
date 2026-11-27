@@ -38,6 +38,7 @@ public class DonHangService {
     private final VanChuyenService vanChuyenService;
     private final KhuyenMaiService khuyenMaiService;
     private final ObjectMapper objectMapper;
+    private final VnPayService vnPayService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -56,7 +57,7 @@ public class DonHangService {
             AnhNhanXetRepository anhNhanXetRepository,
             VanChuyenService vanChuyenService,
             KhuyenMaiService khuyenMaiService,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper, VnPayService vnPayService
     ) {
         this.donHangRepository = donHangRepository;
         this.chiTietDonHangRepository = chiTietDonHangRepository;
@@ -73,6 +74,7 @@ public class DonHangService {
         this.vanChuyenService = vanChuyenService;
         this.khuyenMaiService = khuyenMaiService;
         this.objectMapper = objectMapper;
+        this.vnPayService = vnPayService;
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +93,8 @@ public class DonHangService {
             }
             return new KetQuaDatHangResponse(
                     donHang.getMaDonHang(), donHang.getTienHang(), donHang.getPhiVanChuyen(), donHang.getTongCod(),
-                    "", null, donHang.getSoNgayGiaoMin(), donHang.getSoNgayGiaoMax());
+                    "", null, donHang.getSoNgayGiaoMin(), donHang.getSoNgayGiaoMax(),
+                    vnPayService.taoUrl(donHang, null));
         });
     }
 
@@ -100,9 +103,13 @@ public class DonHangService {
      */
     @Transactional
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
-        String phuongThuc = request.phuongThucThanhToan();
-        if (phuongThuc != null && !phuongThuc.isBlank() && !"COD".equalsIgnoreCase(phuongThuc.trim())) {
-            throw new IllegalArgumentException("NutriDaLat chỉ hỗ trợ thanh toán COD khi nhận hàng.");
+        String phuongThuc = request.phuongThucThanhToan() == null || request.phuongThucThanhToan().isBlank()
+                ? "COD" : request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT);
+        if (!"COD".equals(phuongThuc) && !"VNPAY".equals(phuongThuc)) {
+            throw new IllegalArgumentException("Phương thức thanh toán không được hỗ trợ.");
+        }
+        if ("VNPAY".equals(phuongThuc) && !vnPayService.khaDung()) {
+            throw new IllegalArgumentException("VNPay hiện chưa sẵn sàng. Vui lòng chọn COD.");
         }
 
         String hashYeuCau = tinhHashYeuCau(request);
@@ -185,6 +192,13 @@ public class DonHangService {
         donHang.setKhoaIdempotency(request.khoaIdempotency());
         donHang.setHashYeuCau(hashYeuCau);
         donHang.setTrangThai("CHO_XAC_NHAN");
+        donHang.setPhuongThucThanhToan(phuongThuc);
+        if ("VNPAY".equals(phuongThuc)) {
+            if (tongCodThucTe.signum() <= 0 || tongCodThucTe.compareTo(BigDecimal.valueOf(9_999_999_999L)) > 0) {
+                throw new IllegalArgumentException("Tổng tiền không phù hợp với VNPay. Vui lòng chọn COD.");
+            }
+            donHang.setTrangThaiVnpay("CHO_THANH_TOAN");
+        }
         donHang.setHoTenNguoiNhan(request.hoTenNguoiNhan().trim());
         donHang.setSoDienThoai(request.soDienThoai().trim());
         donHang.setTinhThanhId(request.tinhThanhId());
@@ -259,7 +273,8 @@ public class DonHangService {
                 rawBillToken,
                 duongDanBill,
                 savedDonHang.getSoNgayGiaoMin(),
-                savedDonHang.getSoNgayGiaoMax()
+                savedDonHang.getSoNgayGiaoMax(),
+                vnPayService.taoUrl(savedDonHang, clientIp)
         );
     }
 
@@ -274,6 +289,11 @@ public class DonHangService {
 
         if (!"CHO_XAC_NHAN".equals(donHang.getTrangThai())) {
             throw new IllegalStateException("Đơn hàng không ở trạng thái Chờ xác nhận (hiện tại: " + donHang.getTrangThai() + ")");
+        }
+
+        if ("VNPAY".equals(donHang.getPhuongThucThanhToan())
+                && !"DA_THANH_TOAN".equals(donHang.getTrangThaiThanhToan())) {
+            throw new IllegalStateException("Chỉ xác nhận đơn VNPay sau khi đã thanh toán.");
         }
 
         List<ChiTietDonHangEntity> chiTiets = chiTietDonHangRepository.findByDonHangId(donHangId);
@@ -536,6 +556,11 @@ public class DonHangService {
         String trangThaiCu = donHang.getTrangThai();
         if ("DA_HUY".equals(trangThaiCu) || "DA_HOAN_HANG".equals(trangThaiCu) || "GIAO_THANH_CONG".equals(trangThaiCu)) {
             throw new IllegalStateException("Không thể hủy đơn hàng ở trạng thái " + trangThaiCu);
+        }
+
+        if ("VNPAY".equals(donHang.getPhuongThucThanhToan())
+                && !"THAT_BAI".equals(donHang.getTrangThaiThanhToan())) {
+            throw new IllegalStateException("Hãy đối soát giao dịch VNPay trước khi xử lý hủy đơn.");
         }
 
         // Nếu đơn đã ở DANG_CHUAN_BI (đã trừ tồn kho), bắt buộc hoàn lại tồn kho

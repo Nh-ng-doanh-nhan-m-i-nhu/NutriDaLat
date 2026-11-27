@@ -221,6 +221,21 @@ class DonHangIntegrationTest {
         DonHangEntity donHang = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
         Long donHangId = donHang.getId();
 
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang/tra-cuu-so-dien-thoai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"soDienThoai":"+84987654321"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.duLieu[0].maDonHang").value("**" + maDonHang.substring(maDonHang.length() - 3)))
+                .andExpect(jsonPath("$.duLieu[0].hoTenNguoiNhan").value("**"))
+                .andExpect(jsonPath("$.duLieu[0].soDienThoai").value("**"))
+                .andExpect(jsonPath("$.duLieu[0].diaChi").value("**"))
+                .andExpect(jsonPath("$.duLieu[0].tongCod").doesNotExist())
+                .andExpect(jsonPath("$.duLieu[0].billToken").doesNotExist())
+                .andExpect(jsonPath("$.duLieu[0].danhSachDongHang").doesNotExist());
+
         // BƯỚC 3: Tra cứu Bill công khai qua Token an toàn (D-02, SEC-013)
         mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu")
                         .param("token", rawBillToken))

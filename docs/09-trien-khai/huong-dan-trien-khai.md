@@ -38,6 +38,17 @@ FROM (
 ) AS nhom_trung;
 ```
 
+### VNPay Sandbox
+
+Mặc định thanh toán COD. Để bật lựa chọn Sandbox, cấu hình các biến môi trường phía backend.
+
+- `NUTRIDALAT_VNPAY_TMN_CODE` và `NUTRIDALAT_VNPAY_HASH_SECRET` do VNPay Sandbox cấp.
+- `NUTRIDALAT_VNPAY_RETURN_URL` trỏ đến đường dẫn `/api/v1/cong-khai/thanh-toan/vnpay/return` mà trình duyệt khách truy cập được.
+- `NUTRIDALAT_VNPAY_BILL_URL` trỏ đến trang `/tra-cuu-don-hang` của cửa hàng.
+- Đăng ký URL máy chủ `/api/v1/cong-khai/thanh-toan/vnpay/ipn` với VNPay qua địa chỉ HTTPS công khai. Backend chỉ ghi nhận thanh toán khi xác minh IPN.
+
+V5 mở rộng phương thức thanh toán và lưu kết quả giao dịch Sandbox. Đối soát các đơn đã thanh toán trước khi xử lý hủy hoặc hoàn tiền.
+
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml
 spring:

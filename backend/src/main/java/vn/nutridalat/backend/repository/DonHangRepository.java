@@ -10,12 +10,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.nutridalat.backend.entity.DonHangEntity;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByMaDonHang(String maDonHang);
+
+    List<DonHangEntity> findTop5BySoDienThoaiInOrderByCreatedAtDescIdDesc(List<String> soDienThoais);
 
     Optional<DonHangEntity> findByKhoaIdempotency(String khoaIdempotency);
 

@@ -46,6 +46,11 @@ nutridalat:
   quote:
     secret: ${QUOTE_SECRET:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}
     ttl-minutes: ${QUOTE_TTL_MINUTES:15}
+  vnpay:
+    tmn-code: ${NUTRIDALAT_VNPAY_TMN_CODE:}
+    hash-secret: ${NUTRIDALAT_VNPAY_HASH_SECRET:}
+    return-url: ${NUTRIDALAT_VNPAY_RETURN_URL:}
+    bill-url: ${NUTRIDALAT_VNPAY_BILL_URL:http://127.0.0.1:1573/tra-cuu-don-hang}
   geoapify:
     api-key: ${GEOAPIFY_API_KEY:}
     timeout-ms: ${GEOAPIFY_TIMEOUT_MS:3000}
