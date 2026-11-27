@@ -173,6 +173,22 @@ function tenPhuongThucThanhToan(ma) {
   return ({ VIETQR: 'VietQR', VNPAY: 'VNPay' })[ma] || 'COD'
 }
 
+const coQuyenDoiSoatVietQr = computed(() =>
+  xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
+)
+
+function donChoDoiSoatVietQr(don) {
+  return don.trangThai === 'CHO_XAC_NHAN'
+    && don.phuongThucThanhToan === 'VIETQR'
+    && don.trangThaiThanhToan === 'CHO_THANH_TOAN'
+}
+
+function coTheXacNhanDon(don) {
+  return don.trangThai === 'CHO_XAC_NHAN'
+    && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')
+    && (don.phuongThucThanhToan === 'COD' || don.trangThaiThanhToan === 'DA_THANH_TOAN')
+}
+
 async function xacNhanVietQr() {
   const id = donHangChiTiet.value?.id
   if (!id || dangDoiSoatVietQr.value) return
@@ -794,11 +810,14 @@ onMounted(async () => {
                           <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
                           <span>{{ layTenTrangThai(don.trangThai) }}</span>
                         </span>
+                        <div v-if="donChoDoiSoatVietQr(don)" class="mt-1">
+                          <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                        </div>
                       </td>
                       <td class="text-center">
                         <div class="d-inline-flex gap-1.5">
                           <button
-                            v-if="don.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                            v-if="coTheXacNhanDon(don)"
                             class="admin-btn admin-btn-primary admin-btn-sm"
                             @click="yeuCauXacNhanDon(don.id)"
                             title="Xác nhận gọi điện và trừ kho"
@@ -915,6 +934,9 @@ onMounted(async () => {
                         <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
                         <span>{{ layTenTrangThai(don.trangThai) }}</span>
                       </span>
+                      <div v-if="donChoDoiSoatVietQr(don)" class="mt-1">
+                        <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                      </div>
                     </td>
                     <td class="text-center extra-small text-muted">
                       {{ new Date(don.createdAt).toLocaleDateString('vi-VN') }}
@@ -933,7 +955,7 @@ onMounted(async () => {
 
                         <!-- Xác nhận đơn (CHO_XAC_NHAN -> DANG_CHUAN_BI) -->
                         <button
-                          v-if="don.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                          v-if="coTheXacNhanDon(don)"
                           type="button"
                           class="admin-btn admin-btn-primary admin-btn-sm"
                           @click="yeuCauXacNhanDon(don.id)"
@@ -1100,10 +1122,7 @@ onMounted(async () => {
                       </div>
                     </div>
                   </div>
-                  <form v-if="donHangChiTiet.phuongThucThanhToan === 'VIETQR'
-                      && donHangChiTiet.trangThaiThanhToan === 'CHO_THANH_TOAN'
-                      && donHangChiTiet.trangThai === 'CHO_XAC_NHAN'
-                      && xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                  <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr"
                     class="border rounded-3 p-3 mt-3" @submit.prevent="xacNhanVietQr">
                     <h3 class="h6 mb-2">Đối soát chuyển khoản VietQR</h3>
                     <p class="small text-muted">Nhập số tiền và mã giao dịch trên sao kê sau khi kiểm tra tiền đã vào tài khoản.</p>
@@ -1118,10 +1137,15 @@ onMounted(async () => {
                     <p v-if="loiDoiSoatVietQr" role="alert" class="small text-danger mt-2 mb-0">{{ loiDoiSoatVietQr }}</p>
                     <button type="submit" :disabled="dangDoiSoatVietQr" class="admin-btn admin-btn-primary mt-3">Xác nhận đã nhận tiền</button>
                   </form>
+                  <div v-else-if="donChoDoiSoatVietQr(donHangChiTiet)" class="border rounded-3 p-3 mt-3">
+                    <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                    <p class="small text-muted mt-2 mb-0">
+                      Quản trị viên cần đối chiếu sao kê và xác nhận tiền đã vào tài khoản trước khi xác nhận đơn.
+                    </p>
+                  </div>
 
                   <button
-                    v-if="donHangChiTiet.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')
-                      && (donHangChiTiet.phuongThucThanhToan === 'COD' || donHangChiTiet.trangThaiThanhToan === 'DA_THANH_TOAN')"
+                    v-if="coTheXacNhanDon(donHangChiTiet)"
                     type="button"
                     class="admin-btn admin-btn-primary w-100 justify-content-center mt-3"
                     @click="yeuCauXacNhanDon(donHangChiTiet.id)"
