@@ -182,6 +182,27 @@ class XacThucControllerTest {
     }
 
     @Test
+    @org.springframework.security.test.context.support.WithMockUser(
+            authorities = {"ROLE_ADMIN", "TAI_KHOAN_QUAN_LY", "PHAN_QUYEN_QUAN_LY"})
+    void tuChoiIdVaiTroVaQuyenKhongHopLe() throws Exception {
+        mockMvc.perform(put("/api/v1/quan-tri/tai-khoan/{id}/vai-tro", 1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"vaiTroIds":[0]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("DU_LIEU_KHONG_HOP_LE"));
+
+        mockMvc.perform(put("/api/v1/quan-tri/vai-tro/{id}/quyen", 1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"quyenIds":[null]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("DU_LIEU_KHONG_HOP_LE"));
+    }
+
+    @Test
     void khongChoKhoaAdminHoatDongCuoiCung() throws Exception {
         TaiKhoanNoiBoEntity adminCuoi = taiKhoanRepository.findByTenDangNhap("admin_test").orElseThrow();
         taiKhoanRepository.findAll().stream()
