@@ -6,12 +6,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -55,6 +57,30 @@ public class XuLyLoiToanCuc {
                         "tongCodCu", ex.getTongCodCu(),
                         "tongCodMoi", ex.getTongCodMoi()
                 )));
+    }
+
+    @ExceptionHandler(KhongTimThayException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyKhongTimThay(KhongTimThayException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(PhanHoiApi.thatBai("KHONG_TIM_THAY", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(GioiHanTanSuatException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyGioiHanTanSuat(GioiHanTanSuatException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(PhanHoiApi.thatBai("GIOI_HAN_TAN_SUAT", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyJsonKhongHopLe() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("DU_LIEU_KHONG_HOP_LE", "Dữ liệu yêu cầu không đúng định dạng JSON.", null));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLySaiKieuThamSo() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("THAM_SO_KHONG_HOP_LE", "Tham số đầu vào không hợp lệ.", null));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
