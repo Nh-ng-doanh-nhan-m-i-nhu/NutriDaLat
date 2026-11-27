@@ -4,6 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -99,6 +101,17 @@ public class XuLyLoiToanCuc {
     public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHttp(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode())
                 .body(PhanHoiApi.thatBai("YEU_CAU_KHONG_THANH_CONG", ex.getReason()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyXungDotDuLieu(DataIntegrityViolationException ex) {
+        if (ex.getCause() instanceof ConstraintViolationException loi
+                && ("uq_tai_khoan_email".equals(loi.getConstraintName())
+                    || "uq_tai_khoan_email_lower".equals(loi.getConstraintName()))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(PhanHoiApi.thatBai("EMAIL_DA_DUOC_SU_DUNG", "Email đã được sử dụng."));
+        }
+        return xuLyLoiHeThong(ex);
     }
 
     @ExceptionHandler(Exception.class)

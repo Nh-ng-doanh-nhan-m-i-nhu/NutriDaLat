@@ -120,13 +120,26 @@ class FlywayPostgreSqlIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway V1–V3 tạo đủ 30 bảng nghiệp vụ")
+    @DisplayName("Flyway V1–V4 tạo đủ 30 bảng nghiệp vụ")
     void flyway() throws SQLException {
-        assertEquals(3, docSo("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3') AND success"));
+        assertEquals(4, docSo("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success"));
         assertEquals(30, docSo("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
                 """));
+    }
+
+    @Test
+    @DisplayName("Email nội bộ trùng sau khi chuẩn hóa bị PostgreSQL từ chối")
+    void emailTaiKhoanDuyNhat() throws SQLException {
+        String themTaiKhoan = """
+                INSERT INTO tai_khoan_noi_bo (ten_dang_nhap, mat_khau_hash, ho_ten, email)
+                VALUES (?, 'test-only', 'Tài khoản kiểm thử', ?)
+                """;
+        String email = maThu + "@example.test";
+        chaySql(themTaiKhoan, maThu + "-email-a", email);
+        kiemTraTuChoi("23505", "uq_tai_khoan_email_lower", themTaiKhoan,
+                maThu + "-email-b", " " + email.toUpperCase(java.util.Locale.ROOT) + " ");
     }
 
     @Test
