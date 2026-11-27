@@ -64,10 +64,15 @@ class XacThucControllerTest {
         qXemTonKho.setTen("Xem tồn kho");
         quyenRepository.save(qXemTonKho);
 
+        QuyenEntity qQuanLyTaiKhoan = quyenRepository.findByMa("TAI_KHOAN_QUAN_LY").orElseGet(QuyenEntity::new);
+        qQuanLyTaiKhoan.setMa("TAI_KHOAN_QUAN_LY");
+        qQuanLyTaiKhoan.setTen("Quản lý tài khoản");
+        quyenRepository.save(qQuanLyTaiKhoan);
+
         VaiTroEntity vtAdmin = vaiTroRepository.findByMa("ADMIN").orElseGet(VaiTroEntity::new);
         vtAdmin.setMa("ADMIN");
         vtAdmin.setTen("Quản trị viên");
-        vtAdmin.setQuyens(new HashSet<>(Set.of(qTaoDanhMuc, qXemTonKho)));
+        vtAdmin.setQuyens(new HashSet<>(Set.of(qTaoDanhMuc, qXemTonKho, qQuanLyTaiKhoan)));
         vaiTroRepository.save(vtAdmin);
 
         VaiTroEntity vtNhanVien = vaiTroRepository.findByMa("NHAN_VIEN_KHO").orElseGet(VaiTroEntity::new);
@@ -153,6 +158,48 @@ class XacThucControllerTest {
     }
 
     @Test
+    void nhanVienKhongDuocTruyCapApiQuanLyTaiKhoan() throws Exception {
+        String staffToken = layJwtToken("staff_test", "NhanVien@123");
+
+        mockMvc.perform(get("/api/v1/quan-tri/tai-khoan")
+                        .header("Authorization", "Bearer " + staffToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void khongChoTaoTaiKhoanVoiEmailDaTonTaiKhongPhanBietHoaThuong() throws Exception {
+        String adminToken = layJwtToken("admin_test", "Admin@123");
+        Long vaiTroId = vaiTroRepository.findByMa("NHAN_VIEN_KHO").orElseThrow().getId();
+        var request = new vn.nutridalat.backend.dto.taikhoan.TaoTaiKhoanRequest(
+                "staff_duplicate", "MatKhau@123", "Nhân viên trùng email",
+                "STAFF_TEST@NUTRIDALAT.VN", null, java.util.List.of(vaiTroId));
+
+        mockMvc.perform(post("/api/v1/quan-tri/tai-khoan")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void khongChoKhoaAdminHoatDongCuoiCung() throws Exception {
+        TaiKhoanNoiBoEntity adminCuoi = taiKhoanRepository.findByTenDangNhap("admin_test").orElseThrow();
+        taiKhoanRepository.findAll().stream()
+                .filter(tk -> !tk.getId().equals(adminCuoi.getId()))
+                .filter(tk -> tk.getVaiTros().stream().anyMatch(vt -> "ADMIN".equalsIgnoreCase(vt.getMa())))
+                .forEach(tk -> tk.setDangHoatDong(false));
+
+        String adminToken = layJwtToken("admin_test", "Admin@123");
+        var request = new vn.nutridalat.backend.dto.taikhoan.CapNhatTrangThaiRequest(false);
+
+        mockMvc.perform(put("/api/v1/quan-tri/tai-khoan/{id}/trang-thai", adminCuoi.getId())
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void adminCoQuyenGoiApiQuanTriThanhCong200() throws Exception {
         String adminToken = layJwtToken("admin_test", "Admin@123");
 
@@ -180,6 +227,11 @@ class XacThucControllerTest {
                         .content(objectMapper.writeValueAsString(reqDoi)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.thanhCong").value(true));
+
+        // Đổi mật khẩu phải thu hồi token đang dùng trước đó.
+        mockMvc.perform(get("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
 
         // Đăng nhập lại bằng mật khẩu mới
         DangNhapRequest reqMoi = new DangNhapRequest("staff_test", "NhanVienMoi@456");

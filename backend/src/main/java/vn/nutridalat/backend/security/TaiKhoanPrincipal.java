@@ -10,6 +10,7 @@ import vn.nutridalat.backend.entity.VaiTroEntity;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.time.OffsetDateTime;
 
 public class TaiKhoanPrincipal implements UserDetails {
 
@@ -20,6 +21,7 @@ public class TaiKhoanPrincipal implements UserDetails {
     private final String email;
     private final boolean enabled;
     private final boolean doiMatKhauLanDau;
+    private final OffsetDateTime updatedAt;
     private final Set<GrantedAuthority> authorities;
 
     public TaiKhoanPrincipal(TaiKhoanNoiBoEntity entity) {
@@ -30,6 +32,7 @@ public class TaiKhoanPrincipal implements UserDetails {
         this.email = entity.getEmail();
         this.enabled = Boolean.TRUE.equals(entity.getDangHoatDong()) && entity.getDisabledAt() == null;
         this.doiMatKhauLanDau = Boolean.TRUE.equals(entity.getDoiMatKhauLanDau());
+        this.updatedAt = entity.getUpdatedAt();
 
         Set<GrantedAuthority> auths = new HashSet<>();
         if (entity.getVaiTros() != null) {
@@ -51,6 +54,7 @@ public class TaiKhoanPrincipal implements UserDetails {
     public String getHoTen() { return hoTen; }
     public String getEmail() { return email; }
     public boolean isDoiMatKhauLanDau() { return doiMatKhauLanDau; }
+    public OffsetDateTime getUpdatedAt() { return updatedAt; }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() { return authorities; }

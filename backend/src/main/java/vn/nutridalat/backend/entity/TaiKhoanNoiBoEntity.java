@@ -1,7 +1,9 @@
 package vn.nutridalat.backend.entity;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -91,6 +93,12 @@ public class TaiKhoanNoiBoEntity {
 
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public void danhDauThayDoiTaiKhoan() {
+        long now = System.currentTimeMillis();
+        long truocDo = updatedAt == null ? 0 : updatedAt.toInstant().toEpochMilli();
+        updatedAt = OffsetDateTime.ofInstant(Instant.ofEpochMilli(Math.max(now, truocDo + 1)), ZoneOffset.UTC);
+    }
 
     public Set<VaiTroEntity> getVaiTros() { return vaiTros; }
     public void setVaiTros(Set<VaiTroEntity> vaiTros) { this.vaiTros = vaiTros; }
