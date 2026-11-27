@@ -70,7 +70,7 @@ public class QuanTriDonHangController {
             @PathVariable Long id, @Valid @RequestBody XacNhanVietQrRequest request,
             @AuthenticationPrincipal TaiKhoanPrincipal principal) {
         donHangService.xacNhanChuyenKhoanVietQr(id, request, principal.getId());
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã xác nhận tiền chuyển khoản VietQR."));
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã xác nhận đơn VietQR và chuyển sang chuẩn bị."));
     }
 
     @PutMapping("/{id}/xac-nhan")

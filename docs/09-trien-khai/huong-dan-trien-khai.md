@@ -42,9 +42,9 @@ FROM (
 
 Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` trong môi trường backend. Khi cả hai hợp lệ, checkout hiển thị VietQR. API NutriDaLat sinh ảnh theo số tiền và mã đơn. Người có quyền xem Bill được tải QR của đơn đang chờ thanh toán.
 
-Trong chi tiết đơn, quản trị viên đối chiếu sao kê rồi nhập số tiền thực nhận và mã giao dịch. Mỗi mã giao dịch của cùng tài khoản chỉ dùng cho một đơn. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
+Trong chi tiết đơn, quản trị viên nhập **Số tiền thực nhận** rồi bấm **Xác nhận đơn**. Khi số tiền khớp, backend ghi nhận thanh toán, trừ tồn và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
 
-Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true`. Đặt đơn VietQR và bấm **Mô phỏng nhận tiền VietQR** trên trang kết quả đặt hàng. Backend ghi nhận báo có thử nghiệm và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Chế độ này dùng thông tin thụ hưởng thử, không hiển thị QR có thể chuyển tiền. Chỉ bật trên cơ sở dữ liệu demo.
+Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Chế độ thử không hiển thị QR có thể chuyển tiền.
 
 ### VNPay Sandbox
 

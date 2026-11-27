@@ -326,9 +326,6 @@ class DonHangIntegrationTest {
         String xemQr = "/api/v1/cong-khai/thanh-toan/vietqr/ma-qr";
         String quyenBill = objectMapper.writeValueAsString(java.util.Map.of("token", token));
 
-        mockMvc.perform(post("/api/v1/cong-khai/thanh-toan/vietqr/mo-phong-bao-co")
-                        .contentType(MediaType.APPLICATION_JSON).content(quyenBill))
-                .andExpect(status().isNotFound());
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"sai\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
@@ -341,7 +338,7 @@ class DonHangIntegrationTest {
         mockMvc.perform(put("/api/v1/quan-tri/don-hang/{id}/xac-nhan", don.getId()))
                 .andExpect(status().isBadRequest());
         String doiSoat = "/api/v1/quan-tri/don-hang/" + don.getId() + "/xac-nhan-vietqr";
-        String dungTien = "{\"soTienThucNhan\":" + don.getTongCod().toPlainString() + ",\"maGiaoDich\":\"GD-VIETQR-TEST-01\"}";
+        String dungTien = "{\"soTienThucNhan\":" + don.getTongCod().toPlainString() + "}";
         mockMvc.perform(post(doiSoat).contentType(MediaType.APPLICATION_JSON).content(dungTien))
                 .andExpect(status().isForbidden());
 
@@ -349,7 +346,7 @@ class DonHangIntegrationTest {
         var admin = new UsernamePasswordAuthenticationToken(new TaiKhoanPrincipal(actor), null,
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("DON_HANG_XAC_NHAN")));
         mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"soTienThucNhan\":1,\"maGiaoDich\":\"GD-VIETQR-TEST-01\"}"))
+                        .content("{\"soTienThucNhan\":1}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON).content(dungTien))
                 .andExpect(status().isOk());
@@ -358,9 +355,10 @@ class DonHangIntegrationTest {
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
                 .andExpect(status().isConflict());
 
-        assertEquals("DA_THANH_TOAN", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiThanhToan());
-        mockMvc.perform(put("/api/v1/quan-tri/don-hang/{id}/xac-nhan", don.getId()))
-                .andExpect(status().isOk());
+        var daXacNhan = donHangRepository.findById(don.getId()).orElseThrow();
+        assertEquals("DA_THANH_TOAN", daXacNhan.getTrangThaiThanhToan());
+        assertEquals("DANG_CHUAN_BI", daXacNhan.getTrangThai());
+        assertEquals(49, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
     }
 
     @Test

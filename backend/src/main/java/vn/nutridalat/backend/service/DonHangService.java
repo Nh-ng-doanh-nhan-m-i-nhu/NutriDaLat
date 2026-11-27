@@ -1,7 +1,6 @@
 package vn.nutridalat.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.server.ResponseStatusException;
@@ -817,61 +816,27 @@ public class DonHangService {
     public void xacNhanChuyenKhoanVietQr(Long id, XacNhanVietQrRequest request, Long actorId) {
         var don = donHangRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."));
-        if (vietQrService.laDonMoPhong(don)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hãy dùng nút mô phỏng báo có trên trang kết quả đặt hàng.");
-        }
-        ghiNhanBaoCoVietQr(don, request.soTienThucNhan(), request.maGiaoDich().toUpperCase(Locale.ROOT),
-                actorId, "NHAN_VIEN", "Quản trị viên xác nhận đã nhận đủ tiền chuyển khoản");
-    }
-
-    @Transactional
-    public void moPhongBaoCoVietQr(String billToken) {
-        if (!vietQrService.cheDoMoPhong()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        Long id = layIdDonCoQuyenXemBill(billToken);
-        var don = donHangRepository.findByIdWithLock(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."));
-        if (!vietQrService.laDonMoPhong(don)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ mô phỏng trên đơn VietQR tạo trong chế độ thử.");
-        }
-        String maGiaoDich = "DEMO-VIETQR-" + id;
-        if (maGiaoDich.equals(don.getVietqrMaGiaoDich())) return;
-
-        ghiNhanBaoCoVietQr(don, don.getTongCod(), maGiaoDich, null, "HE_THONG", "Nhận sự kiện báo có mô phỏng");
-        xacNhanVaTruTonKho(don, null, "HE_THONG", "Tự chuyển sang chuẩn bị sau khi nhận báo có mô phỏng");
-    }
-
-    private void ghiNhanBaoCoVietQr(DonHangEntity don, BigDecimal soTienThucNhan, String maGiaoDich,
-                                    Long actorId, String nguon, String lyDo) {
         if (!"VIETQR".equals(don.getPhuongThucThanhToan())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn hàng không dùng VietQR.");
         }
-        if (don.getTongCod().compareTo(soTienThucNhan) != 0) {
+        if (don.getTongCod().compareTo(request.soTienThucNhan()) != 0) {
             throw new IllegalArgumentException("Số tiền thực nhận phải bằng tổng tiền của đơn.");
         }
-        if (maGiaoDich.equals(don.getVietqrMaGiaoDich())) return;
-        if (!"CHO_XAC_NHAN".equals(don.getTrangThai()) || don.getVietqrMaGiaoDich() != null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn hàng hiện không chờ đối soát VietQR.");
+        if ("DA_THANH_TOAN".equals(don.getTrangThaiThanhToan()) && don.getConfirmedAt() != null) {
+            return;
         }
-        if (donHangRepository.existsByVietqrSoTaiKhoanAndVietqrMaGiaoDich(don.getVietqrSoTaiKhoan(), maGiaoDich)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã giao dịch này đã được dùng cho đơn khác.");
+        if (!"CHO_XAC_NHAN".equals(don.getTrangThai())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn hiện không ở trạng thái chờ xác nhận.");
         }
 
-        var hienTai = OffsetDateTime.now();
-        don.setVietqrMaGiaoDich(maGiaoDich);
-        don.setVietqrXacNhanAt(hienTai);
-        don.setUpdatedAt(hienTai);
-        try {
-            donHangRepository.saveAndFlush(don);
-        } catch (DataIntegrityViolationException loi) {
-            if (loi.getCause() instanceof org.hibernate.exception.ConstraintViolationException rangBuoc
-                    && "uq_don_hang_giao_dich_vietqr".equals(rangBuoc.getConstraintName())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã giao dịch này đã được dùng cho đơn khác.");
-            }
-            throw loi;
+        if (!"DA_THANH_TOAN".equals(don.getTrangThaiThanhToan())) {
+            // Giữ tham chiếu duy nhất theo đơn cho dữ liệu đối soát hiện có.
+            don.setVietqrMaGiaoDich("NOI-BO-VIETQR-" + id);
+            don.setVietqrXacNhanAt(OffsetDateTime.now());
+            ghiLichSu(id, don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR",
+                    "Quản trị viên xác nhận đã nhận đủ tiền chuyển khoản", actorId, "ADMIN");
         }
-        ghiLichSu(don.getId(), don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR", lyDo, actorId, nguon);
+        xacNhanVaTruTonKho(don, actorId, "ADMIN", "Xác nhận đơn và trừ tồn kho sau khi nhận đủ tiền VietQR");
     }
 
     private void ghiLichSu(Long donHangId, String cu, String moi, String hd, String lyDo, Long actorId, String nguon) {

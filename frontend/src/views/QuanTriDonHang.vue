@@ -165,17 +165,15 @@ const trangThaiLoc = ref('')
 const moModalChiTiet = ref(false)
 const donHangChiTiet = ref(null)
 const soTienVietQr = ref('')
-const maGiaoDichVietQr = ref('')
 const dangDoiSoatVietQr = ref(false)
 const loiDoiSoatVietQr = ref('')
-const vietQrMoPhong = ref(false)
 
 function tenPhuongThucThanhToan(ma) {
   return ({ VIETQR: 'VietQR', VNPAY: 'VNPay' })[ma] || 'COD'
 }
 
 const coQuyenDoiSoatVietQr = computed(() =>
-  !vietQrMoPhong.value && xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
+  xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
 )
 
 function donChoDoiSoatVietQr(don) {
@@ -200,10 +198,9 @@ async function xacNhanVietQr() {
       method: 'POST',
       body: JSON.stringify({
         soTienThucNhan: Number(soTienVietQr.value),
-        maGiaoDich: maGiaoDichVietQr.value.trim(),
       }),
     })
-    baoThanhCong('Đã xác nhận tiền chuyển khoản VietQR.')
+    baoThanhCong('Đã xác nhận đơn VietQR và chuyển sang chuẩn bị.')
     taiDanhSachDonHang()
     if (moModalChiTiet.value && donHangChiTiet.value?.id === id) await xemChiTiet(id)
   } catch (loi) {
@@ -348,7 +345,6 @@ async function xemChiTiet(donHangId) {
   await chuyenTab('don-hang')
   donHangChiTiet.value = null
   soTienVietQr.value = ''
-  maGiaoDichVietQr.value = ''
   loiDoiSoatVietQr.value = ''
   dangTaiChiTiet.value = true
   moModalChiTiet.value = true
@@ -623,12 +619,7 @@ onMounted(async () => {
   if (typeof document !== 'undefined') {
     apDungThemeQuanTri(sessionStorage.getItem('nutridalat_theme_quan_tri') === 'dark')
   }
-  if (xacThucStore.coQuyen('DON_HANG_XEM')) {
-    taiDanhSachDonHang()
-    goiApi('/cong-khai/thanh-toan/vietqr/che-do-mo-phong')
-      .then((moPhong) => { vietQrMoPhong.value = moPhong === true })
-      .catch(() => { vietQrMoPhong.value = false })
-  }
+  if (xacThucStore.coQuyen('DON_HANG_XEM')) taiDanhSachDonHang()
 })
 </script>
 
@@ -1131,25 +1122,19 @@ onMounted(async () => {
                   <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr"
                     class="border rounded-3 p-3 mt-3" @submit.prevent="xacNhanVietQr">
                     <h3 class="h6 mb-2">Đối soát chuyển khoản VietQR</h3>
-                    <p class="small text-muted">Nhập số tiền và mã giao dịch trên sao kê sau khi kiểm tra tiền đã vào tài khoản.</p>
-                    <div class="row g-2">
-                      <label class="col-sm-6 small">Số tiền thực nhận
+                    <p class="small text-muted">Nhập số tiền đã nhận. Khi số tiền khớp, đơn sẽ chuyển sang Đang chuẩn bị.</p>
+                    <div class="row">
+                      <label class="col-sm-6 small">Số tiền thực nhận (₫)
                         <input v-model="soTienVietQr" type="number" min="1" step="1" required class="form-control" />
-                      </label>
-                      <label class="col-sm-6 small">Mã giao dịch ngân hàng
-                        <input v-model="maGiaoDichVietQr" required maxlength="64" class="form-control" />
                       </label>
                     </div>
                     <p v-if="loiDoiSoatVietQr" role="alert" class="small text-danger mt-2 mb-0">{{ loiDoiSoatVietQr }}</p>
-                    <button type="submit" :disabled="dangDoiSoatVietQr" class="admin-btn admin-btn-primary mt-3">Xác nhận đã nhận tiền</button>
+                    <button type="submit" :disabled="dangDoiSoatVietQr" class="admin-btn admin-btn-primary mt-3">{{ dangDoiSoatVietQr ? 'Đang xác nhận…' : 'Xác nhận đơn' }}</button>
                   </form>
                   <div v-else-if="donChoDoiSoatVietQr(donHangChiTiet)" class="border rounded-3 p-3 mt-3">
                     <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
-                    <p v-if="vietQrMoPhong" class="small text-muted mt-2 mb-0">
-                      Bấm Mô phỏng nhận tiền VietQR trên trang kết quả đặt hàng. Đơn sẽ tự chuyển sang Đang chuẩn bị.
-                    </p>
-                    <p v-else class="small text-muted mt-2 mb-0">
-                      Quản trị viên cần đối chiếu sao kê và xác nhận tiền đã vào tài khoản trước khi xác nhận đơn.
+                    <p class="small text-muted mt-2 mb-0">
+                      Đơn sẽ chuyển sang chuẩn bị khi quản trị viên xác nhận số tiền đã nhận.
                     </p>
                   </div>
 

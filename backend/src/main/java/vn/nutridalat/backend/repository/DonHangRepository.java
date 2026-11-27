@@ -24,8 +24,6 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     boolean existsByKhoaIdempotency(String khoaIdempotency);
 
-    boolean existsByVietqrSoTaiKhoanAndVietqrMaGiaoDich(String soTaiKhoan, String maGiaoDich);
-
     /**
      * Khóa bi quan đơn hàng phục vụ cập nhật trạng thái an toàn (DB-T01, DB-T06)
      */

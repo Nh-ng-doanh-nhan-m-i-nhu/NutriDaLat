@@ -44,9 +44,6 @@ const donHang = ref(null)
 const vietQr = ref(null)
 const loiVietQr = ref('')
 const dangTaiVietQr = ref(false)
-const dangMoPhongVietQr = ref(false)
-const loiMoPhongVietQr = ref('')
-const daMoPhongVietQr = ref(false)
 const choChuyenKhoan = computed(() =>
   donHang.value?.phuongThucThanhToan === 'VIETQR'
   && donHang.value?.trangThaiThanhToan === 'CHO_THANH_TOAN'
@@ -71,24 +68,6 @@ async function taiVietQr() {
     dangTaiVietQr.value = false
   }
 }
-async function moPhongBaoCoVietQr() {
-  if (dangMoPhongVietQr.value || !vietQr.value?.moPhong) return
-  dangMoPhongVietQr.value = true
-  loiMoPhongVietQr.value = ''
-  try {
-    await goiApi('/cong-khai/thanh-toan/vietqr/mo-phong-bao-co', {
-      method: 'POST',
-      body: JSON.stringify({ token: tokenTraCuu.value }),
-    })
-    daMoPhongVietQr.value = true
-    await traCuuDonHang()
-  } catch (loi) {
-    loiMoPhongVietQr.value = loi.message || 'Chưa mô phỏng được giao dịch.'
-  } finally {
-    dangMoPhongVietQr.value = false
-  }
-}
-
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
 const daSaoChep = ref(false)
@@ -338,10 +317,6 @@ onMounted(() => {
           class="btn btn-outline-success btn-sm" @click="traCuuDonHang">Tải trạng thái</button>
       </div>
 
-      <p v-if="daMoPhongVietQr && donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'"
-        class="alert alert-success" role="status">
-        Đã mô phỏng thanh toán VietQR. Đơn đã chuyển sang Đang chuẩn bị.
-      </p>
       <section v-if="choChuyenKhoan && tokenTraCuu" class="card card-bo-goc p-4 mb-4 khong-in">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <h2 class="h5 fw-bold mb-0">Thanh toán NutriDaLat</h2>
@@ -359,12 +334,7 @@ onMounted(() => {
           <p class="small mb-2">
             Chế độ thử nghiệm · Số tiền mô phỏng <strong>{{ dinhDangTienVnd(vietQr.soTien) }}</strong>
           </p>
-          <p class="small text-muted">Bấm nút bên dưới để mô phỏng tiền về tài khoản trên local.</p>
-          <button type="button" class="btn btn-success btn-sm" :disabled="dangMoPhongVietQr"
-            @click="moPhongBaoCoVietQr">
-            {{ dangMoPhongVietQr ? 'Đang mô phỏng…' : 'Mô phỏng nhận tiền VietQR' }}
-          </button>
-          <p v-if="loiMoPhongVietQr" role="alert" class="small text-danger mt-2 mb-0">{{ loiMoPhongVietQr }}</p>
+          <p class="small text-muted mb-0">Quản trị viên xác nhận đơn thử bằng số tiền trên.</p>
         </div>
         <div v-else-if="vietQr" class="d-flex flex-wrap align-items-center gap-4">
           <img :src="vietQr.anhQr" width="216" height="216" class="img-fluid border rounded-3" alt="Mã VietQR chuyển khoản cho đơn hàng" />
