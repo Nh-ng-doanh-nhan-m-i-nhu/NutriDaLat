@@ -79,7 +79,7 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
     }
 
     private boolean duocPhepKhiDoiMatKhauLanDau(HttpServletRequest request) {
-        String path = request.getServletPath();
+        String path = request.getRequestURI().substring(request.getContextPath().length());
         return ("PUT".equalsIgnoreCase(request.getMethod())
                         && "/api/v1/xac-thuc/doi-mat-khau".equals(path))
                 || ("POST".equalsIgnoreCase(request.getMethod())

@@ -12,6 +12,7 @@ import BlogDacSan from '@/views/BlogDacSan.vue'
 import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
 import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
 import DoiMatKhauBatBuoc from '@/views/DoiMatKhauBatBuoc.vue'
+import HoSoCaNhan from '@/views/HoSoCaNhan.vue'
 import { useXacThucStore } from '@/stores/xacThuc'
 
 const routes = [
@@ -88,6 +89,12 @@ const routes = [
     name: 'doi-mat-khau-bat-buoc',
     component: DoiMatKhauBatBuoc,
     meta: { tieuDe: 'Đổi mật khẩu — NutriDaLat', chiCanDangNhap: true },
+  },
+  {
+    path: '/ho-so-ca-nhan',
+    name: 'ho-so-ca-nhan',
+    component: HoSoCaNhan,
+    meta: { tieuDe: 'Hồ sơ cá nhân — NutriDaLat', chiCanDangNhap: true },
   },
   {
     path: '/admin',

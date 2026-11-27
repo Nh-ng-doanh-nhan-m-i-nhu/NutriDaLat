@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.dto.auth.DangNhapRequest;
 import vn.nutridalat.backend.dto.auth.DangNhapResponse;
+import vn.nutridalat.backend.dto.auth.CapNhatHoSoCaNhanRequest;
 import vn.nutridalat.backend.dto.auth.DoiMatKhauRequest;
 import vn.nutridalat.backend.dto.auth.ThongTinNguoiDungResponse;
 import vn.nutridalat.backend.entity.NhatKyHoatDongEntity;
@@ -138,6 +139,30 @@ public class XacThucController {
         );
 
         return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
+    }
+
+    @PutMapping("/thong-tin-ca-nhan")
+    public ResponseEntity<PhanHoiApi<ThongTinNguoiDungResponse>> capNhatThongTinCaNhan(
+            @AuthenticationPrincipal TaiKhoanPrincipal principal,
+            @Valid @RequestBody CapNhatHoSoCaNhanRequest request) {
+        TaiKhoanNoiBoEntity tk = taiKhoanRepository.timTheoTenDangNhapKemVaiTroVaQuyen(principal.getUsername())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin tài khoản"));
+
+        String email = request.email() == null || request.email().isBlank()
+                ? null : request.email().trim().toLowerCase(java.util.Locale.ROOT);
+        if (email != null && !email.equalsIgnoreCase(tk.getEmail())
+                && taiKhoanRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalArgumentException("Email đã được sử dụng bởi tài khoản khác");
+        }
+
+        tk.setHoTen(request.hoTen().trim());
+        tk.setEmail(email);
+        tk.setSoDienThoai(request.soDienThoai() == null || request.soDienThoai().isBlank()
+                ? null : request.soDienThoai().trim());
+        taiKhoanRepository.save(tk);
+        ghiNhatKy(tk.getId(), "CAP_NHAT_HO_SO_CA_NHAN", "tai_khoan_noi_bo", tk.getId().toString(), "THANH_CONG");
+
+        return layThongTinCaNhan(principal);
     }
 
     @PutMapping("/doi-mat-khau")

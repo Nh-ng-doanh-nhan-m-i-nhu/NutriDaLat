@@ -510,11 +510,16 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 #### `POST /api/v1/xac-thuc/dang-xuat`
 - **Mục đích:** Ghi nhận đăng xuất và vô hiệu hóa ngay các JWT đã cấp cho tài khoản bằng mốc cập nhật tài khoản (FR-024, SEC-004).
 
+#### `GET/PUT /api/v1/xac-thuc/thong-tin-ca-nhan`
+- **Quyền:** Tài khoản nội bộ đã đăng nhập; dữ liệu luôn lấy theo tài khoản trong JWT, request không nhận ID tài khoản đích.
+- **GET:** Trả hồ sơ của chính người dùng, bao gồm vai trò và quyền ở dạng chỉ đọc.
+- **PUT:** Chỉ cập nhật `hoTen`, `email`, `soDienThoai`; không cho sửa tên đăng nhập, trạng thái hoặc vai trò. Email được chuẩn hóa chữ thường và phải duy nhất. Cập nhật hồ sơ cá nhân không thu hồi phiên đăng nhập; đổi mật khẩu vẫn thu hồi các JWT cũ và trả JWT mới cho thiết bị hiện tại.
+
 #### `PUT /api/v1/xac-thuc/doi-mat-khau`
 - **Mục đích:** Đổi mật khẩu cá nhân; mật khẩu mới tối thiểu 8 ký tự (FR-026).
 - **Request Body:** `matKhauCu`, `matKhauMoi`.
 - Tài khoản có `doiMatKhauLanDau = true` chỉ được gọi API đổi mật khẩu hoặc đăng xuất cho tới khi đổi thành công.
-- Đổi mật khẩu thành công trả JWT mới cho thiết bị hiện tại; JWT cũ của tài khoản hết hiệu lực. Thay đổi trạng thái, hồ sơ hoặc vai trò cũng làm hết hiệu lực JWT đã cấp trước thay đổi.
+- Đổi mật khẩu thành công trả JWT mới cho thiết bị hiện tại; JWT cũ của tài khoản hết hiệu lực. Thay đổi trạng thái, hồ sơ hoặc vai trò qua API quản trị cũng làm hết hiệu lực JWT đã cấp trước thay đổi.
 
 #### `GET/POST /api/v1/quan-tri/tai-khoan` và các API tài khoản theo ID
 - **Quyền:** Vai trò `ADMIN` và quyền `TAI_KHOAN_QUAN_LY`.
@@ -724,10 +729,10 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-020` | Kiểm tra quyền nhận xét | Công khai | `GET /api/v1/cong-khai/don-hang/tra-cuu` (`choPhepNhanXet`) | Quyền xem (`V`) |
 | `FR-021` | Gửi nhận xét sản phẩm | Công khai | `POST /api/v1/cong-khai/don-hang/nhan-xet` | Quyền xem (`V`) + SĐT |
 | `FR-022` | Xem nhận xét đã duyệt | Công khai | `GET /api/v1/cong-khai/nhan-xet/san-pham/{sanPhamId}` | Công khai (`C`) |
-| `FR-023` | Đăng nhập quản trị | Quản trị | `POST /api/v1/quan-tri/auth/dang-nhap` | Công khai xác thực |
-| `FR-024` | Đăng xuất | Quản trị | `POST /api/v1/quan-tri/auth/dang-xuat` | Xác thực (`P/A`) |
-| `FR-025` | Quản lý thông tin cá nhân | Quản trị | `GET/PUT /api/v1/quan-tri/nguoi-dung/ho-so` | Xác thực (`P/A`) |
-| `FR-026` | Đổi mật khẩu | Quản trị | `POST /api/v1/quan-tri/auth/doi-mat-khau` | Xác thực (`P/A`) |
+| `FR-023` | Đăng nhập quản trị | Quản trị | `POST /api/v1/xac-thuc/dang-nhap` | Công khai xác thực |
+| `FR-024` | Đăng xuất | Quản trị | `POST /api/v1/xac-thuc/dang-xuat` | Xác thực (`P/A`) |
+| `FR-025` | Quản lý thông tin cá nhân | Quản trị | `GET/PUT /api/v1/xac-thuc/thong-tin-ca-nhan` | Xác thực (`P/A`) |
+| `FR-026` | Đổi mật khẩu | Quản trị | `PUT /api/v1/xac-thuc/doi-mat-khau` | Xác thực (`P/A`) |
 | `FR-027` | Quản lý danh mục | Quản trị | `POST/PUT /api/v1/quan-tri/danh-muc` | `DANH_MUC_TAO`, `DANH_MUC_SUA` |
 | `FR-028` | Quản lý sản phẩm | Quản trị | `POST/PUT/DELETE /api/v1/quan-tri/san-pham` | `SAN_PHAM_TAO`, `SAN_PHAM_SUA`, `SAN_PHAM_XOA_MEM` |
 | `FR-029` | Quản lý biến thể | Quản trị | `POST/PUT /api/v1/quan-tri/bien-the` | `BIEN_THE_QUAN_LY` |
