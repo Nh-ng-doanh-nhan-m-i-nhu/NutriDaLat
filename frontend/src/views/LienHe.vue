@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { goiApi } from '@/services/apiClient'
 import {
   MapPin,
   Phone,
@@ -14,14 +15,37 @@ import {
 } from 'lucide-vue-next'
 
 const hoTen = ref('')
-const email = ref('')
-const soDienThoai = ref('')
+const thongTinLienHe = ref('')
+const chuDe = ref('')
 const noiDung = ref('')
 const daGui = ref(false)
+const dangGui = ref(false)
+const loiGui = ref('')
 
-function guiLienHe() {
-  if (!hoTen.value || !soDienThoai.value || !noiDung.value) return
-  daGui.value = true
+async function guiLienHe() {
+  if (dangGui.value) return
+  loiGui.value = ''
+
+  const duLieu = {
+    hoTen: hoTen.value.trim(),
+    thongTinLienHe: thongTinLienHe.value.trim(),
+    chuDe: chuDe.value.trim(),
+    noiDung: noiDung.value.trim(),
+  }
+  if (!duLieu.hoTen || !duLieu.thongTinLienHe || !duLieu.chuDe || !duLieu.noiDung) {
+    loiGui.value = 'Vui lòng điền đầy đủ thông tin liên hệ.'
+    return
+  }
+
+  dangGui.value = true
+  try {
+    await goiApi('/cong-khai/lien-he', { method: 'POST', body: JSON.stringify(duLieu) })
+    daGui.value = true
+  } catch (err) {
+    loiGui.value = err.message || 'Gửi liên hệ chưa thành công. Vui lòng thử lại.'
+  } finally {
+    dangGui.value = false
+  }
 }
 </script>
 
@@ -139,21 +163,23 @@ function guiLienHe() {
             <form v-else @submit.prevent="guiLienHe">
               <div class="row g-3">
                 <div class="col-12 col-md-6">
-                  <label class="form-label small fw-bold text-dark">Họ và tên của bạn: *</label>
-                  <input v-model="hoTen" type="text" class="form-control" placeholder="Nguyễn Văn A" required />
+                  <label for="lien-he-ho-ten" class="form-label small fw-bold text-dark">Họ và tên của bạn *</label>
+                  <input id="lien-he-ho-ten" v-model="hoTen" type="text" class="form-control" placeholder="Nguyễn Văn A" maxlength="180" autocomplete="name" required />
                 </div>
                 <div class="col-12 col-md-6">
-                  <label class="form-label small fw-bold text-dark">Số điện thoại nhận tư vấn: *</label>
-                  <input v-model="soDienThoai" type="tel" class="form-control" placeholder="0987 654 321" required />
+                  <label for="lien-he-lien-lac" class="form-label small fw-bold text-dark">Số điện thoại hoặc email *</label>
+                  <input id="lien-he-lien-lac" v-model="thongTinLienHe" type="text" class="form-control" maxlength="254" required />
                 </div>
                 <div class="col-12">
-                  <label class="form-label small fw-bold text-dark">Địa chỉ email (Tùy chọn):</label>
-                  <input v-model="email" type="email" class="form-control" placeholder="email@example.com" />
+                  <label for="lien-he-chu-de" class="form-label small fw-bold text-dark">Chủ đề *</label>
+                  <input id="lien-he-chu-de" v-model="chuDe" type="text" class="form-control" maxlength="200" required />
                 </div>
                 <div class="col-12">
-                  <label class="form-label small fw-bold text-dark">Nội dung cần hỗ trợ / Sản phẩm quan tâm: *</label>
+                  <label for="lien-he-noi-dung" class="form-label small fw-bold text-dark">Nội dung cần hỗ trợ *</label>
                   <textarea
+                    id="lien-he-noi-dung"
                     v-model="noiDung"
+                    maxlength="5000"
                     class="form-control"
                     rows="4"
                     placeholder="VD: Tôi muốn tư vấn 10 gói Hồng treo gió và 5 hộp Cà phê Cầu Đất giao tận nơi tại Hải Phòng..."
@@ -161,9 +187,10 @@ function guiLienHe() {
                   ></textarea>
                 </div>
                 <div class="col-12">
-                  <button type="submit" class="btn nut-chinh px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
+                  <p v-if="loiGui" class="alert alert-danger" role="alert">{{ loiGui }}</p>
+                  <button type="submit" :disabled="dangGui" class="btn nut-chinh px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
                     <Send :size="16" />
-                    <span>Gửi tin nhắn yêu cầu</span>
+                    <span>{{ dangGui ? 'Đang gửi…' : 'Gửi tin nhắn yêu cầu' }}</span>
                   </button>
                 </div>
               </div>
