@@ -261,8 +261,11 @@ class DonHangIntegrationTest {
         JsonNode firstItem = jsonSauGiao.get("duLieu").get("danhSachDongHang").get(0);
         Long chiTietDonHangId = firstItem.get("chiTietDonHangId").asLong();
         assertNotNull(chiTietDonHangId);
-
-        var grant = quyenTruyCapRepository.findByChiTietDonHangIdAndMucDich(chiTietDonHangId, "GUI_NHAN_XET")
+        var grant = quyenTruyCapRepository
+                .findAllByChiTietDonHangIdAndMucDich(
+                        chiTietDonHangId, "GUI_NHAN_XET")
+                .stream()
+                .findFirst()
                 .orElseThrow();
         var nhanXet = new NhanXetSanPhamEntity();
         nhanXet.setChiTietDonHangId(chiTietDonHangId);

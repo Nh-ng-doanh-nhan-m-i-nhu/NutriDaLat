@@ -9,8 +9,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.nutridalat.backend.entity.QuyenTruyCapDonHangEntity;
 
+import java.util.List;
 import java.util.Optional;
-
 @Repository
 public interface QuyenTruyCapDonHangRepository extends JpaRepository<QuyenTruyCapDonHangEntity, Long> {
 
@@ -35,4 +35,8 @@ public interface QuyenTruyCapDonHangRepository extends JpaRepository<QuyenTruyCa
     );
 
     Optional<QuyenTruyCapDonHangEntity> findByChiTietDonHangIdAndMucDich(Long chiTietDonHangId, String mucDich);
+	List<QuyenTruyCapDonHangEntity> findAllByChiTietDonHangIdAndMucDich(
+        Long chiTietDonHangId,
+        String mucDich
+);
 }

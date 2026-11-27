@@ -607,22 +607,17 @@ public TraCuuBillResponse traCuuBillCongKhai(String rawToken, String maDonHang) 
             .map(ct -> {
                 String reviewToken = null;
 
-                if (coQuyenNhanXet) {
-                    Optional<QuyenTruyCapDonHangEntity> grantOpt =
-                            quyenTruyCapRepository
-                                    .findByChiTietDonHangIdAndMucDichForUpdate(
-                                            ct.getId(), "GUI_NHAN_XET")
-                                    .filter(g -> g.getConsumedAt() == null
-                                            && g.getRevokedAt() == null
-                                            && (g.getExpiresAt() == null
-                                            || g.getExpiresAt().isAfter(hienTai)));
-
-                    if (grantOpt.isPresent()) {
-                        QuyenTruyCapDonHangEntity grant = grantOpt.get();
-
-                        // Sinh token gốc mới, chỉ lưu SHA-256 trong database.
+                               if (coQuyenNhanXet) {
+                    if (nhanXetRepository.findByChiTietDonHangId(ct.getId()).isEmpty()) {
+                        // Issue a new token for each Bill lookup; never overwrite an existing token.
                         reviewToken = sinhTokenNgauNhien32Bytes();
+
+                        QuyenTruyCapDonHangEntity grant = new QuyenTruyCapDonHangEntity();
+                        grant.setDonHangId(d.getId());
+                        grant.setChiTietDonHangId(ct.getId());
+                        grant.setMucDich("GUI_NHAN_XET");
                         grant.setTokenHash(tinhSha256Hex(reviewToken));
+                        grant.setExpiresAt(d.getDeliveredAt().plusHours(24));
 
                         quyenTruyCapRepository.save(grant);
                     }
@@ -704,11 +699,10 @@ public void guiNhanXetKhachHang(GuiNhanXetRequest request) {
 
     // Kiểm tra dòng sản phẩm thực sự thuộc đơn hàng được cấp quyền.
     ChiTietDonHangEntity chiTiet = chiTietDonHangRepository
-            .findByIdAndDonHangId(
+            .findByIdAndDonHangIdForUpdate(
                     request.chiTietDonHangId(), donHang.getId())
             .orElseThrow(() -> new IllegalArgumentException(
                     "Sản phẩm không thuộc đơn hàng này"));
-
     // Chặn nhận xét trùng theo dòng sản phẩm.
     if (nhanXetRepository
             .findByChiTietDonHangId(chiTiet.getId()).isPresent()) {
