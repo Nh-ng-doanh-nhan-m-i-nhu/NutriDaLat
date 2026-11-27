@@ -44,16 +44,14 @@ const dangGuiDon = ref(false)
 const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
-const vnpayKhaDung = ref(false)
 const vietqrKhaDung = ref(false)
-const nhanTongThanhToan = computed(() => ({
-  VIETQR: 'Tổng chuyển khoản VietQR',
-  VNPAY: 'Tổng thanh toán VNPay',
-})[phuongThucThanhToan.value] || 'Tổng tiền COD khi nhận hàng')
-const nhanNutDatHang = computed(() => ({
-  VIETQR: 'Đặt hàng và lấy mã VietQR',
-  VNPAY: 'Tiếp tục qua VNPay',
-})[phuongThucThanhToan.value] || 'Đặt hàng COD')
+const thanhToanOnline = computed(() => phuongThucThanhToan.value === 'VIETQR')
+const nhanTongThanhToan = computed(() =>
+  thanhToanOnline.value ? 'Tổng thanh toán online' : 'Tổng tiền khi nhận hàng',
+)
+const nhanNutDatHang = computed(() =>
+  thanhToanOnline.value ? 'Đặt hàng và lấy mã VietQR' : 'Đặt hàng COD',
+)
 
 // Tính tổng tiền thanh toán cuối cùng
 const tongCod = computed(() => {
@@ -229,25 +227,13 @@ async function xacNhanDatHang() {
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
 
-      if (res.duLieu.duongDanThanhToan) {
-        if (billToken) {
-          try {
-            sessionStorage.setItem('nutridalat.vnpay.bill', JSON.stringify({ maDonHang, billToken }))
-          } catch {
-            // Khách có thể tra cứu trạng thái bằng số điện thoại khi trình duyệt chặn lưu Bill.
-          }
-        }
-        window.location.assign(res.duLieu.duongDanThanhToan)
-        return
-      }
-
       router.push({
         path: '/tra-cuu-don-hang',
         query: {
           token: billToken,
           maDonHang: maDonHang,
           datThanhCong: 'true',
-          thanhToan: phuongThucThanhToan.value === 'VIETQR' ? 'vietqr' : undefined,
+          thanhToan: thanhToanOnline.value ? 'vietqr' : undefined,
         },
       })
     }
@@ -270,9 +256,6 @@ onMounted(() => {
     router.replace('/gio-hang')
   } else {
     taiDanhSachTinhThanh()
-    goiApi('/cong-khai/thanh-toan/vnpay/kha-dung')
-      .then((khaDung) => { vnpayKhaDung.value = khaDung === true })
-      .catch(() => { vnpayKhaDung.value = false })
     goiApi('/cong-khai/thanh-toan/vietqr/kha-dung')
       .then((khaDung) => { vietqrKhaDung.value = khaDung === true })
       .catch(() => { vietqrKhaDung.value = false })
@@ -485,7 +468,7 @@ onMounted(() => {
                 />
                 <label for="cod" class="form-check-label w-100 cursor-pointer">
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <span class="fw-bold text-success fs-6">Thanh toán tiền mặt khi nhận hàng (COD)</span>
+                    <span class="fw-bold text-success fs-6">Thanh toán khi nhận hàng (COD)</span>
                     <span class="badge bg-success-subtle text-success border border-success">Đồng kiểm 100%</span>
                   </div>
                   <p class="text-muted small mb-2 mt-1">
@@ -509,19 +492,9 @@ onMounted(() => {
               <div class="d-flex align-items-start gap-3">
                 <input id="vietqr" v-model="phuongThucThanhToan" type="radio"
                   name="pttt" value="VIETQR" class="form-check-input mt-1" />
-                <label for="vietqr" class="form-check-label">
-                  <span class="fw-bold">Chuyển khoản VietQR · Techcombank</span>
-                  <span class="d-block small text-muted mt-1">Nhận mã QR theo đúng số tiền của đơn. Cửa hàng xác nhận sau khi đối soát.</span>
-                </label>
-              </div>
-            </div>
-            <div class="mt-3 p-3 border rounded-3 bg-white">
-              <div class="d-flex align-items-start gap-3">
-                <input id="vnpay" v-model="phuongThucThanhToan" type="radio"
-                  name="pttt" value="VNPAY" :disabled="!vnpayKhaDung" class="form-check-input mt-1" />
-                <label for="vnpay" class="form-check-label">
-                  <span class="fw-bold">Thanh toán qua VNPay Sandbox</span>
-                  <span class="d-block small text-muted mt-1">{{ vnpayKhaDung ? 'Thanh toán trên cổng thử nghiệm VNPay.' : 'VNPay Sandbox chưa được cấu hình.' }}</span>
+                <label for="vietqr" class="form-check-label w-100 cursor-pointer">
+                  <span class="fw-bold text-success fs-6">Thanh toán online</span>
+                  <span class="d-block small text-muted mt-1">Quét mã VietQR Techcombank theo đúng số tiền của đơn. Cửa hàng xác nhận sau khi nhận tiền.</span>
                 </label>
               </div>
             </div>

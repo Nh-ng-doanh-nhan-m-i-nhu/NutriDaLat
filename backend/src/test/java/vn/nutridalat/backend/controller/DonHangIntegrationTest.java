@@ -518,9 +518,9 @@ class DonHangIntegrationTest {
     }
 
     @Test
-    void chiChapNhanPhuongThucThanhToanCod() throws Exception {
+    void khongChapNhanPhuongThucThanhToanVnpayChoDonMoi() throws Exception {
         var guiDon = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
-        guiDon.put("phuongThucThanhToan", "THANH_TOAN_TRUC_TUYEN");
+        guiDon.put("phuongThucThanhToan", "VNPAY");
         long soDon = donHangRepository.count();
         mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(guiDon)))

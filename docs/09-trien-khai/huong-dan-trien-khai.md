@@ -38,7 +38,9 @@ FROM (
 ) AS nhom_trung;
 ```
 
-### Chuyển khoản VietQR Techcombank
+### Thanh toán khi nhận hàng và thanh toán online
+
+Cửa hàng hỗ trợ COD và thanh toán online qua VietQR Techcombank.
 
 Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` trong môi trường backend. Khi cả hai hợp lệ, checkout hiển thị VietQR. API NutriDaLat sinh ảnh theo số tiền và mã đơn. Người có quyền xem Bill được tải QR của đơn đang chờ thanh toán.
 
@@ -46,16 +48,7 @@ Trong chi tiết đơn, quản trị viên nhập **Số tiền thực nhận** 
 
 Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Chế độ thử không hiển thị QR có thể chuyển tiền.
 
-### VNPay Sandbox
-
-Mặc định thanh toán COD. Để bật lựa chọn Sandbox, cấu hình các biến môi trường phía backend.
-
-- `NUTRIDALAT_VNPAY_TMN_CODE` và `NUTRIDALAT_VNPAY_HASH_SECRET` do VNPay Sandbox cấp.
-- `NUTRIDALAT_VNPAY_RETURN_URL` trỏ đến đường dẫn `/api/v1/cong-khai/thanh-toan/vnpay/return` mà trình duyệt khách truy cập được.
-- `NUTRIDALAT_VNPAY_BILL_URL` trỏ đến trang `/tra-cuu-don-hang` của cửa hàng.
-- Đăng ký URL máy chủ `/api/v1/cong-khai/thanh-toan/vnpay/ipn` với VNPay qua địa chỉ HTTPS công khai. Backend chỉ ghi nhận thanh toán khi xác minh IPN.
-
-V5 mở rộng phương thức thanh toán và lưu kết quả giao dịch Sandbox. Đối soát các đơn đã thanh toán trước khi xử lý hủy hoặc hoàn tiền.
+Giữ nguyên migration V5 và V6 để Flyway xác minh các bản đã áp dụng và giữ lịch sử thanh toán của đơn đã lưu.
 
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml

@@ -169,7 +169,7 @@ const dangDoiSoatVietQr = ref(false)
 const loiDoiSoatVietQr = ref('')
 
 function tenPhuongThucThanhToan(ma) {
-  return ({ VIETQR: 'VietQR', VNPAY: 'VNPay' })[ma] || 'COD'
+  return ({ VIETQR: 'VietQR', VNPAY: 'VNPay (cũ)' })[ma] || 'COD'
 }
 
 const coQuyenDoiSoatVietQr = computed(() =>

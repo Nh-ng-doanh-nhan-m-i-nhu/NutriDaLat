@@ -92,11 +92,9 @@ public class DonHangEntity {
     @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 16)
     private String phuongThucThanhToan = "COD";
 
-    @Column(name = "trang_thai_vnpay", length = 20)
+    // Đọc trạng thái của đơn cũ đã được lưu trước khi ngừng tích hợp.
+    @Column(name = "trang_thai_vnpay", length = 20, insertable = false, updatable = false)
     private String trangThaiVnpay;
-
-    @Column(name = "ma_giao_dich_vnpay", length = 32, unique = true)
-    private String maGiaoDichVnpay;
 
     @Column(name = "vietqr_so_tai_khoan", length = 19)
     private String vietqrSoTaiKhoan;
@@ -233,9 +231,6 @@ public class DonHangEntity {
 
     public String getPhuongThucThanhToan() { return phuongThucThanhToan; }
     public void setPhuongThucThanhToan(String phuongThucThanhToan) { this.phuongThucThanhToan = phuongThucThanhToan; }
-
-    public void setTrangThaiVnpay(String trangThaiVnpay) { this.trangThaiVnpay = trangThaiVnpay; }
-    public void setMaGiaoDichVnpay(String maGiaoDichVnpay) { this.maGiaoDichVnpay = maGiaoDichVnpay; }
 
     public String getVietqrSoTaiKhoan() { return vietqrSoTaiKhoan; }
     public void setVietqrSoTaiKhoan(String vietqrSoTaiKhoan) { this.vietqrSoTaiKhoan = vietqrSoTaiKhoan; }
