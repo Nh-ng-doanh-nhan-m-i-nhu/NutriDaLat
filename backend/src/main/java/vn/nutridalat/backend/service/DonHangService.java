@@ -577,8 +577,8 @@ public class DonHangService {
     /**
      * FR-016, FR-017, D-02: Tra cứu Bill công khai qua Token an toàn
      */
-    @Transactional(readOnly = true)
-    public TraCuuBillResponse traCuuBillCongKhai(String rawToken, String maDonHang) {
+   @Transactional
+public TraCuuBillResponse traCuuBillCongKhai(String rawToken, String maDonHang) {
         OffsetDateTime hienTai = OffsetDateTime.now();
         QuyenTruyCapDonHangEntity grant = quyenTruyCapRepository.findByTokenHash(tinhSha256Hex(rawToken))
                 .filter(g -> "XEM_DON".equals(g.getMucDich()) && g.getRevokedAt() == null
@@ -591,107 +591,167 @@ public class DonHangService {
         return chuyenThanhTraCuuBillResponse(donHang);
     }
 
-    private TraCuuBillResponse chuyenThanhTraCuuBillResponse(DonHangEntity d) {
-        List<ChiTietDonHangEntity> chiTiets = chiTietDonHangRepository.findByDonHangId(d.getId());
+   private TraCuuBillResponse chuyenThanhTraCuuBillResponse(DonHangEntity d) {
+    List<ChiTietDonHangEntity> chiTiets =
+            chiTietDonHangRepository.findByDonHangId(d.getId());
 
-        // Kiểm tra điều kiện mở quyền nhận xét (BR-008, 24h sau giao thành công)
-        boolean coQuyenNhanXet = "GIAO_THANH_CONG".equals(d.getTrangThai())
-                && d.getDeliveredAt() != null
-                && Duration.between(d.getDeliveredAt(), OffsetDateTime.now()).toHours() < 24;
+    OffsetDateTime hienTai = OffsetDateTime.now();
 
-        List<TraCuuBillResponse.DongHangChiTietDto> dtos = chiTiets.stream()
-                .map(ct -> {
-                    String reviewToken = null;
-                    if (coQuyenNhanXet) {
-                        reviewToken = quyenTruyCapRepository.findByChiTietDonHangIdAndMucDich(ct.getId(), "GUI_NHAN_XET")
-                                .filter(g -> g.getConsumedAt() == null && g.getRevokedAt() == null)
-                                .map(QuyenTruyCapDonHangEntity::getTokenHash)
-                                .orElse(null);
+    // BR-008: Chỉ được nhận xét trong vòng 24 giờ sau giao thành công.
+    boolean coQuyenNhanXet = "GIAO_THANH_CONG".equals(d.getTrangThai())
+            && d.getDeliveredAt() != null
+            && !hienTai.isBefore(d.getDeliveredAt())
+            && hienTai.isBefore(d.getDeliveredAt().plusHours(24));
+
+    List<TraCuuBillResponse.DongHangChiTietDto> dtos = chiTiets.stream()
+            .map(ct -> {
+                String reviewToken = null;
+
+                if (coQuyenNhanXet) {
+                    Optional<QuyenTruyCapDonHangEntity> grantOpt =
+                            quyenTruyCapRepository
+                                    .findByChiTietDonHangIdAndMucDichForUpdate(
+                                            ct.getId(), "GUI_NHAN_XET")
+                                    .filter(g -> g.getConsumedAt() == null
+                                            && g.getRevokedAt() == null
+                                            && (g.getExpiresAt() == null
+                                            || g.getExpiresAt().isAfter(hienTai)));
+
+                    if (grantOpt.isPresent()) {
+                        QuyenTruyCapDonHangEntity grant = grantOpt.get();
+
+                        // Sinh token gốc mới, chỉ lưu SHA-256 trong database.
+                        reviewToken = sinhTokenNgauNhien32Bytes();
+                        grant.setTokenHash(tinhSha256Hex(reviewToken));
+
+                        quyenTruyCapRepository.save(grant);
                     }
-                    return new TraCuuBillResponse.DongHangChiTietDto(
-                            ct.getId(), ct.getTenSanPhamSnapshot(), ct.getTenBienTheSnapshot(),
-                            ct.getSkuSnapshot(), ct.getQuyCachSnapshot(), ct.getSoLuong(),
-                            ct.getDonGia(), ct.getThanhTien(), reviewToken
-                    );
-                })
-                .toList();
+                }
 
-        // D-02, SEC-013: Che số điện thoại người nhận (098***1234)
-        String sdtMasked = cheSoDienThoai(d.getSoDienThoai());
-        String diaChiDayDu = d.getDiaChiChiTiet() + ", " + d.getTenPhuongXaSnapshot() + ", " + d.getTenTinhSnapshot();
+                return new TraCuuBillResponse.DongHangChiTietDto(
+                        ct.getId(), ct.getTenSanPhamSnapshot(),
+                        ct.getTenBienTheSnapshot(), ct.getSkuSnapshot(),
+                        ct.getQuyCachSnapshot(), ct.getSoLuong(),
+                        ct.getDonGia(), ct.getThanhTien(), reviewToken
+                );
+            })
+            .toList();
 
-        return new TraCuuBillResponse(
-                d.getMaDonHang(), d.getHoTenNguoiNhan(), sdtMasked, diaChiDayDu,
-                d.getGhiChuGiaoHang(), d.getTrangThai(), d.getTienHang(),
-                d.getMaKhuyenMai(), d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO,
-                d.getPhiVanChuyen(),
-                d.getTongCod(),
-                d.getPhuongThucThanhToan() != null ? d.getPhuongThucThanhToan() : "COD",
-                d.getTrangThaiThanhToan(),
-                d.getSoNgayGiaoMin(), d.getSoNgayGiaoMax(), d.getCreatedAt(),
-                d.getDeliveredAt(), dtos
-        );
-    }
+    String sdtMasked = cheSoDienThoai(d.getSoDienThoai());
+    String diaChiDayDu = d.getDiaChiChiTiet() + ", "
+            + d.getTenPhuongXaSnapshot() + ", "
+            + d.getTenTinhSnapshot();
+
+    return new TraCuuBillResponse(
+            d.getMaDonHang(), d.getHoTenNguoiNhan(), sdtMasked,
+            diaChiDayDu, d.getGhiChuGiaoHang(), d.getTrangThai(),
+            d.getTienHang(), d.getMaKhuyenMai(),
+            d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO,
+            d.getPhiVanChuyen(), d.getTongCod(),
+            d.getPhuongThucThanhToan() != null
+                    ? d.getPhuongThucThanhToan() : "COD",
+            d.getTrangThaiThanhToan(), d.getSoNgayGiaoMin(),
+            d.getSoNgayGiaoMax(), d.getCreatedAt(),
+            d.getDeliveredAt(), dtos
+    );
+}
 
     /**
      * FR-020, FR-021, D-03 Phương án 2: Gửi nhận xét sau xác minh số điện thoại 10 chữ số
      */
-    @Transactional
-    public void guiNhanXetKhachHang(GuiNhanXetRequest request) {
-        String tokenHash = tinhSha256Hex(request.tokenNhanXet());
-        QuyenTruyCapDonHangEntity grant = quyenTruyCapRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Quyền nhận xét không hợp lệ hoặc không tồn tại"));
+   @Transactional
+public void guiNhanXetKhachHang(GuiNhanXetRequest request) {
+    String tokenHash = tinhSha256Hex(request.tokenNhanXet());
 
-        if (!"GUI_NHAN_XET".equals(grant.getMucDich()) || !grant.getChiTietDonHangId().equals(request.chiTietDonHangId())) {
-            throw new IllegalArgumentException("Token nhận xét không khớp với dòng sản phẩm được chọn");
-        }
+    // Khóa quyền để tránh cùng một token được sử dụng đồng thời.
+    QuyenTruyCapDonHangEntity grant =
+            quyenTruyCapRepository.findByTokenHashForUpdate(tokenHash)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Quyền nhận xét không hợp lệ hoặc không tồn tại"));
 
-        if (grant.getConsumedAt() != null) {
-            throw new IllegalStateException("Quyền nhận xét của dòng sản phẩm này đã được sử dụng (tối đa 1 nhận xét/dòng)");
-        }
+    OffsetDateTime hienTai = OffsetDateTime.now();
 
-        if (grant.getRevokedAt() != null || (grant.getExpiresAt() != null && grant.getExpiresAt().isBefore(OffsetDateTime.now()))) {
-            throw new IllegalStateException("Thời hạn nhận xét đã kết thúc (quá 24 giờ kể từ khi giao thành công)");
-        }
+    if (!"GUI_NHAN_XET".equals(grant.getMucDich())
+            || !Objects.equals(grant.getChiTietDonHangId(),
+                    request.chiTietDonHangId())) {
+        throw new IllegalArgumentException(
+                "Token nhận xét không khớp với dòng sản phẩm được chọn");
+    }
 
-        DonHangEntity donHang = donHangRepository.findById(grant.getDonHangId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+    if (grant.getConsumedAt() != null) {
+        throw new IllegalStateException(
+                "Quyền nhận xét đã được sử dụng, mỗi sản phẩm chỉ được nhận xét một lần");
+    }
 
-        if (!"GIAO_THANH_CONG".equals(donHang.getTrangThai())) {
-            throw new IllegalStateException("Chỉ có thể nhận xét sau khi đơn hàng đã giao thành công");
-        }
+    if (grant.getRevokedAt() != null
+            || (grant.getExpiresAt() != null
+            && !grant.getExpiresAt().isAfter(hienTai))) {
+        throw new IllegalStateException(
+                "Thời hạn nhận xét đã kết thúc");
+    }
 
-        // Xác minh danh tính người nhận xét qua số điện thoại 10 chữ số (D-03 Phương án 2)
-        String sdtChuanHoa = request.soDienThoai().trim().replace("+84", "0");
-        String sdtDonChuanHoa = donHang.getSoDienThoai().trim().replace("+84", "0");
-        if (!sdtChuanHoa.equals(sdtDonChuanHoa)) {
-            throw new IllegalArgumentException("Số điện thoại xác minh không khớp với số điện thoại nhận đơn hàng");
-        }
+    DonHangEntity donHang = donHangRepository.findById(grant.getDonHangId())
+            .orElseThrow(() -> new IllegalArgumentException(
+                    "Không tìm thấy đơn hàng"));
 
-        // Đánh dấu grant đã tiêu thụ
-        grant.setConsumedAt(OffsetDateTime.now());
-        quyenTruyCapRepository.save(grant);
+    if (!"GIAO_THANH_CONG".equals(donHang.getTrangThai())
+            || donHang.getDeliveredAt() == null
+            || hienTai.isBefore(donHang.getDeliveredAt())
+            || !hienTai.isBefore(donHang.getDeliveredAt().plusHours(24))) {
+        throw new IllegalStateException(
+                "Chỉ có thể nhận xét trong vòng 24 giờ sau khi giao hàng thành công");
+    }
 
-        // Lưu nhận xét
-        NhanXetSanPhamEntity nx = new NhanXetSanPhamEntity();
-        nx.setChiTietDonHangId(request.chiTietDonHangId());
-        nx.setQuyenTruyCapDonHangId(grant.getId());
-        nx.setNoiDung(request.noiDung().trim());
-        nx.setTrangThai("CHO_DUYET");
-        NhanXetSanPhamEntity savedNx = nhanXetRepository.save(nx);
+    // Kiểm tra dòng sản phẩm thực sự thuộc đơn hàng được cấp quyền.
+    ChiTietDonHangEntity chiTiet = chiTietDonHangRepository
+            .findByIdAndDonHangId(
+                    request.chiTietDonHangId(), donHang.getId())
+            .orElseThrow(() -> new IllegalArgumentException(
+                    "Sản phẩm không thuộc đơn hàng này"));
 
-        if (request.danhSachAnh() != null) {
-            for (GuiNhanXetRequest.AnhNhanXetDto a : request.danhSachAnh()) {
-                AnhNhanXetEntity anh = new AnhNhanXetEntity();
-                anh.setNhanXetId(savedNx.getId());
-                anh.setObjectKey(a.objectKey());
-                anh.setThuTu(a.thuTu());
-                anh.setMimeType(a.mimeType());
-                anh.setKichThuocBytes(a.kichThuocBytes());
-                anhNhanXetRepository.save(anh);
-            }
+    // Chặn nhận xét trùng theo dòng sản phẩm.
+    if (nhanXetRepository
+            .findByChiTietDonHangId(chiTiet.getId()).isPresent()) {
+        throw new IllegalStateException(
+                "Sản phẩm này đã có nhận xét");
+    }
+
+    // Xác minh số điện thoại người nhận.
+    String sdtChuanHoa = request.soDienThoai()
+            .trim().replace("+84", "0");
+
+    String sdtDonChuanHoa = donHang.getSoDienThoai()
+            .trim().replace("+84", "0");
+
+    if (!sdtChuanHoa.equals(sdtDonChuanHoa)) {
+        throw new IllegalArgumentException(
+                "Số điện thoại xác minh không khớp với số điện thoại nhận hàng");
+    }
+
+    // Tiêu thụ token trong cùng transaction với việc lưu nhận xét.
+    grant.setConsumedAt(hienTai);
+    quyenTruyCapRepository.save(grant);
+
+    NhanXetSanPhamEntity nx = new NhanXetSanPhamEntity();
+    nx.setChiTietDonHangId(chiTiet.getId());
+    nx.setQuyenTruyCapDonHangId(grant.getId());
+    nx.setNoiDung(request.noiDung().trim());
+    nx.setTrangThai("CHO_DUYET");
+
+    NhanXetSanPhamEntity savedNx = nhanXetRepository.save(nx);
+
+    if (request.danhSachAnh() != null) {
+        for (GuiNhanXetRequest.AnhNhanXetDto a : request.danhSachAnh()) {
+            AnhNhanXetEntity anh = new AnhNhanXetEntity();
+            anh.setNhanXetId(savedNx.getId());
+            anh.setObjectKey(a.objectKey());
+            anh.setThuTu(a.thuTu());
+            anh.setMimeType(a.mimeType());
+            anh.setKichThuocBytes(a.kichThuocBytes());
+            anhNhanXetRepository.save(anh);
         }
     }
+}
 
     /**
      * FR-045: Danh sách đơn hàng phía Quản trị
