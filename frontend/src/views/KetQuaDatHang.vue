@@ -28,7 +28,7 @@ const router = useRouter()
 
 const tokenTraCuu = ref(route.query.token || '')
 const maDonHangQuery = ref(route.query.maDonHang || '')
-const laDatThanhCong = ref(route.query.datThanhCong === 'true' && !route.query.thanhToan)
+const laDatThanhCong = computed(() => route.query.datThanhCong === 'true')
 
 const donHang = ref(null)
 const choChuyenKhoan = computed(() =>
@@ -238,19 +238,30 @@ onMounted(() => {
       <div class="dau-trang-noi-dung khong-in"><h1 class="tieu-de-cua-hang">Tra cứu đơn hàng</h1></div>
       <!-- Banner chúc mừng nếu vừa đặt xong -->
       <div
-        v-if="laDatThanhCong"
+        v-if="laDatThanhCong && donHang"
         class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
         role="alert"
       >
         <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
         <div>
-          <h2 class="h5 fw-bold mb-1 text-success">
-            Đặt hàng thành công — Giao hàng & Đồng kiểm tận nơi (COD)!
-          </h2>
-          <p class="mb-0 small text-muted">
-            Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống,
-            NutriDaLat sẽ đóng gói cẩn thận từ nông trại Đà Lạt và giao hàng tận nơi. Quý khách hoàn toàn được kiểm tra hàng trước khi thanh toán.
-          </p>
+          <template v-if="donHang.phuongThucThanhToan === 'VIETQR'">
+            <h2 class="h5 fw-bold mb-1 text-success">Đặt hàng thành công</h2>
+            <p v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0 small text-muted">
+              NutriDaLat đã ghi nhận thanh toán VietQR. Bạn có thể theo dõi tiến trình giao hàng bên dưới.
+            </p>
+            <p v-else class="mb-0 small text-muted">
+              NutriDaLat đã ghi nhận đơn hàng. Cửa hàng sẽ xác nhận thanh toán sau khi đối soát khoản chuyển VietQR.
+            </p>
+          </template>
+          <template v-else>
+            <h2 class="h5 fw-bold mb-1 text-success">
+              Đặt hàng thành công — Giao hàng & Đồng kiểm tận nơi (COD)!
+            </h2>
+            <p class="mb-0 small text-muted">
+              Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống,
+              NutriDaLat sẽ đóng gói cẩn thận từ nông trại Đà Lạt và giao hàng tận nơi. Quý khách hoàn toàn được kiểm tra hàng trước khi thanh toán.
+            </p>
+          </template>
         </div>
       </div>
 
@@ -283,7 +294,7 @@ onMounted(() => {
             <h2 class="h6 fw-bold mb-1">Đơn đang chờ thanh toán</h2>
             <p class="small text-muted mb-0">Mở lại mã VietQR của đơn để thanh toán.</p>
           </div>
-          <RouterLink :to="{ name: 'thanh-toan-vietqr', query: { token: tokenTraCuu } }"
+          <RouterLink :to="{ name: 'thanh-toan', query: { thanhToan: 'vietqr', token: tokenTraCuu } }"
             class="btn btn-outline-success btn-sm">
             Xem mã VietQR
           </RouterLink>

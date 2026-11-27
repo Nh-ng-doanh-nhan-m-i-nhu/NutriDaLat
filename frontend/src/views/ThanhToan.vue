@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import TheThanhToanVietQr from '@/components/TheThanhToanVietQr.vue'
 import {
   Truck,
   ShieldCheck,
@@ -19,7 +20,10 @@ import { useGioHangStore } from '@/stores/gioHang'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
 const router = useRouter()
+const route = useRoute()
 const gioHangStore = useGioHangStore()
+const dangHienMaVietQr = computed(() => route.query.thanhToan === 'vietqr')
+const tokenVietQr = computed(() => typeof route.query.token === 'string' ? route.query.token : '')
 
 // Dữ liệu biểu mẫu
 const hoTen = ref('')
@@ -224,17 +228,19 @@ async function xacNhanDatHang() {
       // Đặt hàng thành công!
       const billToken = res.duLieu.billToken || ''
       const maDonHang = res.duLieu.maDonHang
-      gioHangStore.lamTrongGio()
-      gioHangStore.goBoVoucher()
-
-      if (thanhToanOnline.value) {
-        router.push({ name: 'thanh-toan-vietqr', query: { token: billToken || undefined } })
+      if (payload.phuongThucThanhToan === 'VIETQR') {
+        await router.replace({
+          name: 'thanh-toan',
+          query: { thanhToan: 'vietqr', token: billToken || undefined },
+        })
       } else {
-        router.push({
+        await router.push({
           name: 'tra-cuu-don-hang',
           query: { token: billToken, maDonHang, datThanhCong: 'true' },
         })
       }
+      gioHangStore.lamTrongGio()
+      gioHangStore.goBoVoucher()
     }
   } catch (err) {
     if (err instanceof LoiApi && err.maTrangThai === 409) {
@@ -251,6 +257,7 @@ async function xacNhanDatHang() {
 }
 
 onMounted(() => {
+  if (dangHienMaVietQr.value) return
   if (gioHangStore.danhSachMuc.length === 0) {
     router.replace('/gio-hang')
   } else {
@@ -272,12 +279,12 @@ onMounted(() => {
           <span aria-current="step">Thanh toán</span>
         </nav>
         <h1 class="tieu-de-cua-hang mb-2">Thanh toán</h1>
-        <p class="mo-ta-cua-hang">Điền địa chỉ để xem phí giao hàng. Bạn thanh toán khi nhận hàng.</p>
+        <p v-if="!dangHienMaVietQr" class="mo-ta-cua-hang">Điền thông tin giao hàng và chọn phương thức thanh toán.</p>
       </div>
 
       <div class="row g-4">
         <!-- Cột Form nhập địa chỉ giao hàng -->
-        <div class="col-12 col-lg-7">
+        <div v-if="!dangHienMaVietQr" class="col-12 col-lg-7">
           <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
             <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
               <MapPin :size="20" class="text-success" />
@@ -500,10 +507,19 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Cột Tóm tắt đơn hàng & Cước vận chuyển Real-time -->
+        <div v-else class="col-12 col-lg-7">
+          <div class="card card-bo-goc p-4">
+            <h2 class="h5 fw-bold mb-2">Thanh toán online</h2>
+            <p class="small text-muted mb-0">Mã VietQR và số tiền cần thanh toán nằm trong khung Đơn hàng của bạn.</p>
+          </div>
+        </div>
+
+        <!-- Cột tóm tắt đơn hàng và thanh toán -->
         <div class="col-12 col-lg-5">
           <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
             <h2 class="mb-3">Đơn hàng của bạn</h2>
+            <TheThanhToanVietQr v-if="dangHienMaVietQr" :token="tokenVietQr" trong-checkout />
+            <div v-else>
 
             <!-- Danh sách rút gọn các sản phẩm -->
             <div class="d-flex flex-column gap-2 mb-3 max-h-240 overflow-auto pe-1">
@@ -515,7 +531,7 @@ onMounted(() => {
                 <div class="d-flex align-items-center gap-2">
                   <img
                     :src="item.anhDaiDien || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=100&q=80'"
-                    class="rounded object-fit-cover"
+                    class="anh-san-pham-checkout rounded object-fit-cover"
                     style="width: 44px; height: 44px;"
                     alt=""
                   />
@@ -594,8 +610,11 @@ onMounted(() => {
 
             <div class="text-center mt-3">
               <small class="text-muted" style="font-size: 0.75rem;">
-                Nhân viên chăm sóc khách hàng NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn và tiến hành đóng gói.
+                {{ thanhToanOnline
+                  ? 'Mã VietQR sẽ hiển thị ngay trong khung này sau khi tạo đơn.'
+                  : 'Nhân viên NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn.' }}
               </small>
+            </div>
             </div>
           </div>
         </div>
@@ -636,5 +655,5 @@ onMounted(() => {
 .thanh-toan .form-control, .thanh-toan .form-select { border-color:#bfc9be; }
 .thanh-toan .form-control:focus, .thanh-toan .form-select:focus { border-color:#4a7655; box-shadow:0 0 0 3px #244f381a; }
 
-.thanh-toan .khoi-thanh-toan-don img { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
+.thanh-toan .anh-san-pham-checkout { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
 </style>
