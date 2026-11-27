@@ -34,6 +34,7 @@ const danhSachDieuHuong = [
   { ten: 'Đại lý', duongDan: '/dai-ly' },
   { ten: 'Cẩm nang', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
+  { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
 ]
 
 function dangXuat() {
@@ -51,7 +52,7 @@ function dangXuat() {
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
-        <nav class="d-none d-lg-flex align-items-center gap-4" aria-label="Điều hướng chính">
+        <nav class="d-none d-xl-flex align-items-center gap-2 gap-xxl-3" aria-label="Điều hướng chính">
           <RouterLink
             v-for="muc in danhSachDieuHuong"
             :key="muc.duongDan"
@@ -92,7 +93,7 @@ function dangXuat() {
           </RouterLink>
 
           <!-- Nút điều hướng nội bộ nếu người dùng đã đăng nhập (ẩn hoàn toàn với khách bình thường) -->
-          <div v-if="xacThucStore.daDangNhap" class="d-none d-lg-flex align-items-center gap-2">
+          <div v-if="xacThucStore.daDangNhap" class="d-none d-xl-flex align-items-center gap-2">
             <RouterLink
               v-if="xacThucStore.laAdmin"
               to="/admin"
@@ -122,7 +123,7 @@ function dangXuat() {
           <!-- Nút mở menu Mobile -->
           <button
             type="button"
-            class="btn nut-menu-mobile d-lg-none p-2"
+            class="btn nut-menu-mobile d-xl-none p-2"
             :aria-expanded="moMenuDiDong"
             :aria-label="moMenuDiDong ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'"
             @click="moMenuDiDong = !moMenuDiDong"
@@ -134,7 +135,7 @@ function dangXuat() {
       </div>
 
       <!-- Menu Mobile -->
-      <div v-if="moMenuDiDong" class="d-lg-none pt-3 pb-2 border-top mt-2">
+      <div v-if="moMenuDiDong" class="d-xl-none pt-3 pb-2 border-top mt-2">
         <!-- Ô tìm kiếm trên Mobile -->
         <form @submit.prevent="xuLyTimKiem" class="mb-3">
           <div class="input-group">
@@ -302,7 +303,7 @@ function dangXuat() {
   color: var(--mau-xanh-thong);
 }
 
-@media (min-width: 992px) and (max-width: 1199px) { .dau-trang nav { gap:.65rem !important; } .khung-tim-kiem { max-width:115px; } }
+@media (min-width: 1200px) { .khung-tim-kiem { max-width: 136px; } }
 
 .thuong-hieu-chuan { display: block; padding: 9px; }
 @media (min-width: 1400px) { .thuong-hieu-chuan { padding: 19.5px; } }

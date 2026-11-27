@@ -49,7 +49,7 @@ const routes = [
     path: '/tra-cuu-don-hang',
     name: 'tra-cuu-don-hang',
     component: KetQuaDatHang,
-    meta: { tieuDe: 'Tra cứu phiếu giao hàng (Bill) — NutriDaLat' },
+    meta: { tieuDe: 'Tra cứu đơn hàng — NutriDaLat' },
   },
   {
     path: '/gioi-thieu',
