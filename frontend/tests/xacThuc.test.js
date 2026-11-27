@@ -5,7 +5,7 @@ import { useXacThucStore } from '../src/stores/xacThuc'
 describe('useXacThucStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    if (typeof localStorage !== 'undefined') {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.clear === 'function') {
       localStorage.clear()
     }
   })

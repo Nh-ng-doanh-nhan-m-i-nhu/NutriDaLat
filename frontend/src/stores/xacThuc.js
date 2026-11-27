@@ -2,8 +2,19 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { goiApi } from '@/services/apiClient'
 
+function docTokenKhoiTao() {
+  try {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+      return localStorage.getItem('nutridalat_token') || ''
+    }
+  } catch {
+    return ''
+  }
+  return ''
+}
+
 export const useXacThucStore = defineStore('xacThuc', () => {
-  const token = ref(typeof localStorage !== 'undefined' ? localStorage.getItem('nutridalat_token') || '' : '')
+  const token = ref(docTokenKhoiTao())
   const nguoiDung = ref(null)
   const dangTai = ref(false)
 
@@ -32,8 +43,12 @@ export const useXacThucStore = defineStore('xacThuc', () => {
       })
       if (res?.duLieu?.token) {
         token.value = res.duLieu.token
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('nutridalat_token', res.duLieu.token)
+        try {
+          if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+            localStorage.setItem('nutridalat_token', res.duLieu.token)
+          }
+        } catch {
+          // Bỏ qua lỗi lưu storage môi trường test
         }
         nguoiDung.value = {
           id: res.duLieu.id,
@@ -69,8 +84,12 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     const tokenCanThuHoi = token.value
     token.value = ''
     nguoiDung.value = null
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('nutridalat_token')
+    try {
+      if (typeof localStorage !== 'undefined' && typeof localStorage.removeItem === 'function') {
+        localStorage.removeItem('nutridalat_token')
+      }
+    } catch {
+      // Bỏ qua
     }
 
     if (tokenCanThuHoi) {
@@ -89,9 +108,13 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     if (!nguoiDung.value) return
     if (tokenMoi) token.value = tokenMoi
     nguoiDung.value = { ...nguoiDung.value, doiMatKhauLanDau: false }
-    if (typeof localStorage !== 'undefined') {
-      if (tokenMoi) localStorage.setItem('nutridalat_token', tokenMoi)
-      localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
+    try {
+      if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+        if (tokenMoi) localStorage.setItem('nutridalat_token', tokenMoi)
+        localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
+      }
+    } catch {
+      // Bỏ qua
     }
   }
 
