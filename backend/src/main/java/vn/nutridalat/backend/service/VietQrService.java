@@ -51,7 +51,7 @@ public class VietQrService {
     }
 
     public boolean laDonMoPhong(DonHangEntity don) {
-        return moPhong && "VIETQR".equals(don.getPhuongThucThanhToan())
+        return "VIETQR".equals(don.getPhuongThucThanhToan())
                 && TAI_KHOAN_MO_PHONG.equals(don.getVietqrSoTaiKhoan())
                 && TEN_MO_PHONG.equals(don.getVietqrTenTaiKhoan());
     }
@@ -70,7 +70,9 @@ public class VietQrService {
     public VietQrResponse taoQr(DonHangEntity don) {
         String noiDung = don.getMaDonHang().replace("-", "");
         if (laDonMoPhong(don)) {
-            return new VietQrResponse("NutriDaLat", null, null, null, don.getTongCod(), noiDung, null, true);
+            // Dữ liệu văn bản cho demo, không chứa thông tin định tuyến ngân hàng.
+            String anh = "data:image/png;base64," + veQr("NUTRIDALAT-DEMO:" + noiDung);
+            return new VietQrResponse("NutriDaLat", null, null, null, don.getTongCod(), noiDung, anh, true);
         }
 
         String soTien = don.getTongCod().toBigIntegerExact().toString();

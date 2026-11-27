@@ -46,7 +46,7 @@ Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` 
 
 Trong chi tiết đơn, quản trị viên nhập **Số tiền thực nhận** rồi bấm **Xác nhận đơn**. Khi số tiền khớp, backend ghi nhận thanh toán, trừ tồn và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
 
-Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Chế độ thử không hiển thị QR có thể chuyển tiền.
+Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Màn hình kết quả đặt hàng online mở trang `/thanh-toan/vietqr` trước. Chế độ thử hiển thị QR văn bản có ghi rõ là mã thử nghiệm. Trong chế độ thật, trang hiển thị mã VietQR chuyển khoản theo đơn.
 
 Giữ nguyên migration V5 và V6 để Flyway xác minh các bản đã áp dụng và giữ lịch sử thanh toán của đơn đã lưu.
 

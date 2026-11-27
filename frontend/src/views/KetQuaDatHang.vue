@@ -31,33 +31,12 @@ const maDonHangQuery = ref(route.query.maDonHang || '')
 const laDatThanhCong = ref(route.query.datThanhCong === 'true' && !route.query.thanhToan)
 
 const donHang = ref(null)
-const vietQr = ref(null)
-const loiVietQr = ref('')
-const dangTaiVietQr = ref(false)
 const choChuyenKhoan = computed(() =>
   donHang.value?.phuongThucThanhToan === 'VIETQR'
   && donHang.value?.trangThaiThanhToan === 'CHO_THANH_TOAN'
   && donHang.value?.trangThai === 'CHO_XAC_NHAN'
 )
 
-async function taiVietQr() {
-  vietQr.value = null
-  loiVietQr.value = ''
-  if (!choChuyenKhoan.value || !tokenTraCuu.value) return
-
-  dangTaiVietQr.value = true
-  try {
-    const ketQua = await goiApi('/cong-khai/thanh-toan/vietqr/ma-qr', {
-      method: 'POST',
-      body: JSON.stringify({ token: tokenTraCuu.value }),
-    })
-    vietQr.value = ketQua.duLieu
-  } catch (loi) {
-    loiVietQr.value = loi.message || 'Chưa thể tải mã VietQR. Vui lòng thử lại.'
-  } finally {
-    dangTaiVietQr.value = false
-  }
-}
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
 const daSaoChep = ref(false)
@@ -115,7 +94,6 @@ async function traCuuDonHang() {
     const res = await goiApi(`/cong-khai/don-hang/tra-cuu?${queryParam}`)
     if (res?.duLieu) {
       donHang.value = res.duLieu
-      await taiVietQr()
     }
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng.'
@@ -300,33 +278,15 @@ onMounted(() => {
       </section>
 
       <section v-if="choChuyenKhoan && tokenTraCuu" class="card card-bo-goc p-4 mb-4 khong-in">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-          <h2 class="h5 fw-bold mb-0">Thanh toán NutriDaLat</h2>
-          <button class="btn btn-outline-success btn-sm" :disabled="dangTai" @click="traCuuDonHang">
-            Tải trạng thái
-          </button>
-        </div>
-        <p v-if="!vietQr?.moPhong" class="small text-muted">Đơn đang chờ cửa hàng đối soát tiền chuyển khoản.</p>
-        <p v-if="dangTaiVietQr" role="status" class="text-muted mb-0">Đang tải mã thanh toán…</p>
-        <p v-else-if="loiVietQr" role="alert" class="alert alert-warning mb-0">
-          {{ loiVietQr }}
-          <button class="btn btn-sm btn-outline-success ms-2" @click="taiVietQr">Thử lại</button>
-        </p>
-        <div v-else-if="vietQr?.moPhong">
-          <p class="small mb-2">
-            Chế độ thử nghiệm · Số tiền mô phỏng <strong>{{ dinhDangTienVnd(vietQr.soTien) }}</strong>
-          </p>
-          <p class="small text-muted mb-0">Quản trị viên xác nhận đơn thử bằng số tiền trên.</p>
-        </div>
-        <div v-else-if="vietQr" class="d-flex flex-wrap align-items-center gap-4">
-          <img :src="vietQr.anhQr" width="216" height="216" class="img-fluid border rounded-3" alt="Mã VietQR chuyển khoản cho đơn hàng" />
-          <dl class="mb-0 small">
-            <dt>Ngân hàng</dt><dd>{{ vietQr.nganHang }}</dd>
-            <dt>Chủ tài khoản</dt><dd>{{ vietQr.tenChuTaiKhoan }}</dd>
-            <dt>Số tài khoản</dt><dd>{{ vietQr.soTaiKhoan }}</dd>
-            <dt>Số tiền</dt><dd>{{ dinhDangTienVnd(vietQr.soTien) }}</dd>
-            <dt>Nội dung chuyển khoản</dt><dd class="mb-0 fw-semibold">{{ vietQr.noiDungChuyenKhoan }}</dd>
-          </dl>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h2 class="h6 fw-bold mb-1">Đơn đang chờ thanh toán</h2>
+            <p class="small text-muted mb-0">Mở lại mã VietQR của đơn để thanh toán.</p>
+          </div>
+          <RouterLink :to="{ name: 'thanh-toan-vietqr', query: { token: tokenTraCuu } }"
+            class="btn btn-outline-success btn-sm">
+            Xem mã VietQR
+          </RouterLink>
         </div>
       </section>
 

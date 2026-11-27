@@ -4,6 +4,7 @@ import DanhSachSanPham from '@/views/DanhSachSanPham.vue'
 import ChiTietSanPham from '@/views/ChiTietSanPham.vue'
 import GioHang from '@/views/GioHang.vue'
 import ThanhToan from '@/views/ThanhToan.vue'
+import ThanhToanVietQr from '@/views/ThanhToanVietQr.vue'
 import KetQuaDatHang from '@/views/KetQuaDatHang.vue'
 import GioiThieu from '@/views/GioiThieu.vue'
 import LienHe from '@/views/LienHe.vue'
@@ -43,7 +44,13 @@ const routes = [
     path: '/thanh-toan',
     name: 'thanh-toan',
     component: ThanhToan,
-    meta: { tieuDe: 'Đặt hàng COD — NutriDaLat' },
+    meta: { tieuDe: 'Thanh toán — NutriDaLat' },
+  },
+  {
+    path: '/thanh-toan/vietqr',
+    name: 'thanh-toan-vietqr',
+    component: ThanhToanVietQr,
+    meta: { tieuDe: 'Thanh toán VietQR — NutriDaLat' },
   },
   {
     path: '/tra-cuu-don-hang',

@@ -227,15 +227,14 @@ async function xacNhanDatHang() {
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
 
-      router.push({
-        path: '/tra-cuu-don-hang',
-        query: {
-          token: billToken,
-          maDonHang: maDonHang,
-          datThanhCong: 'true',
-          thanhToan: thanhToanOnline.value ? 'vietqr' : undefined,
-        },
-      })
+      if (thanhToanOnline.value) {
+        router.push({ name: 'thanh-toan-vietqr', query: { token: billToken || undefined } })
+      } else {
+        router.push({
+          name: 'tra-cuu-don-hang',
+          query: { token: billToken, maDonHang, datThanhCong: 'true' },
+        })
+      }
     }
   } catch (err) {
     if (err instanceof LoiApi && err.maTrangThai === 409) {
