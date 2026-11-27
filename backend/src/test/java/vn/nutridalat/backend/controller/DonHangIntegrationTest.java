@@ -34,7 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "nutridalat.vietqr.account-no=0123456789012",
+        "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
@@ -306,6 +309,55 @@ class DonHangIntegrationTest {
         mockMvc.perform(put(urlKiemDuyet).with(authentication(auth)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"trangThai\":\"DA_DUYET\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(authorities = "DON_HANG_XAC_NHAN")
+    void vietQrChiXacNhanDonSauKhiQuanTriVienDoiSoatDuTien() throws Exception {
+        var request = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+                taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
+        request.put("phuongThucThanhToan", "VIETQR");
+        var ketQua = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(request)))
+                .andExpect(status().isCreated()).andReturn();
+        var bill = objectMapper.readTree(ketQua.getResponse().getContentAsString()).get("duLieu");
+        var don = donHangRepository.findByMaDonHang(bill.get("maDonHang").asText()).orElseThrow();
+        String token = bill.get("billToken").asText();
+        String xemQr = "/api/v1/cong-khai/thanh-toan/vietqr/ma-qr";
+        String quyenBill = objectMapper.writeValueAsString(java.util.Map.of("token", token));
+
+        mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"sai\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.duLieu.soTaiKhoan").value("0123456789012"))
+                .andExpect(jsonPath("$.duLieu.soTien").value(don.getTongCod().intValueExact()))
+                .andExpect(jsonPath("$.duLieu.anhQr", startsWith("data:image/png;base64,")));
+
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/{id}/xac-nhan", don.getId()))
+                .andExpect(status().isBadRequest());
+        String doiSoat = "/api/v1/quan-tri/don-hang/" + don.getId() + "/xac-nhan-vietqr";
+        String dungTien = "{\"soTienThucNhan\":" + don.getTongCod().toPlainString() + ",\"maGiaoDich\":\"GD-VIETQR-TEST-01\"}";
+        mockMvc.perform(post(doiSoat).contentType(MediaType.APPLICATION_JSON).content(dungTien))
+                .andExpect(status().isForbidden());
+
+        var actor = taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang_cod_test").orElseThrow();
+        var admin = new UsernamePasswordAuthenticationToken(new TaiKhoanPrincipal(actor), null,
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("DON_HANG_XAC_NHAN")));
+        mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"soTienThucNhan\":1,\"maGiaoDich\":\"GD-VIETQR-TEST-01\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON).content(dungTien))
+                .andExpect(status().isOk());
+        mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON).content(dungTien))
+                .andExpect(status().isOk());
+        mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
+                .andExpect(status().isConflict());
+
+        assertEquals("DA_THANH_TOAN", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiThanhToan());
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/{id}/xac-nhan", don.getId()))
+                .andExpect(status().isOk());
     }
 
     @Test

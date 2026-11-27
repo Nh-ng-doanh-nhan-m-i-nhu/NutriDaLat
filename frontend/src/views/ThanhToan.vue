@@ -45,6 +45,15 @@ const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
 const vnpayKhaDung = ref(false)
+const vietqrKhaDung = ref(false)
+const nhanTongThanhToan = computed(() => ({
+  VIETQR: 'Tổng chuyển khoản VietQR',
+  VNPAY: 'Tổng thanh toán VNPay',
+})[phuongThucThanhToan.value] || 'Tổng tiền COD khi nhận hàng')
+const nhanNutDatHang = computed(() => ({
+  VIETQR: 'Đặt hàng và lấy mã VietQR',
+  VNPAY: 'Tiếp tục qua VNPay',
+})[phuongThucThanhToan.value] || 'Đặt hàng COD')
 
 // Tính tổng tiền thanh toán cuối cùng
 const tongCod = computed(() => {
@@ -238,6 +247,7 @@ async function xacNhanDatHang() {
           token: billToken,
           maDonHang: maDonHang,
           datThanhCong: 'true',
+          thanhToan: phuongThucThanhToan.value === 'VIETQR' ? 'vietqr' : undefined,
         },
       })
     }
@@ -263,6 +273,9 @@ onMounted(() => {
     goiApi('/cong-khai/thanh-toan/vnpay/kha-dung')
       .then((khaDung) => { vnpayKhaDung.value = khaDung === true })
       .catch(() => { vnpayKhaDung.value = false })
+    goiApi('/cong-khai/thanh-toan/vietqr/kha-dung')
+      .then((khaDung) => { vietqrKhaDung.value = khaDung === true })
+      .catch(() => { vietqrKhaDung.value = false })
   }
 })
 </script>
@@ -343,7 +356,7 @@ onMounted(() => {
                     />
                   </div>
                   <small class="text-muted" style="font-size: 0.72rem;">
-                    Bưu tá sẽ gọi số này trước khi giao hàng và nhận tiền COD.
+                    Bưu tá sẽ gọi số này trước khi giao hàng.
                   </small>
                 </div>
 
@@ -492,6 +505,16 @@ onMounted(() => {
                 </label>
               </div>
             </div>
+            <div v-if="vietqrKhaDung" class="mt-3 p-3 border rounded-3 bg-white">
+              <div class="d-flex align-items-start gap-3">
+                <input id="vietqr" v-model="phuongThucThanhToan" type="radio"
+                  name="pttt" value="VIETQR" class="form-check-input mt-1" />
+                <label for="vietqr" class="form-check-label">
+                  <span class="fw-bold">Chuyển khoản VietQR · Techcombank</span>
+                  <span class="d-block small text-muted mt-1">Nhận mã QR theo đúng số tiền của đơn. Cửa hàng xác nhận sau khi đối soát.</span>
+                </label>
+              </div>
+            </div>
             <div class="mt-3 p-3 border rounded-3 bg-white">
               <div class="d-flex align-items-start gap-3">
                 <input id="vnpay" v-model="phuongThucThanhToan" type="radio"
@@ -578,7 +601,7 @@ onMounted(() => {
 
             <!-- Tổng tiền thanh toán -->
             <div class="d-flex justify-content-between align-items-baseline mb-4">
-              <span class="fw-bold">{{ phuongThucThanhToan === 'VNPAY' ? 'Tổng thanh toán VNPay' : 'Tổng tiền COD khi nhận hàng' }}</span>
+              <span class="fw-bold">{{ nhanTongThanhToan }}</span>
               <span class="h3 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(tongCod) }}
               </span>
@@ -594,7 +617,7 @@ onMounted(() => {
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else>{{ phuongThucThanhToan === 'VNPAY' ? 'Tiếp tục qua VNPay' : 'Đặt hàng COD' }}</span>
+              <span v-else>{{ nhanNutDatHang }}</span>
             </button>
 
             <div class="text-center mt-3">

@@ -38,6 +38,12 @@ FROM (
 ) AS nhom_trung;
 ```
 
+### Chuyển khoản VietQR Techcombank
+
+Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` trong môi trường backend. Khi cả hai hợp lệ, checkout hiển thị VietQR. API NutriDaLat sinh ảnh theo số tiền và mã đơn. Người có quyền xem Bill được tải QR của đơn đang chờ thanh toán.
+
+Trong chi tiết đơn, quản trị viên đối chiếu sao kê rồi nhập số tiền thực nhận và mã giao dịch. Mỗi mã giao dịch của cùng tài khoản chỉ dùng cho một đơn. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
+
 ### VNPay Sandbox
 
 Mặc định thanh toán COD. Để bật lựa chọn Sandbox, cấu hình các biến môi trường phía backend.

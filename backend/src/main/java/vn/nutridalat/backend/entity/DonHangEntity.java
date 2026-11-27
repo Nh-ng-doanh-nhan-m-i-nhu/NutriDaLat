@@ -98,6 +98,18 @@ public class DonHangEntity {
     @Column(name = "ma_giao_dich_vnpay", length = 32, unique = true)
     private String maGiaoDichVnpay;
 
+    @Column(name = "vietqr_so_tai_khoan", length = 19)
+    private String vietqrSoTaiKhoan;
+
+    @Column(name = "vietqr_ten_tai_khoan", length = 180)
+    private String vietqrTenTaiKhoan;
+
+    @Column(name = "vietqr_ma_giao_dich", length = 64)
+    private String vietqrMaGiaoDich;
+
+    @Column(name = "vietqr_xac_nhan_at")
+    private OffsetDateTime vietqrXacNhanAt;
+
     @Column(name = "so_ngay_giao_min", nullable = false)
     private Short soNgayGiaoMin;
 
@@ -207,6 +219,9 @@ public class DonHangEntity {
         if ("VNPAY".equals(phuongThucThanhToan)) {
             return trangThaiVnpay;
         }
+        if ("VIETQR".equals(phuongThucThanhToan)) {
+            return vietqrXacNhanAt == null ? "CHO_THANH_TOAN" : "DA_THANH_TOAN";
+        }
         return deliveredAt == null ? "CHUA_THANH_TOAN" : "DA_THANH_TOAN";
     }
 
@@ -221,6 +236,14 @@ public class DonHangEntity {
 
     public void setTrangThaiVnpay(String trangThaiVnpay) { this.trangThaiVnpay = trangThaiVnpay; }
     public void setMaGiaoDichVnpay(String maGiaoDichVnpay) { this.maGiaoDichVnpay = maGiaoDichVnpay; }
+
+    public String getVietqrSoTaiKhoan() { return vietqrSoTaiKhoan; }
+    public void setVietqrSoTaiKhoan(String vietqrSoTaiKhoan) { this.vietqrSoTaiKhoan = vietqrSoTaiKhoan; }
+    public String getVietqrTenTaiKhoan() { return vietqrTenTaiKhoan; }
+    public void setVietqrTenTaiKhoan(String vietqrTenTaiKhoan) { this.vietqrTenTaiKhoan = vietqrTenTaiKhoan; }
+    public String getVietqrMaGiaoDich() { return vietqrMaGiaoDich; }
+    public void setVietqrMaGiaoDich(String vietqrMaGiaoDich) { this.vietqrMaGiaoDich = vietqrMaGiaoDich; }
+    public void setVietqrXacNhanAt(OffsetDateTime vietqrXacNhanAt) { this.vietqrXacNhanAt = vietqrXacNhanAt; }
 
     public Short getSoNgayGiaoMin() { return soNgayGiaoMin; }
     public void setSoNgayGiaoMin(Short soNgayGiaoMin) { this.soNgayGiaoMin = soNgayGiaoMin; }
