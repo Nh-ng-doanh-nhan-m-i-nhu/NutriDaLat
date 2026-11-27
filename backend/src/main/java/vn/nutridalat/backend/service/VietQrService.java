@@ -4,6 +4,8 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;
 import com.google.zxing.qrcode.QRCodeWriter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 import vn.nutridalat.backend.dto.donhang.VietQrResponse;
 import vn.nutridalat.backend.entity.DonHangEntity;
@@ -24,17 +26,34 @@ public class VietQrService {
     private static final String TCB_BIN = "970407";
     private static final BigDecimal GIOI_HAN_CHUYEN_NHANH = BigDecimal.valueOf(500_000_000);
 
+    private static final String TAI_KHOAN_MO_PHONG = "000000";
+    private static final String TEN_MO_PHONG = "NUTRIDALAT DEMO";
+
     private final String soTaiKhoan;
     private final String tenTaiKhoan;
+    private final boolean moPhong;
 
     public VietQrService(@Value("${nutridalat.vietqr.account-no:}") String soTaiKhoan,
-                         @Value("${nutridalat.vietqr.account-name:}") String tenTaiKhoan) {
+                         @Value("${nutridalat.vietqr.account-name:}") String tenTaiKhoan,
+                         @Value("${nutridalat.vietqr.demo-enabled:false}") boolean batMoPhong,
+                         Environment environment) {
         this.soTaiKhoan = soTaiKhoan.trim();
         this.tenTaiKhoan = tenTaiKhoan.trim();
+        this.moPhong = batMoPhong && environment.acceptsProfiles(Profiles.of("local & !prod & !production"));
     }
 
     public boolean khaDung() {
-        return soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180;
+        return moPhong || (soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
+    }
+
+    public boolean cheDoMoPhong() {
+        return moPhong;
+    }
+
+    public boolean laDonMoPhong(DonHangEntity don) {
+        return moPhong && "VIETQR".equals(don.getPhuongThucThanhToan())
+                && TAI_KHOAN_MO_PHONG.equals(don.getVietqrSoTaiKhoan())
+                && TEN_MO_PHONG.equals(don.getVietqrTenTaiKhoan());
     }
 
     public void ganTaiKhoanNhan(DonHangEntity don, BigDecimal soTien) {
@@ -44,17 +63,21 @@ public class VietQrService {
         if (soTien.signum() <= 0 || soTien.compareTo(GIOI_HAN_CHUYEN_NHANH) >= 0) {
             throw new IllegalArgumentException("Tổng tiền nằm ngoài hạn mức chuyển nhanh VietQR.");
         }
-        don.setVietqrSoTaiKhoan(soTaiKhoan);
-        don.setVietqrTenTaiKhoan(tenTaiKhoan);
+        don.setVietqrSoTaiKhoan(moPhong ? TAI_KHOAN_MO_PHONG : soTaiKhoan);
+        don.setVietqrTenTaiKhoan(moPhong ? TEN_MO_PHONG : tenTaiKhoan);
     }
 
     public VietQrResponse taoQr(DonHangEntity don) {
         String noiDung = don.getMaDonHang().replace("-", "");
+        if (laDonMoPhong(don)) {
+            return new VietQrResponse("NutriDaLat", null, null, null, don.getTongCod(), noiDung, null, true);
+        }
+
         String soTien = don.getTongCod().toBigIntegerExact().toString();
         String taiKhoan = don.getVietqrSoTaiKhoan();
         String duLieu = taoPayload(taiKhoan, soTien, noiDung);
         return new VietQrResponse("NutriDaLat", "Techcombank", taiKhoan, don.getVietqrTenTaiKhoan(),
-                don.getTongCod(), noiDung, "data:image/png;base64," + veQr(duLieu));
+                don.getTongCod(), noiDung, "data:image/png;base64," + veQr(duLieu), false);
     }
 
     static String taoPayload(String taiKhoan, String soTien, String noiDung) {

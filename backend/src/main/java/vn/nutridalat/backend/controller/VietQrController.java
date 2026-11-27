@@ -28,6 +28,18 @@ public class VietQrController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(vietQrService.khaDung());
     }
 
+    @GetMapping("/che-do-mo-phong")
+    public ResponseEntity<Boolean> cheDoMoPhong() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(vietQrService.cheDoMoPhong());
+    }
+
+    @PostMapping("/mo-phong-bao-co")
+    public ResponseEntity<PhanHoiApi<Void>> moPhongBaoCo(@Valid @RequestBody YeuCauVietQr request) {
+        donHangService.moPhongBaoCoVietQr(request.token());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(null, "Đã mô phỏng tiền về và chuyển đơn sang chuẩn bị."));
+    }
+
     @PostMapping("/ma-qr")
     public ResponseEntity<PhanHoiApi<VietQrResponse>> layMa(@Valid @RequestBody YeuCauVietQr request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())

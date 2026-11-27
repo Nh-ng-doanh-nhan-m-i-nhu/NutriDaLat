@@ -294,7 +294,11 @@ public class DonHangService {
         // Khóa bi quan đơn hàng
         DonHangEntity donHang = donHangRepository.findByIdWithLock(donHangId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        xacNhanVaTruTonKho(donHang, actorId, "NHAN_VIEN", "Nhân viên gọi điện xác nhận và trừ tồn kho");
+    }
 
+    private void xacNhanVaTruTonKho(DonHangEntity donHang, Long actorId, String nguon, String lyDo) {
+        Long donHangId = donHang.getId();
         if (!"CHO_XAC_NHAN".equals(donHang.getTrangThai())) {
             throw new IllegalStateException("Đơn hàng không ở trạng thái Chờ xác nhận (hiện tại: " + donHang.getTrangThai() + ")");
         }
@@ -349,7 +353,7 @@ public class DonHangService {
         donHang.setUpdatedAt(OffsetDateTime.now());
         donHangRepository.save(donHang);
 
-        ghiLichSu(donHang.getId(), "CHO_XAC_NHAN", "DANG_CHUAN_BI", "XAC_NHAN_DON", "Nhân viên gọi điện xác nhận và trừ tồn kho", actorId, "NHAN_VIEN");
+        ghiLichSu(donHangId, "CHO_XAC_NHAN", "DANG_CHUAN_BI", "XAC_NHAN_DON", lyDo, actorId, nguon);
     }
 
     /**
@@ -632,14 +636,17 @@ public class DonHangService {
     }
 
     private DonHangEntity layDonCoQuyenXemBill(String rawToken, String maDonHang) {
+        return donHangRepository.findById(layIdDonCoQuyenXemBill(rawToken))
+                .filter(d -> maDonHang == null || maDonHang.isBlank() || d.getMaDonHang().equals(maDonHang.trim()))
+                .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
+    }
+
+    private Long layIdDonCoQuyenXemBill(String rawToken) {
         OffsetDateTime hienTai = OffsetDateTime.now();
-        QuyenTruyCapDonHangEntity grant = quyenTruyCapRepository.findByTokenHash(tinhSha256Hex(rawToken))
+        return quyenTruyCapRepository.findByTokenHash(tinhSha256Hex(rawToken))
                 .filter(g -> "XEM_DON".equals(g.getMucDich()) && g.getRevokedAt() == null
                         && (g.getExpiresAt() == null || g.getExpiresAt().isAfter(hienTai)))
-                .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
-
-        return donHangRepository.findById(grant.getDonHangId())
-                .filter(d -> maDonHang == null || maDonHang.isBlank() || d.getMaDonHang().equals(maDonHang.trim()))
+                .map(QuyenTruyCapDonHangEntity::getDonHangId)
                 .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
     }
 
@@ -810,14 +817,39 @@ public class DonHangService {
     public void xacNhanChuyenKhoanVietQr(Long id, XacNhanVietQrRequest request, Long actorId) {
         var don = donHangRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."));
+        if (vietQrService.laDonMoPhong(don)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hãy dùng nút mô phỏng báo có trên trang kết quả đặt hàng.");
+        }
+        ghiNhanBaoCoVietQr(don, request.soTienThucNhan(), request.maGiaoDich().toUpperCase(Locale.ROOT),
+                actorId, "NHAN_VIEN", "Quản trị viên xác nhận đã nhận đủ tiền chuyển khoản");
+    }
+
+    @Transactional
+    public void moPhongBaoCoVietQr(String billToken) {
+        if (!vietQrService.cheDoMoPhong()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Long id = layIdDonCoQuyenXemBill(billToken);
+        var don = donHangRepository.findByIdWithLock(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."));
+        if (!vietQrService.laDonMoPhong(don)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ mô phỏng trên đơn VietQR tạo trong chế độ thử.");
+        }
+        String maGiaoDich = "DEMO-VIETQR-" + id;
+        if (maGiaoDich.equals(don.getVietqrMaGiaoDich())) return;
+
+        ghiNhanBaoCoVietQr(don, don.getTongCod(), maGiaoDich, null, "HE_THONG", "Nhận sự kiện báo có mô phỏng");
+        xacNhanVaTruTonKho(don, null, "HE_THONG", "Tự chuyển sang chuẩn bị sau khi nhận báo có mô phỏng");
+    }
+
+    private void ghiNhanBaoCoVietQr(DonHangEntity don, BigDecimal soTienThucNhan, String maGiaoDich,
+                                    Long actorId, String nguon, String lyDo) {
         if (!"VIETQR".equals(don.getPhuongThucThanhToan())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn hàng không dùng VietQR.");
         }
-        if (don.getTongCod().compareTo(request.soTienThucNhan()) != 0) {
+        if (don.getTongCod().compareTo(soTienThucNhan) != 0) {
             throw new IllegalArgumentException("Số tiền thực nhận phải bằng tổng tiền của đơn.");
         }
-
-        String maGiaoDich = request.maGiaoDich().toUpperCase(Locale.ROOT);
         if (maGiaoDich.equals(don.getVietqrMaGiaoDich())) return;
         if (!"CHO_XAC_NHAN".equals(don.getTrangThai()) || don.getVietqrMaGiaoDich() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn hàng hiện không chờ đối soát VietQR.");
@@ -839,8 +871,7 @@ public class DonHangService {
             }
             throw loi;
         }
-        ghiLichSu(id, don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR",
-                "Quản trị viên xác nhận đã nhận đủ tiền chuyển khoản", actorId, "NHAN_VIEN");
+        ghiLichSu(don.getId(), don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR", lyDo, actorId, nguon);
     }
 
     private void ghiLichSu(Long donHangId, String cu, String moi, String hd, String lyDo, Long actorId, String nguon) {

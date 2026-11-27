@@ -9,5 +9,6 @@ public record VietQrResponse(
         String tenChuTaiKhoan,
         BigDecimal soTien,
         String noiDungChuyenKhoan,
-        String anhQr
+        String anhQr,
+        boolean moPhong
 ) {}

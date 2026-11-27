@@ -168,13 +168,14 @@ const soTienVietQr = ref('')
 const maGiaoDichVietQr = ref('')
 const dangDoiSoatVietQr = ref(false)
 const loiDoiSoatVietQr = ref('')
+const vietQrMoPhong = ref(false)
 
 function tenPhuongThucThanhToan(ma) {
   return ({ VIETQR: 'VietQR', VNPAY: 'VNPay' })[ma] || 'COD'
 }
 
 const coQuyenDoiSoatVietQr = computed(() =>
-  xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
+  !vietQrMoPhong.value && xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
 )
 
 function donChoDoiSoatVietQr(don) {
@@ -622,7 +623,12 @@ onMounted(async () => {
   if (typeof document !== 'undefined') {
     apDungThemeQuanTri(sessionStorage.getItem('nutridalat_theme_quan_tri') === 'dark')
   }
-  if (xacThucStore.coQuyen('DON_HANG_XEM')) taiDanhSachDonHang()
+  if (xacThucStore.coQuyen('DON_HANG_XEM')) {
+    taiDanhSachDonHang()
+    goiApi('/cong-khai/thanh-toan/vietqr/che-do-mo-phong')
+      .then((moPhong) => { vietQrMoPhong.value = moPhong === true })
+      .catch(() => { vietQrMoPhong.value = false })
+  }
 })
 </script>
 
@@ -1139,7 +1145,10 @@ onMounted(async () => {
                   </form>
                   <div v-else-if="donChoDoiSoatVietQr(donHangChiTiet)" class="border rounded-3 p-3 mt-3">
                     <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
-                    <p class="small text-muted mt-2 mb-0">
+                    <p v-if="vietQrMoPhong" class="small text-muted mt-2 mb-0">
+                      Bấm Mô phỏng nhận tiền VietQR trên trang kết quả đặt hàng. Đơn sẽ tự chuyển sang Đang chuẩn bị.
+                    </p>
+                    <p v-else class="small text-muted mt-2 mb-0">
                       Quản trị viên cần đối chiếu sao kê và xác nhận tiền đã vào tài khoản trước khi xác nhận đơn.
                     </p>
                   </div>

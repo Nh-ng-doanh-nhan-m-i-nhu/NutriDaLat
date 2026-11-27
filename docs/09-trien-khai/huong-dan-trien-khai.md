@@ -44,6 +44,8 @@ Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` 
 
 Trong chi tiết đơn, quản trị viên đối chiếu sao kê rồi nhập số tiền thực nhận và mã giao dịch. Mỗi mã giao dịch của cùng tài khoản chỉ dùng cho một đơn. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
 
+Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true`. Đặt đơn VietQR và bấm **Mô phỏng nhận tiền VietQR** trên trang kết quả đặt hàng. Backend ghi nhận báo có thử nghiệm và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Chế độ này dùng thông tin thụ hưởng thử, không hiển thị QR có thể chuyển tiền. Chỉ bật trên cơ sở dữ liệu demo.
+
 ### VNPay Sandbox
 
 Mặc định thanh toán COD. Để bật lựa chọn Sandbox, cấu hình các biến môi trường phía backend.

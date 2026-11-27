@@ -326,6 +326,9 @@ class DonHangIntegrationTest {
         String xemQr = "/api/v1/cong-khai/thanh-toan/vietqr/ma-qr";
         String quyenBill = objectMapper.writeValueAsString(java.util.Map.of("token", token));
 
+        mockMvc.perform(post("/api/v1/cong-khai/thanh-toan/vietqr/mo-phong-bao-co")
+                        .contentType(MediaType.APPLICATION_JSON).content(quyenBill))
+                .andExpect(status().isNotFound());
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"sai\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
