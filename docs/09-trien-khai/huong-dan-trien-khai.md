@@ -25,6 +25,18 @@ Bản COD quản lý 30 bảng nghiệp vụ và dữ liệu khởi tạo qua c�
 - `V2__seed_rbac_and_initial_data.sql`: 33 quyền nguyên tử, 3 vai trò chuẩn (`ADMIN`, `NHAN_VIEN_BAN_HANG`, `NHAN_VIEN_KHO`), 5 danh mục đặc sản, danh mục tỉnh/phường và biểu phí cước vận chuyển.
 
 - V3 thêm hai bảng `khuyen_mai` và `tin_nhan_chat`. Đơn hàng giữ mã ưu đãi và tiền giảm tại thời điểm đặt. Các đơn cũ được gán tiền giảm bằng 0.
+- V4 thêm chỉ mục duy nhất theo email đã bỏ khoảng trắng ở hai đầu và chuyển chữ thường. Trước khi chạy trên cơ sở dữ liệu đã sử dụng, kiểm tra có bao nhiêu nhóm email trùng để đối chiếu và xử lý theo từng tài khoản. Nếu còn trùng, Flyway sẽ dừng ở V4.
+
+```sql
+SELECT count(*) AS so_nhom_email_trung
+FROM (
+    SELECT LOWER(BTRIM(email))
+    FROM tai_khoan_noi_bo
+    WHERE email IS NOT NULL AND BTRIM(email) <> ''
+    GROUP BY LOWER(BTRIM(email))
+    HAVING count(*) > 1
+) AS nhom_trung;
+```
 
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml

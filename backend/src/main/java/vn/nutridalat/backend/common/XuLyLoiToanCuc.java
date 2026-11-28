@@ -4,14 +4,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -57,6 +61,30 @@ public class XuLyLoiToanCuc {
                 )));
     }
 
+    @ExceptionHandler(KhongTimThayException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyKhongTimThay(KhongTimThayException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(PhanHoiApi.thatBai("KHONG_TIM_THAY", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(GioiHanTanSuatException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyGioiHanTanSuat(GioiHanTanSuatException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(PhanHoiApi.thatBai("GIOI_HAN_TAN_SUAT", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyJsonKhongHopLe() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("DU_LIEU_KHONG_HOP_LE", "Dữ liệu yêu cầu không đúng định dạng JSON.", null));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLySaiKieuThamSo() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("THAM_SO_KHONG_HOP_LE", "Tham số đầu vào không hợp lệ.", null));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<PhanHoiApi<Void>> xuLyThamSoKhongHopLe(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -73,6 +101,17 @@ public class XuLyLoiToanCuc {
     public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHttp(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode())
                 .body(PhanHoiApi.thatBai("YEU_CAU_KHONG_THANH_CONG", ex.getReason()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyXungDotDuLieu(DataIntegrityViolationException ex) {
+        if (ex.getCause() instanceof ConstraintViolationException loi
+                && ("uq_tai_khoan_email".equals(loi.getConstraintName())
+                    || "uq_tai_khoan_email_lower".equals(loi.getConstraintName()))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(PhanHoiApi.thatBai("EMAIL_DA_DUOC_SU_DUNG", "Email đã được sử dụng."));
+        }
+        return xuLyLoiHeThong(ex);
     }
 
     @ExceptionHandler(Exception.class)

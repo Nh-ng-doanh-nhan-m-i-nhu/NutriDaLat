@@ -430,6 +430,12 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 #### `POST /api/v1/cong-khai/lien-he`
 - **Mục đích:** Khách gửi yêu cầu liên hệ hoặc đề nghị khảo sát tuyến vận chuyển (khi không tính được cước).
+- **Quyền:** Công khai (`C`).
+- **Ràng buộc & Bảo mật (FR-018, FR-019, SEC-008, SEC-010, SEC-012, SEC-019):**
+  - Bắt buộc nhập `hoTen` (tối đa 180 ký tự), `thongTinLienHe` (tối đa 254 ký tự, phải chứa email hoặc số điện thoại hợp lệ), `chuDe` (tối đa 200 ký tự), `noiDung` (tối đa 5.000 ký tự).
+  - Từ chối dữ liệu chứa thẻ HTML, script hoặc chuỗi nguy hiểm (`HTTP 400`, `maLoi = "DU_LIEU_KHONG_HOP_LE"` hoặc `"THAM_SO_KHONG_HOP_LE"`).
+  - Giới hạn tần suất gửi liên hệ hàng loạt theo địa chỉ IP (`HTTP 429 Too Many Requests`, `maLoi = "GIOI_HAN_TAN_SUAT"`).
+  - Phản hồi an toàn, không làm lộ thông tin kỹ thuật nội bộ khi xảy ra lỗi.
 - **Request Body:**
 ```json
 {
@@ -439,6 +445,42 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   "noiDung": "Tôi muốn đặt 3 hộp hồng treo gió chuyển về đảo Cát Hải, nhờ cửa hàng báo cước."
 }
 ```
+- **Phản hồi thành công (HTTP 201 Created):**
+```json
+{
+  "thanhCong": true,
+  "thongDiep": "Đã tiếp nhận yêu cầu liên hệ của quý khách. NutriDaLat sẽ phản hồi trong thời gian sớm nhất.",
+  "duLieu": {
+    "id": 12,
+    "trangThai": "CHO_XU_LY",
+    "thoiGianTiepNhan": "2026-11-25T03:45:00.000Z"
+  },
+  "thoiGian": "2026-11-25T03:45:00.000Z"
+}
+```
+
+---
+
+### 2.6. Nội dung Website Công khai (FR-037, FR-038, FR-039)
+
+#### `GET /api/v1/cong-khai/trang-chu`
+- **Mục đích:** Lấy dữ liệu tổng hợp trang chủ gồm danh sách banner đang kích hoạt và còn trong khung giờ hiển thị, 5 danh mục hoạt động, sản phẩm nổi bật (`CONG_KHAI`, chưa xóa mềm) và cấu hình `TRANG_CHU_CHINH`.
+- **Quyền:** Công khai (`C`).
+
+#### `GET /api/v1/cong-khai/noi-dung/banner`
+- **Mục đích:** Lấy danh sách banner quảng bá đang hiển thị công khai.
+- **Quyền:** Công khai (`C`).
+- **Quy tắc lọc:** Chỉ trả về các banner có `dang_hoat_dong = true`, `hien_tu IS NULL OR hien_tu <= NOW()` và `hien_den IS NULL OR hien_den > NOW()`, sắp xếp theo `thu_tu ASC`. Tuyệt đối không trả banner đã ẩn hoặc ngoài thời hạn hiển thị.
+
+#### `GET /api/v1/cong-khai/noi-dung/bai-viet`
+- **Mục đích:** Danh sách bài viết cẩm nang đặc sản đã xuất bản (`trang`, `kichThuoc`).
+- **Quyền:** Công khai (`C`).
+- **Quy tắc lọc (FR-037):** Chỉ trả về bài viết có `trang_thai = 'XUAT_BAN'` và `published_at IS NULL OR published_at <= NOW()`, sắp xếp mới nhất trước. Không trả bài `BAN_NHAP` hoặc `AN`.
+
+#### `GET /api/v1/cong-khai/noi-dung/bai-viet/{slug}`
+- **Mục đích:** Xem chi tiết một bài viết đã xuất bản theo đường dẫn `slug`.
+- **Quyền:** Công khai (`C`).
+- **Quy tắc lọc:** Nếu bài viết không tồn tại hoặc có trạng thái `BAN_NHAP` / `AN` (hoặc `published_at > NOW()`), trả về `HTTP 404 Not Found` (`maLoi = "KHONG_TIM_THAY"`).
 
 ---
 
@@ -454,7 +496,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ### 3.1. Xác thực & Tài khoản (FR-023 đến FR-026, FR-035, FR-036)
 
-#### `POST /api/v1/quan-tri/auth/dang-nhap`
+#### `POST /api/v1/xac-thuc/dang-nhap`
 - **Mục đích:** Đăng nhập nhân viên/admin bằng tài khoản nội bộ (FR-023, SEC-001..004).
 - **Request Body:**
 ```json
@@ -463,16 +505,36 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   "matKhau": "MatKhauBaoMat@123"
 }
 ```
-- **Phản hồi:** Trả về access token JWT ngắn hạn kèm thông tin tài khoản và danh sách mã quyền RBAC.
+- **Phản hồi:** Trả về access token JWT kèm thông tin tài khoản, mã quyền RBAC và cờ `doiMatKhauLanDau`.
 
-#### `POST /api/v1/quan-tri/auth/dang-xuat`
-- **Mục đích:** Vô hiệu hóa phiên làm việc hiện tại (FR-024).
+#### `POST /api/v1/xac-thuc/dang-xuat`
+- **Mục đích:** Ghi nhận đăng xuất và vô hiệu hóa ngay các JWT đã cấp cho tài khoản bằng mốc cập nhật tài khoản (FR-024, SEC-004).
 
-#### `POST /api/v1/quan-tri/auth/doi-mat-khau`
-- **Mục đích:** Đổi mật khẩu cá nhân (FR-026).
+#### `PUT /api/v1/xac-thuc/doi-mat-khau`
+- **Mục đích:** Đổi mật khẩu cá nhân; mật khẩu mới tối thiểu 8 ký tự (FR-026).
+- **Request Body:** `matKhauCu`, `matKhauMoi`.
+- Tài khoản có `doiMatKhauLanDau = true` chỉ được gọi API đổi mật khẩu hoặc đăng xuất cho tới khi đổi thành công.
+- Đổi mật khẩu thành công trả JWT mới cho thiết bị hiện tại; JWT cũ của tài khoản hết hiệu lực. Thay đổi trạng thái, hồ sơ hoặc vai trò cũng làm hết hiệu lực JWT đã cấp trước thay đổi.
 
-#### `GET /api/v1/quan-tri/tai-khoan` & `POST /api/v1/quan-tri/tai-khoan`
-- **Mục đích:** Quản lý tài khoản nội bộ (Admin duy nhất có quyền `TAI_KHOAN_QUAN_LY`) (FR-035).
+#### `GET/POST /api/v1/quan-tri/tai-khoan` và các API tài khoản theo ID
+- **Quyền:** Vai trò `ADMIN` và quyền `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Liệt kê và tạo tài khoản nội bộ; mật khẩu được băm, email chuẩn hóa chữ thường (FR-035).
+- **Phân trang danh sách:** `trang` (mặc định `0`), `kichThuoc` (mặc định `10`, tối đa `50`), `tuKhoa`, `vaiTro`, `trangThai` (`ACTIVE`, `LOCKED`, `ALL`). Response có `content`, `number`, `size`, `totalPages`, `totalElements`, cùng các tổng số liệu toàn hệ thống.
+- Tài khoản mới và tài khoản được đặt lại mật khẩu phải đổi mật khẩu ở lần đăng nhập tiếp theo.
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Cập nhật họ tên, email và số điện thoại; email phải duy nhất.
+
+#### `PUT /api/v1/quan-tri/tai-khoan/{id}/trang-thai`, `/{id}/vai-tro`, `/{id}/dat-lai-mat-khau`
+- **Quyền:** `TAI_KHOAN_QUAN_LY`.
+- **Mục đích:** Khóa/mở khóa, gán vai trò và đặt lại mật khẩu. Không cho tự đổi vai trò hoặc khóa Admin cuối cùng.
+
+#### `GET /api/v1/quan-tri/vai-tro`
+- **Quyền:** Vai trò `ADMIN` và một trong các quyền `TAI_KHOAN_QUAN_LY`, `VAI_TRO_QUAN_LY`.
+
+#### `GET /api/v1/quan-tri/quyen`, `PUT /api/v1/quan-tri/vai-tro/{id}/quyen`
+- **Quyền:** Vai trò `ADMIN` và quyền `PHAN_QUYEN_QUAN_LY`; ma trận quyền của `ADMIN` không thể sửa.
 
 ---
 
@@ -569,6 +631,61 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ### 3.5. Kiểm duyệt Đánh giá, CSKH, CMS & Báo cáo (FR-037 đến FR-043)
 
+#### `GET /api/v1/quan-tri/lien-he`
+- **Quyền:** `LIEN_HE_XEM` (FR-041).
+- **Tham số truy vấn:** `trangThai` (`CHO_XU_LY` | `DANG_XU_LY` | `DA_XU_LY`, tùy chọn), `tuKhoa` (tùy chọn), `trang` (mặc định `0`), `kichThuoc` (mặc định `20`, tối đa `50`).
+- **Phạm vi truy cập dữ liệu (SEC-006):**
+  - Tài khoản vai trò `ADMIN` được xem toàn bộ danh sách liên hệ.
+  - Nhân viên có quyền `LIEN_HE_XEM` chỉ xem được các liên hệ chưa phân công (`assignedTo IS NULL`) hoặc được phân công cho chính mình (`assignedTo = currentUserId`).
+
+#### `GET /api/v1/quan-tri/lien-he/{id}`
+- **Quyền:** `LIEN_HE_XEM` (FR-041).
+- **Nghiệp vụ & Bảo mật:** Trả chi tiết một yêu cầu liên hệ; từ chối `HTTP 403` (`KHONG_CO_QUYEN`) nếu nhân viên không phải `ADMIN` cố truy xuất liên hệ đang do nhân viên khác phụ trách.
+
+#### `PUT /api/v1/quan-tri/lien-he/{id}`
+- **Quyền:** `LIEN_HE_XU_LY` (FR-041).
+- **Request Body:**
+```json
+{
+  "trangThai": "DANG_XU_LY",
+  "ghiChuXuLy": "Đã liên hệ tư vấn cước vận chuyển cho khách.",
+  "assignedTo": 2
+}
+```
+- **Nghiệp vụ & Bảo mật:**
+  - Nhân viên chỉ được xử lý liên hệ chưa gán (hệ thống tự gán cho người thực hiện khi chuyển sang `DANG_XU_LY` / `DA_XU_LY`) hoặc liên hệ đã gán cho chính mình. Chỉ `ADMIN` mới được phân công (`assignedTo`) cho nhân viên khác hoặc mở lại liên hệ `DA_XU_LY`.
+  - Khi chuyển sang `DA_XU_LY`, Backend tự động ghi nhận `resolvedAt = NOW()`.
+  - Ghi nhật ký hoạt động `XU_LY_LIEN_HE` (không lưu PII khách hàng vào `metadata`).
+
+#### `GET /api/v1/quan-tri/noi-dung/bai-viet`
+- **Quyền:** `BAI_VIET_QUAN_LY` (FR-037).
+- **Tham số truy vấn:** `trangThai` (`BAN_NHAP` | `XUAT_BAN` | `AN`, tùy chọn), `trang` (mặc định `0`), `kichThuoc` (mặc định `25`).
+
+#### `POST /api/v1/quan-tri/noi-dung/bai-viet` & `PUT /api/v1/quan-tri/noi-dung/bai-viet/{id}`
+- **Quyền:** `BAI_VIET_QUAN_LY` (FR-037).
+- **Nghiệp vụ:** Tạo mới hoặc cập nhật bài viết. Kiểm tra an toàn nội dung (chặn HTML/script nguy hiểm, kiểm tra `anhDaiDienKey` theo quy chuẩn `/` hoặc `https://`), kiểm tra duy nhất `slug`, tự gán `publishedAt` khi chuyển sang `XUAT_BAN` và ghi nhật ký hoạt động.
+
+#### `PATCH /api/v1/quan-tri/noi-dung/bai-viet/{id}/trang-thai`
+- **Quyền:** `BAI_VIET_QUAN_LY` (FR-037).
+- **Request Body:** `{ "trangThai": "BAN_NHAP" | "XUAT_BAN" | "AN" }`.
+- **Nghiệp vụ:** Xuất bản, ẩn hoặc đưa bài viết về bản nháp; ghi nhật ký `XUAT_BAN_BAI_VIET` / `AN_BAI_VIET` / `CHUYEN_NHAP_BAI_VIET`.
+
+#### `GET /api/v1/quan-tri/noi-dung/banner`
+- **Quyền:** `BANNER_QUAN_LY` (FR-038).
+- **Nghiệp vụ:** Lấy danh sách toàn bộ banner (kể cả đã ẩn) sắp xếp theo `thuTu ASC`.
+
+#### `POST /api/v1/quan-tri/noi-dung/banner` & `PUT /api/v1/quan-tri/noi-dung/banner/{id}`
+- **Quyền:** `BANNER_QUAN_LY` (FR-038).
+- **Nghiệp vụ:** Tạo hoặc cập nhật banner (`ten`, `imageKey`, `altText`, `linkUrl`, `thuTu`, `dangHoatDong`, tùy chọn `hienTu`, `hienDen`). Kiểm tra an toàn đường dẫn/chuỗi, ràng buộc `hienDen > hienTu`, ghi nhật ký hoạt động.
+
+#### `PATCH /api/v1/quan-tri/noi-dung/banner/{id}/trang-thai`
+- **Quyền:** `BANNER_QUAN_LY` (FR-038).
+- **Request Body:** `{ "dangHoatDong": true | false }`.
+
+#### `GET /api/v1/quan-tri/noi-dung/trang-chu` & `PUT /api/v1/quan-tri/noi-dung/trang-chu`
+- **Quyền:** `TRANG_CHU_QUAN_LY` (FR-039, chỉ Admin).
+- **Nghiệp vụ:** Xem và cập nhật cấu hình nội dung banner chính trang chủ (`tieuDe`, `tieuDePhu`, `moTa`), kiểm tra an toàn văn bản, tăng `version` và ghi nhật ký `CAP_NHAT_TRANG_CHU`.
+
 #### `PUT /api/v1/quan-tri/nhan-xet/{id}/kiem-duyet`
 - **Quyền:** `DANH_GIA_KIEM_DUYET` (Admin).
 - **Request Body:** `{ "trangThai": "DA_DUYET" | "TU_CHOI", "lyDoTuChoi": "..." }`.
@@ -621,11 +738,11 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-034` | Ghi nhận giao thành công | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-thanh-cong` | `DON_HANG_XAC_NHAN_GIAO` |
 | `FR-035` | Quản lý tài khoản nội bộ | Quản trị | `GET/POST/PUT /api/v1/quan-tri/tai-khoan` | `TAI_KHOAN_QUAN_LY` (Admin) |
 | `FR-036` | Quản lý vai trò & quyền | Quản trị | `GET/PUT /api/v1/quan-tri/vai-tro` | `VAI_TRO_QUAN_LY`, `PHAN_QUYEN_QUAN_LY` |
-| `FR-037` | Quản lý bài viết | Quản trị | `GET/POST/PUT /api/v1/quan-tri/bai-viet` | `BAI_VIET_QUAN_LY` |
-| `FR-038` | Quản lý banner | Quản trị | `GET/POST/PUT /api/v1/quan-tri/banner` | `BANNER_QUAN_LY` |
-| `FR-039` | Quản lý nội dung trang chủ | Quản trị | `GET/PUT /api/v1/quan-tri/cau-hinh-trang-chu` | `TRANG_CHU_QUAN_LY` (Admin) |
+| `FR-037` | Quản lý bài viết | Quản trị / Công khai | `GET/POST/PUT/PATCH /api/v1/quan-tri/noi-dung/bai-viet/**`, `GET /api/v1/cong-khai/noi-dung/bai-viet/**` | `BAI_VIET_QUAN_LY` / `C` |
+| `FR-038` | Quản lý banner | Quản trị / Công khai | `GET/POST/PUT/PATCH /api/v1/quan-tri/noi-dung/banner/**`, `GET /api/v1/cong-khai/noi-dung/banner` | `BANNER_QUAN_LY` / `C` |
+| `FR-039` | Quản lý nội dung trang chủ | Quản trị / Công khai | `GET/PUT /api/v1/quan-tri/noi-dung/trang-chu`, `GET /api/v1/cong-khai/trang-chu` | `TRANG_CHU_QUAN_LY` (Admin) / `C` |
 | `FR-040` | Kiểm duyệt nhận xét | Quản trị | `PUT /api/v1/quan-tri/nhan-xet/{id}/kiem-duyet` | `DANH_GIA_KIEM_DUYET` (Admin) |
-| `FR-041` | Quản lý liên hệ | Quản trị | `GET/PUT /api/v1/quan-tri/lien-he` | `LIEN_HE_XEM`, `LIEN_HE_XU_LY` |
+| `FR-041` | Quản lý liên hệ | Quản trị | `GET/PUT /api/v1/quan-tri/lien-he/**` | `LIEN_HE_XEM`, `LIEN_HE_XU_LY` |
 | `FR-042` | Xem báo cáo quản trị | Quản trị | `GET /api/v1/quan-tri/bao-cao/...` | `BAO_CAO_XEM` (Admin) |
 | `FR-043` | Xem nhật ký hoạt động | Quản trị | `GET /api/v1/quan-tri/nhat-ky-hoat-dong` | `NHAT_KY_XEM` (Admin) |
 | `FR-044` | Cấu hình bảng phí ship | Quản trị | `POST /api/v1/quan-tri/van-chuyen/bang-phi` | `PHI_VAN_CHUYEN_CAU_HINH` (Admin) |

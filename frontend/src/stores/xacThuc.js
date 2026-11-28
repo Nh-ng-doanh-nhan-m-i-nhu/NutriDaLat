@@ -65,11 +65,33 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     return null
   }
 
-  function dangXuat() {
+  async function dangXuat() {
+    const tokenCanThuHoi = token.value
     token.value = ''
     nguoiDung.value = null
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('nutridalat_token')
+    }
+
+    if (tokenCanThuHoi) {
+      try {
+        await goiApi('/xac-thuc/dang-xuat', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${tokenCanThuHoi}` },
+        })
+      } catch {
+        // Phiên phía trình duyệt đã bị xóa; lỗi mạng không thể giữ người dùng đăng nhập tại thiết bị này.
+      }
+    }
+  }
+
+  function danhDauDaDoiMatKhauLanDau(tokenMoi) {
+    if (!nguoiDung.value) return
+    if (tokenMoi) token.value = tokenMoi
+    nguoiDung.value = { ...nguoiDung.value, doiMatKhauLanDau: false }
+    if (typeof localStorage !== 'undefined') {
+      if (tokenMoi) localStorage.setItem('nutridalat_token', tokenMoi)
+      localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
     }
   }
 
@@ -83,5 +105,6 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     dangNhap,
     layThongTinHienTai,
     dangXuat,
+    danhDauDaDoiMatKhauLanDau,
   }
 })
