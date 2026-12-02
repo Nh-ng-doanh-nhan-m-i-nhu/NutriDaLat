@@ -18,7 +18,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -41,6 +43,7 @@ public class DonHangService {
     private final KhuyenMaiService khuyenMaiService;
     private final ObjectMapper objectMapper;
     private final VietQrService vietQrService;
+    private final List<CongThanhToan> cacCongThanhToan;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -59,7 +62,7 @@ public class DonHangService {
             AnhNhanXetRepository anhNhanXetRepository,
             VanChuyenService vanChuyenService,
             KhuyenMaiService khuyenMaiService,
-            ObjectMapper objectMapper, VietQrService vietQrService
+            ObjectMapper objectMapper, VietQrService vietQrService, List<CongThanhToan> cacCongThanhToan
     ) {
         this.donHangRepository = donHangRepository;
         this.chiTietDonHangRepository = chiTietDonHangRepository;
@@ -77,6 +80,7 @@ public class DonHangService {
         this.khuyenMaiService = khuyenMaiService;
         this.objectMapper = objectMapper;
         this.vietQrService = vietQrService;
+        this.cacCongThanhToan = List.copyOf(cacCongThanhToan);
     }
 
     @Transactional(readOnly = true)
@@ -106,14 +110,17 @@ public class DonHangService {
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
         String phuongThuc = request.phuongThucThanhToan() == null || request.phuongThucThanhToan().isBlank()
                 ? "COD" : request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT);
-        if (!Set.of("COD", "VIETQR").contains(phuongThuc)) {
-            throw new IllegalArgumentException("Vui lòng chọn thanh toán khi nhận hàng hoặc thanh toán online qua VietQR.");
-        }
-
         String hashYeuCau = tinhHashYeuCau(request);
         Optional<KetQuaDatHangResponse> ketQuaDaDat = timDonDaDat(request.khoaIdempotency(), hashYeuCau);
         if (ketQuaDaDat.isPresent()) {
             return ketQuaDaDat.get();
+        }
+
+        boolean thanhToanQuaCong = cacCongThanhToan.stream()
+                .anyMatch(c -> c.ma().equals(phuongThuc) && c.khaDung());
+        if (!"COD".equals(phuongThuc) && !("VIETQR".equals(phuongThuc) && vietQrService.khaDung())
+                && !thanhToanQuaCong) {
+            throw new IllegalArgumentException("Phương thức thanh toán hiện không khả dụng.");
         }
 
         // 2. Xác thực địa giới hành chính xã - tỉnh (INT-01)
@@ -193,6 +200,14 @@ public class DonHangService {
         donHang.setPhuongThucThanhToan(phuongThuc);
         if ("VIETQR".equals(phuongThuc)) {
             vietQrService.ganTaiKhoanNhan(donHang, tongCodThucTe);
+        }
+        if (thanhToanQuaCong) {
+            if (tongCodThucTe.signum() <= 0) {
+                throw new IllegalArgumentException("Đơn thanh toán online phải có tổng tiền lớn hơn 0.");
+            }
+            String ngay = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).format(DateTimeFormatter.ofPattern("yyMMdd"));
+            donHang.setThanhToanMaPhien(ngay + "_" + UUID.randomUUID().toString().replace("-", ""));
+            donHang.setThanhToanTrangThai("CHO_THANH_TOAN");
         }
         donHang.setHoTenNguoiNhan(request.hoTenNguoiNhan().trim());
         donHang.setSoDienThoai(request.soDienThoai().trim());
@@ -566,6 +581,12 @@ public class DonHangService {
             throw new IllegalStateException("Hãy xử lý đối soát giao dịch VietQR đã nhận trước khi hủy đơn.");
         }
 
+        if (donHang.getThanhToanMaPhien() != null
+                && ("DA_THANH_TOAN".equals(donHang.getTrangThaiThanhToan())
+                || (donHang.getThanhToanLienKet() != null && !"THAT_BAI".equals(donHang.getTrangThaiThanhToan())))) {
+            throw new IllegalStateException("Hãy đối soát cổng thanh toán trước khi hủy đơn.");
+        }
+
         // Nếu đơn đã ở DANG_CHUAN_BI (đã trừ tồn kho), bắt buộc hoàn lại tồn kho
         if ("DANG_CHUAN_BI".equals(trangThaiCu)) {
             List<ChiTietDonHangEntity> chiTiets = chiTietDonHangRepository.findByDonHangId(donHangId);
@@ -627,7 +648,7 @@ public class DonHangService {
                 .orElseThrow(() -> new AccessDeniedException("Quyền xem Bill không hợp lệ"));
     }
 
-    private Long layIdDonCoQuyenXemBill(String rawToken) {
+    Long layIdDonCoQuyenXemBill(String rawToken) {
         OffsetDateTime hienTai = OffsetDateTime.now();
         return quyenTruyCapRepository.findByTokenHash(tinhSha256Hex(rawToken))
                 .filter(g -> "XEM_DON".equals(g.getMucDich()) && g.getRevokedAt() == null
@@ -826,7 +847,7 @@ public class DonHangService {
         xacNhanVaTruTonKho(don, actorId, "ADMIN", "Xác nhận đơn và trừ tồn kho sau khi nhận đủ tiền VietQR");
     }
 
-    private void ghiLichSu(Long donHangId, String cu, String moi, String hd, String lyDo, Long actorId, String nguon) {
+    void ghiLichSu(Long donHangId, String cu, String moi, String hd, String lyDo, Long actorId, String nguon) {
         LichSuDonHangEntity ls = new LichSuDonHangEntity();
         ls.setDonHangId(donHangId);
         ls.setTrangThaiCu(cu);

@@ -50,6 +50,14 @@ nutridalat:
     account-no: ${NUTRIDALAT_VIETQR_ACCOUNT_NO:}
     account-name: ${NUTRIDALAT_VIETQR_ACCOUNT_NAME:}
     demo-enabled: ${NUTRIDALAT_VIETQR_DEMO_ENABLED:false}
+  zalopay:
+    enabled: ${NUTRIDALAT_ZALOPAY_ENABLED:false}
+    sandbox: ${NUTRIDALAT_ZALOPAY_SANDBOX:true}
+    app-id: ${NUTRIDALAT_ZALOPAY_APP_ID:0}
+    key1: ${NUTRIDALAT_ZALOPAY_KEY1:}
+    key2: ${NUTRIDALAT_ZALOPAY_KEY2:}
+    callback-url: ${NUTRIDALAT_ZALOPAY_CALLBACK_URL:}
+    return-url: ${NUTRIDALAT_ZALOPAY_RETURN_URL:}
   geoapify:
     api-key: ${GEOAPIFY_API_KEY:}
     timeout-ms: ${GEOAPIFY_TIMEOUT_MS:3000}

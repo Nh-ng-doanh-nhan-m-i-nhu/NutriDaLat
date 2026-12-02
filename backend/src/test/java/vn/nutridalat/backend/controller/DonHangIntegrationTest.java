@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 import vn.nutridalat.backend.service.VanChuyenService;
+import vn.nutridalat.backend.service.ZaloPayClient;
 
 import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,18 +27,33 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
         "nutridalat.vietqr.account-no=0123456789012",
-        "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU"
+        "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU",
+        "nutridalat.zalopay.enabled=true",
+        "nutridalat.zalopay.app-id=1234",
+        "nutridalat.zalopay.key1=khoa-tao-don-kiem-thu",
+        "nutridalat.zalopay.key2=khoa-thong-bao-kiem-thu",
+        "nutridalat.zalopay.callback-url=https://nutridalat.example.invalid/api/v1/cong-khai/thanh-toan/zalopay/thong-bao",
+        "nutridalat.zalopay.return-url=http://localhost:1573/tra-cuu-don-hang?tuCongThanhToan=1"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -72,6 +89,9 @@ class DonHangIntegrationTest {
 
     @Autowired
     private DonHangRepository donHangRepository;
+
+    @MockitoSpyBean
+    private ZaloPayClient zaloPayClient;
 
     @Autowired
     private QuyenTruyCapDonHangRepository quyenTruyCapRepository;
@@ -359,6 +379,66 @@ class DonHangIntegrationTest {
         assertEquals("DA_THANH_TOAN", daXacNhan.getTrangThaiThanhToan());
         assertEquals("DANG_CHUAN_BI", daXacNhan.getTrangThai());
         assertEquals(49, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+    }
+
+    @Test
+    void doiSoatZaloPayChiGhiNhanThongBaoHopLeVaKhongGhiNhanLap() throws Exception {
+        String goc = "/api/v1/cong-khai/thanh-toan";
+        mockMvc.perform(get(goc + "/phuong-thuc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu[*].ma", hasItem("ZALOPAY")));
+
+        var guiDon = objectMapper.valueToTree(taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) guiDon).put("phuongThucThanhToan", "ZALOPAY");
+        var daDat = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(guiDon)))
+                .andExpect(status().isCreated()).andReturn();
+        var bill = objectMapper.readTree(daDat.getResponse().getContentAsByteArray()).path("duLieu");
+        var don = donHangRepository.findByMaDonHang(bill.path("maDonHang").asText()).orElseThrow();
+        String token = objectMapper.writeValueAsString(Map.of("token", bill.path("billToken").asText()));
+
+        mockMvc.perform(post(goc + "/tao-phien").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"khong-hop-le\"}"))
+                .andExpect(status().isForbidden());
+
+        String lienKet = "https://sbgateway.zalopay.vn/kiem-thu";
+        doReturn(lienKet).when(zaloPayClient).taoLienKet(any(DonHangEntity.class));
+        for (int lan = 0; lan < 2; lan++) {
+            mockMvc.perform(post(goc + "/tao-phien").contentType(MediaType.APPLICATION_JSON).content(token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.duLieu.lienKet").value(lienKet));
+        }
+        verify(zaloPayClient, times(1)).taoLienKet(any(DonHangEntity.class));
+
+        long tongTien = don.getTongCod().longValueExact();
+        String saiTien = objectMapper.writeValueAsString(Map.of("app_id", 1234,
+                "app_trans_id", don.getThanhToanMaPhien(), "amount", tongTien - 1, "zp_trans_id", 123456));
+        guiThongBaoZaloPay(goc, saiTien, kyThongBaoKiemThu(saiTien), 2);
+        String dungTien = objectMapper.writeValueAsString(Map.of("app_id", 1234,
+                "app_trans_id", don.getThanhToanMaPhien(), "amount", tongTien, "zp_trans_id", 123456));
+        guiThongBaoZaloPay(goc, dungTien, "chu-ky-sai", 2);
+        assertEquals("CHO_THANH_TOAN", don.getTrangThaiThanhToan());
+
+        guiThongBaoZaloPay(goc, dungTien, kyThongBaoKiemThu(dungTien), 1);
+        var capNhatDau = don.getUpdatedAt();
+        guiThongBaoZaloPay(goc, dungTien, kyThongBaoKiemThu(dungTien), 1);
+        assertEquals(capNhatDau, don.getUpdatedAt());
+        assertEquals("DA_THANH_TOAN", don.getTrangThaiThanhToan());
+        assertEquals("123456", don.getThanhToanMaGiaoDich());
+        assertEquals("CHO_XAC_NHAN", don.getTrangThai());
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+    }
+
+    private void guiThongBaoZaloPay(String goc, String data, String mac, int ma) throws Exception {
+        String thongBao = objectMapper.writeValueAsString(Map.of("data", data, "mac", mac, "type", 1));
+        mockMvc.perform(post(goc + "/zalopay/thong-bao").contentType(MediaType.APPLICATION_JSON).content(thongBao))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.return_code").value(ma));
+    }
+
+    private String kyThongBaoKiemThu(String duLieu) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec("khoa-thong-bao-kiem-thu".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(duLieu.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

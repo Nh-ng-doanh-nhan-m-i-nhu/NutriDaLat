@@ -108,6 +108,21 @@ public class DonHangEntity {
     @Column(name = "vietqr_xac_nhan_at")
     private OffsetDateTime vietqrXacNhanAt;
 
+    @Column(name = "thanh_toan_ma_phien", length = 48)
+    private String thanhToanMaPhien;
+
+    @Column(name = "thanh_toan_lien_ket", length = 2048)
+    private String thanhToanLienKet;
+
+    @Column(name = "thanh_toan_trang_thai", length = 20)
+    private String thanhToanTrangThai;
+
+    @Column(name = "thanh_toan_ma_giao_dich", length = 64)
+    private String thanhToanMaGiaoDich;
+
+    @Column(name = "thanh_toan_xac_nhan_at")
+    private OffsetDateTime thanhToanXacNhanAt;
+
     @Column(name = "so_ngay_giao_min", nullable = false)
     private Short soNgayGiaoMin;
 
@@ -214,6 +229,9 @@ public class DonHangEntity {
 
     @Transient
     public String getTrangThaiThanhToan() {
+        if (thanhToanTrangThai != null) {
+            return thanhToanTrangThai;
+        }
         if ("VNPAY".equals(phuongThucThanhToan)) {
             return trangThaiVnpay;
         }
@@ -239,6 +257,15 @@ public class DonHangEntity {
     public String getVietqrMaGiaoDich() { return vietqrMaGiaoDich; }
     public void setVietqrMaGiaoDich(String vietqrMaGiaoDich) { this.vietqrMaGiaoDich = vietqrMaGiaoDich; }
     public void setVietqrXacNhanAt(OffsetDateTime vietqrXacNhanAt) { this.vietqrXacNhanAt = vietqrXacNhanAt; }
+
+    public String getThanhToanMaPhien() { return thanhToanMaPhien; }
+    public void setThanhToanMaPhien(String value) { this.thanhToanMaPhien = value; }
+    public String getThanhToanLienKet() { return thanhToanLienKet; }
+    public void setThanhToanLienKet(String value) { this.thanhToanLienKet = value; }
+    public void setThanhToanTrangThai(String value) { this.thanhToanTrangThai = value; }
+    public String getThanhToanMaGiaoDich() { return thanhToanMaGiaoDich; }
+    public void setThanhToanMaGiaoDich(String value) { this.thanhToanMaGiaoDich = value; }
+    public void setThanhToanXacNhanAt(OffsetDateTime value) { this.thanhToanXacNhanAt = value; }
 
     public Short getSoNgayGiaoMin() { return soNgayGiaoMin; }
     public void setSoNgayGiaoMin(Short soNgayGiaoMin) { this.soNgayGiaoMin = soNgayGiaoMin; }

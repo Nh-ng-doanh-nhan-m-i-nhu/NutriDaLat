@@ -31,6 +31,10 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
     @Query("SELECT d FROM DonHangEntity d WHERE d.id = :id")
     Optional<DonHangEntity> findByIdWithLock(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonHangEntity d WHERE d.thanhToanMaPhien = :maPhien")
+    Optional<DonHangEntity> findByThanhToanMaPhienWithLock(@Param("maPhien") String maPhien);
+
     @Query("""
         SELECT d FROM DonHangEntity d
         WHERE (:trangThai IS NULL OR d.trangThai = :trangThai)
