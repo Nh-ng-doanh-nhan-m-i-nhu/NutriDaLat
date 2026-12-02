@@ -31,6 +31,14 @@ const maDonHangQuery = ref(route.query.maDonHang || '')
 const laDatThanhCong = computed(() => route.query.datThanhCong === 'true')
 
 const donHang = ref(null)
+const tenCongThanhToan = { ZALOPAY: 'Cổng ZaloPay' }
+const quaCongThanhToan = computed(() => Boolean(tenCongThanhToan[donHang.value?.phuongThucThanhToan]))
+const choCongThanhToan = computed(() => quaCongThanhToan.value
+  && donHang.value.trangThaiThanhToan === 'CHO_THANH_TOAN'
+  && donHang.value.trangThai === 'CHO_XAC_NHAN')
+const dangKetNoiThanhToan = ref(false)
+const thongBaoThanhToan = ref('')
+const storagePhienThanhToan = 'nutridalat_bill_dang_thanh_toan'
 const choChuyenKhoan = computed(() =>
   donHang.value?.phuongThucThanhToan === 'VIETQR'
   && donHang.value?.trangThaiThanhToan === 'CHO_THANH_TOAN'
@@ -99,6 +107,32 @@ async function traCuuDonHang() {
     thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng.'
   } finally {
     dangTai.value = false
+  }
+}
+
+async function xuLyCongThanhToan(taoPhien) {
+  if (!tokenTraCuu.value || dangKetNoiThanhToan.value) return
+  dangKetNoiThanhToan.value = true
+  thongBaoThanhToan.value = ''
+  try {
+    const res = await goiApi(taoPhien ? '/cong-khai/thanh-toan/tao-phien' : '/cong-khai/thanh-toan/doi-soat', {
+      method: 'POST',
+      body: JSON.stringify({ token: tokenTraCuu.value }),
+    })
+    if (taoPhien) {
+      sessionStorage.setItem(storagePhienThanhToan, tokenTraCuu.value)
+      const lienKet = document.createElement('a')
+      lienKet.href = res.duLieu.lienKet
+      lienKet.rel = 'noreferrer'
+      lienKet.click()
+    } else {
+      await traCuuDonHang()
+      if (choCongThanhToan.value) thongBaoThanhToan.value = 'Cổng thanh toán chưa báo giao dịch hoàn tất.'
+    }
+  } catch (err) {
+    thongBaoThanhToan.value = err.message || 'Chưa thể kết nối cổng thanh toán.'
+  } finally {
+    dangKetNoiThanhToan.value = false
   }
 }
 
@@ -227,8 +261,19 @@ function layTenTrangThai(trangThai) {
   }
 }
 
-onMounted(() => {
-  if (tokenTraCuu.value) traCuuDonHang()
+onMounted(async () => {
+  const tuCongThanhToan = route.query.tuCongThanhToan === '1'
+  if (tuCongThanhToan) {
+    try {
+      tokenTraCuu.value = sessionStorage.getItem(storagePhienThanhToan) || ''
+      sessionStorage.removeItem(storagePhienThanhToan)
+    } catch {
+      tokenTraCuu.value = ''
+    }
+    await router.replace({ name: 'tra-cuu-don-hang', query: { token: tokenTraCuu.value || undefined } })
+  }
+  if (tokenTraCuu.value) await traCuuDonHang()
+  if (tuCongThanhToan && choCongThanhToan.value) await xuLyCongThanhToan(false)
 })
 </script>
 
@@ -244,7 +289,11 @@ onMounted(() => {
       >
         <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
         <div>
-          <template v-if="donHang.phuongThucThanhToan === 'VIETQR'">
+          <template v-if="quaCongThanhToan">
+            <h2 class="h5 fw-bold mb-1 text-success">Đã ghi nhận đơn hàng</h2>
+            <p class="mb-0 small text-muted">Bạn có thể thanh toán và theo dõi kết quả ở bên dưới.</p>
+          </template>
+          <template v-else-if="donHang.phuongThucThanhToan === 'VIETQR'">
             <h2 class="h5 fw-bold mb-1 text-success">Đặt hàng thành công</h2>
             <p v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0 small text-muted">
               NutriDaLat đã ghi nhận thanh toán VietQR. Bạn có thể theo dõi tiến trình giao hàng bên dưới.
@@ -299,6 +348,20 @@ onMounted(() => {
             Xem mã VietQR
           </RouterLink>
         </div>
+      </section>
+
+      <section v-if="choCongThanhToan && tokenTraCuu" class="card card-bo-goc p-4 mb-4 khong-in">
+        <h2 class="h6 fw-bold">Đơn đang chờ thanh toán</h2>
+        <p class="small text-muted">NutriDaLat sẽ cập nhật khi nhận xác nhận từ {{ tenCongThanhToan[donHang.phuongThucThanhToan] }}.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn nut-chinh" :disabled="dangKetNoiThanhToan" @click="xuLyCongThanhToan(true)">
+            Mở trang thanh toán
+          </button>
+          <button type="button" class="btn btn-outline-success" :disabled="dangKetNoiThanhToan" @click="xuLyCongThanhToan(false)">
+            Kiểm tra thanh toán
+          </button>
+        </div>
+        <p v-if="thongBaoThanhToan" class="small text-muted mt-3 mb-0" role="status">{{ thongBaoThanhToan }}</p>
       </section>
 
       <!-- Loading spinner -->
@@ -518,10 +581,12 @@ onMounted(() => {
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Hình thức thanh toán:</span>
               <span class="fw-bold">
-                {{ ({ VIETQR: 'Thanh toán online qua VietQR', VNPAY: 'VNPay (cũ)' })[donHang.phuongThucThanhToan] || 'Thanh toán khi nhận hàng (COD)' }}
+                {{ tenCongThanhToan[donHang.phuongThucThanhToan]
+                  || ({ VIETQR: 'Thanh toán online qua VietQR', VNPAY: 'VNPay (cũ)' })[donHang.phuongThucThanhToan]
+                  || 'Thanh toán khi nhận hàng (COD)' }}
                 <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">Đã thanh toán</span>
                 <span v-else-if="donHang.phuongThucThanhToan === 'COD'" class="badge bg-warning text-dark ms-1">Thu tiền khi nhận hàng</span>
-                <span v-else class="badge bg-warning text-dark ms-1">{{ donHang.trangThaiThanhToan === 'THAT_BAI' ? 'Giao dịch thất bại' : 'Chờ xác nhận' }}</span>
+                <span v-else class="badge bg-warning text-dark ms-1">{{ donHang.trangThaiThanhToan === 'THAT_BAI' ? 'Giao dịch thất bại hoặc hết hạn' : 'Chờ xác nhận' }}</span>
               </span>
             </div>
 

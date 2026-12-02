@@ -48,13 +48,14 @@ const dangGuiDon = ref(false)
 const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
-const vietqrKhaDung = ref(false)
-const thanhToanOnline = computed(() => phuongThucThanhToan.value === 'VIETQR')
+const cacCongThanhToan = ref([])
+const thanhToanOnline = computed(() => phuongThucThanhToan.value !== 'COD')
 const nhanTongThanhToan = computed(() =>
   thanhToanOnline.value ? 'Tổng thanh toán online' : 'Tổng tiền khi nhận hàng',
 )
 const nhanNutDatHang = computed(() =>
-  thanhToanOnline.value ? 'Đặt hàng và lấy mã VietQR' : 'Đặt hàng COD',
+  phuongThucThanhToan.value === 'VIETQR' ? 'Đặt hàng và lấy mã VietQR'
+    : thanhToanOnline.value ? 'Đặt hàng và tiếp tục thanh toán' : 'Đặt hàng COD',
 )
 
 // Tính tổng tiền thanh toán cuối cùng
@@ -262,9 +263,9 @@ onMounted(() => {
     router.replace('/gio-hang')
   } else {
     taiDanhSachTinhThanh()
-    goiApi('/cong-khai/thanh-toan/vietqr/kha-dung')
-      .then((khaDung) => { vietqrKhaDung.value = khaDung === true })
-      .catch(() => { vietqrKhaDung.value = false })
+    goiApi('/cong-khai/thanh-toan/phuong-thuc')
+      .then((res) => { cacCongThanhToan.value = res.duLieu || [] })
+      .catch(() => { cacCongThanhToan.value = [] })
   }
 })
 </script>
@@ -494,13 +495,16 @@ onMounted(() => {
                 </label>
               </div>
             </div>
-            <div v-if="vietqrKhaDung" class="mt-3 p-3 border rounded-3 bg-white">
+            <div v-for="cong in cacCongThanhToan" :key="cong.ma" class="mt-3 p-3 border rounded-3 bg-white">
               <div class="d-flex align-items-start gap-3">
-                <input id="vietqr" v-model="phuongThucThanhToan" type="radio"
-                  name="pttt" value="VIETQR" class="form-check-input mt-1" />
-                <label for="vietqr" class="form-check-label w-100 cursor-pointer">
-                  <span class="fw-bold text-success fs-6">Thanh toán online</span>
-                  <span class="d-block small text-muted mt-1">Quét mã VietQR Techcombank theo đúng số tiền của đơn. Cửa hàng xác nhận sau khi nhận tiền.</span>
+                <input :id="cong.ma.toLowerCase()" v-model="phuongThucThanhToan" type="radio"
+                  name="pttt" :value="cong.ma" class="form-check-input mt-1" />
+                <label :for="cong.ma.toLowerCase()" class="form-check-label w-100 cursor-pointer">
+                  <span class="fw-bold text-success fs-6">Thanh toán online · {{ cong.ten }}</span>
+                  <span class="d-block small text-muted mt-1">
+                    {{ cong.ma === 'VIETQR' ? 'Quét mã thử nghiệm của đơn để trình diễn luồng đặt hàng.'
+                      : 'Hoàn tất giao dịch trên trang thanh toán của nhà cung cấp.' }}
+                  </span>
                 </label>
               </div>
             </div>
