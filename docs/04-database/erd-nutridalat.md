@@ -1,17 +1,17 @@
-# NUTRIDALAT | THIẾT KẾ ERD V1.3 (28 BẢNG NGHIỆP VỤ)
+# NUTRIDALAT | THIẾT KẾ ERD V1.4 (ĐỀ XUẤT TÀI KHOẢN KHÁCH)
 
-**Trạng thái tài liệu:** DRAFT – ĐÃ HIỆU CHỈNH THEO REVIEW CHAT 00 (CHỜ NGHIỆM THU)  
-**Phiên bản thiết kế:** DB-01-V1.3 (Tích hợp mô hình vận chuyển Hybrid Geoapify, cước phân bậc theo bước km D-13/M-04, DB-D13, DB-D14, DB-D15)  
-**Ngày cập nhật:** 14/11/2026  
+**Trạng thái tài liệu:** DRAFT – BỔ SUNG ĐỀ XUẤT ISSUE #41, CHỜ NHÓM NGHIỆM THU
+**Phiên bản thiết kế:** DB-01-V1.4 (Đề xuất tài khoản khách và liên kết chủ đơn theo Issue #41; kế thừa V1.3)
+**Ngày cập nhật:** 03/12/2026
 **Căn cứ nghiệp vụ:** SRS V2.1 REV2 ([srs-nutridalat.md](../02-yeu-cau/srs-nutridalat.md)), Ma trận chức năng V2.1 REV2 ([ma-tran-chuc-nang.md](../02-yeu-cau/ma-tran-chuc-nang.md)), Quy trình bán hàng & tồn kho V2.1 REV2 ([quy-trinh-don-hang-va-ton-kho.md](../02-yeu-cau/quy-trinh-don-hang-va-ton-kho.md))  
 **Tài liệu tham chiếu gốc:** `DB01_ERD_V1.0_28_bang_review.mmd`, `DB01_Tu_dien_du_lieu_V1.0_hop_nhat_review.md`  
-**Nhánh Git làm việc:** `docs/db-01-erd-v1`
+**Nhánh Git làm việc:** tinh-nang/hieu-tai-khoan-khach
 
 ---
 
 > [!IMPORTANT]
 > **Ghi chú phạm vi biểu diễn sơ đồ (Logical ERD):**
-> Sơ đồ Mermaid dưới đây là mô hình thực thể quan hệ mức logic (**Logical ERD**) sử dụng **danh sách thuộc tính rút gọn** (khóa chính, khóa ngoại, các thuộc tính nghiệp vụ cốt lõi) nhằm làm nổi bật cấu trúc liên kết và cardinality giữa đúng 28 bảng nghiệp vụ. Chi tiết đầy đủ của toàn bộ các cột, kiểu dữ liệu, ràng buộc CHECK và INDEX được đặc tả hoàn chỉnh trong tài liệu [tu-dien-du-lieu-v1.md](tu-dien-du-lieu-v1.md).
+> Sơ đồ Mermaid dưới đây là mô hình thực thể quan hệ mức logic (**Logical ERD**) sử dụng **danh sách thuộc tính rút gọn** (khóa chính, khóa ngoại, các thuộc tính nghiệp vụ cốt lõi) nhằm làm nổi bật cấu trúc liên kết và cardinality. Theo Issue #41, nhánh này thêm đề xuất bảng tai_khoan_khach_hang; mô hình tăng từ 28 lên 29 bảng và vẫn là DRAFT, chờ nghiệm thu. Chi tiết đầy đủ của toàn bộ các cột, kiểu dữ liệu, ràng buộc CHECK và INDEX được đặc tả hoàn chỉnh trong tài liệu [tu-dien-du-lieu-v1.md](tu-dien-du-lieu-v1.md).
 
 ---
 
@@ -20,7 +20,7 @@
 Hệ thống cơ sở dữ liệu NutriDaLat được thiết kế chuẩn hóa trên hệ quản trị cơ sở dữ liệu quan hệ **PostgreSQL 16+ (Supabase)**, phục vụ 51 yêu cầu chức năng, 23 quy tắc nghiệp vụ, 15 yêu cầu phi chức năng và 20 yêu cầu bảo mật.
 
 ### Các nguyên tắc cốt lõi đã chốt và điều chỉnh:
-1. **Quy mô chính xác:** Đúng **28 bảng nghiệp vụ**, phân bổ trên **6 phân hệ**.
+1. **Quy mô V1.3:** 28 bảng nghiệp vụ trên 6 phân hệ. Issue #41 yêu cầu tài khoản khách riêng; đề xuất V1.4 thêm bảng thứ 29. Thay đổi chưa được nghiệm thu và cần nhóm xác nhận tác động tới giới hạn 28 bảng.
 2. **Quyết định D-06 (ĐÃ CHỐT NGUYÊN TẮC):** Mỗi đơn hàng có tối đa một phiếu hoàn tổng hợp (`phieu_hoan_hang.don_hang_id UNIQUE`). Đồng thời, phiếu hoàn **không bắt buộc** phải gắn với một lần giao thất bại (`lan_giao_hang_id` là nullable unique, quan hệ 0..1 – 0..1), nhằm bao quát các trường hợp hoàn trả/thu hồi linh hoạt.
 3. **Quyết định D-01 (CHƯA CHỐT):** Không mặc định bổ sung `phien_dang_nhap` vào danh sách 28 bảng nghiệp vụ. Cơ chế phiên và refresh token ủy quyền cho Spring Security / Session Store quản lý độc lập.
 4. **Bổ sung quan hệ biến thể → chi tiết đơn:** Sơ đồ ERD thể hiện rõ đường quan hệ `BIEN_THE_SAN_PHAM ||--o{ CHI_TIET_DON_HANG`.
@@ -32,7 +32,7 @@ Hệ thống cơ sở dữ liệu NutriDaLat được thiết kế chuẩn hóa 
 
 ---
 
-## 2. SƠ ĐỒ QUAN HỆ THỰC THỂ (MERMAID ERD 28 BẢNG - 41 ĐƯỜNG QUAN HỆ)
+## 2. SƠ ĐỒ QUAN HỆ THỰC THỂ (MERMAID ERD 29 BẢNG - 42 ĐƯỜNG QUAN HỆ, DRAFT)
 
 ```mermaid
 erDiagram
@@ -73,8 +73,9 @@ erDiagram
     CHI_TIET_HANG_HOAN o|--o{ BIEN_DONG_TON_KHO : "nguon_nhap_hoan"
 
     %% ==========================================
-    %% 4. PHÂN HỆ BẢO MẬT & ĐÁNH GIÁ (3 bảng)
+    %% 4. PHÂN HỆ BẢO MẬT, TÀI KHOẢN KHÁCH & ĐÁNH GIÁ (4 bảng)
     %% ==========================================
+    TAI_KHOAN_KHACH_HANG o|--o{ DON_HANG : "so_huu_don_tao_khi_dang_nhap"
     DON_HANG ||--o{ QUYEN_TRUY_CAP_DON_HANG : "cap_token_xem"
     CHI_TIET_DON_HANG o|--o{ QUYEN_TRUY_CAP_DON_HANG : "cap_grant_review"
     CHI_TIET_DON_HANG ||--o| NHAN_XET_SAN_PHAM : "duoc_nhan_xet"
@@ -146,6 +147,7 @@ erDiagram
 
     DON_HANG {
         bigint id PK
+        bigint tai_khoan_khach_hang_id FK
         varchar ma_don_hang UK
         varchar khoa_idempotency UK
         varchar hash_yeu_cau
@@ -318,6 +320,18 @@ erDiagram
         boolean dang_hoat_dong
     }
 
+    TAI_KHOAN_KHACH_HANG {
+        bigint id PK
+        varchar email UK
+        varchar so_dien_thoai UK
+        text mat_khau_hash
+        varchar ho_ten
+        timestamptz email_da_xac_minh_at
+        timestamptz so_dien_thoai_da_xac_minh_at
+        boolean dang_hoat_dong
+        timestamptz created_at
+        timestamptz updated_at
+    }
     VAI_TRO {
         bigint id PK
         varchar ma UK
@@ -438,3 +452,5 @@ erDiagram
 | 39 | `tai_khoan_noi_bo` | `banner` | $0..1 - N$ | `banner.updated_by` | Nhân sự cấu hình banner quảng bá. |
 | 40 | `tai_khoan_noi_bo` | `cau_hinh_trang_chu` | $0..1 - N$ | `cau_hinh_trang_chu.updated_by` | Quản trị viên cập nhật khối nội dung trang chủ. |
 | 41 | `tai_khoan_noi_bo` | `bang_phi_van_chuyen` | $0..1 - N$ | `bang_phi_van_chuyen.actor_cap_nhat_id` | Quản trị viên cấu hình biểu phí và công thức km. |
+
+| 42 | tai_khoan_khach_hang | don_hang | 0..1 - N | don_hang.tai_khoan_khach_hang_id | Đơn đăng nhập gắn tài khoản; đơn vãng lai và đơn cũ giữ NULL. |

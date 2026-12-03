@@ -1,8 +1,8 @@
-# NUTRIDALAT | TỪ ĐIỂN DỮ LIỆU POSTGRESQL V1.3
+# NUTRIDALAT | TỪ ĐIỂN DỮ LIỆU POSTGRESQL V1.4 (DRAFT)
 
 **Trạng thái tài liệu:** DRAFT – ĐÃ HIỆU CHỈNH THEO REVIEW CHAT 00 (CHỜ NGHIỆM THU)  
-**Phiên bản thiết kế:** DB-01-V1.3 (Tích hợp mô hình vận chuyển Hybrid Geoapify, cước phân bậc theo bước km D-13/M-04, DB-D13, DB-D14, DB-D15)  
-**Ngày cập nhật:** 14/11/2026  
+**Phiên bản thiết kế:** DB-01-V1.4 (Đề xuất tài khoản khách theo Issue #41; kế thừa V1.3)
+**Ngày cập nhật:** 03/12/2026
 **Căn cứ tài liệu:** SRS V2.1 REV2 ([srs-nutridalat.md](../02-yeu-cau/srs-nutridalat.md)), Quy trình bán hàng & tồn kho V2.1 REV2 ([quy-trinh-don-hang-va-ton-kho.md](../02-yeu-cau/quy-trinh-don-hang-va-ton-kho.md)), Ma trận chức năng V2.1 REV2 ([ma-tran-chuc-nang.md](../02-yeu-cau/ma-tran-chuc-nang.md)), Quyết định D-13/M-04 (13/11/2026), ERD V1.3 ([erd-nutridalat.md](erd-nutridalat.md)), Quyết định thiết kế CSDL V1.3 ([quyet-dinh-thiet-ke-db.md](quyet-dinh-thiet-ke-db.md))  
 **Tài liệu tham chiếu gốc:** `DB01_Tu_dien_du_lieu_V1.0_hop_nhat_review.md`  
 **Hệ quản trị CSDL mục tiêu:** PostgreSQL 16+ (Supabase)
@@ -11,7 +11,7 @@
 
 > [!NOTE]
 > **Quy ước chuẩn hóa dữ liệu & Kiến trúc khóa:**
-> - **Khóa chính (PK):** Hệ thống có **26 bảng** sử dụng khóa chính đơn tự sinh `bigint generated always as identity`, và **2 bảng quan hệ N-N** sử dụng khóa chính ghép (`tai_khoan_vai_tro`, `vai_tro_quyen`).
+> - **Khóa chính (PK):** ERD V1.3 có 26 bảng khóa chính đơn và 2 bảng quan hệ N-N. Đề xuất V1.4 thêm tai_khoan_khach_hang với khóa chính đơn, đưa mô hình ERD dự thảo lên 27 khóa chính đơn + 2 khóa chính ghép = 29 bảng. Flyway hiện tạo 31 bảng ứng dụng sau V5 vì V3 đã thêm khuyen_mai và tin_nhan_chat, hai bảng này chưa có trong ERD V1.3.
 > - **Tiền tệ (VND):** Sử dụng `numeric(14,0)` không phần thập phân, `CHECK (>= 0)`. Tuyệt đối không dùng kiểu `float`/`double`.
 > - **Mốc thời gian:** Sử dụng `timestamptz` chuẩn hóa UTC trong CSDL; tầng ứng dụng chịu trách nhiệm chuyển đổi múi giờ (`Asia/Ho_Chi_Minh`).
 > - **Trạng thái & Mã nghiệp vụ:** Sử dụng `varchar(...)` kèm ràng buộc `CHECK` theo danh mục enum thống nhất.
@@ -297,6 +297,7 @@ Quản lý toàn bộ đơn hàng COD, snapshot thông tin người nhận, snap
 | Tên cột | Kiểu dữ liệu | Nullable | Khóa / Ràng buộc / Mặc định | Ý nghĩa nghiệp vụ |
 |---|---|:---:|---|---|
 | `id` | `bigint` | NO | `PK`, `IDENTITY` | Khóa chính nội bộ |
+| tai_khoan_khach_hang_id | bigint | YES | FK -> tai_khoan_khach_hang(id) ON DELETE RESTRICT, INDEX | Chủ tài khoản của đơn đăng nhập; NULL với khách vãng lai/đơn cũ |
 | `ma_don_hang` | `varchar(32)` | NO | `UNIQUE` | Mã đơn hiển thị công khai (không là secret) |
 | `khoa_idempotency`| `varchar(128)` | NO | `UNIQUE` | Khóa chống tạo trùng request (UUID v4) |
 | `hash_yeu_cau` | `varchar(128)` | NO | | SHA-256 hash của payload đặt hàng |
@@ -542,7 +543,7 @@ Chi tiết số lượng thực nhận và phân loại chất lượng của t�
 
 ---
 
-## PHÂN HỆ 4: BẢO MẬT TRUY CẬP ĐƠN & ĐÁNH GIÁ (3 BẢNG)
+## PHÂN HỆ 4: BẢO MẬT TRUY CẬP ĐƠN, TÀI KHOẢN KHÁCH & ĐÁNH GIÁ (4 BẢNG)
 
 ### 4.1. Bảng `quyen_truy_cap_don_hang`
 Quản lý quyền truy cập xem đơn hàng (View Grant) và quyền nhận xét (Review Grant) không cần tài khoản theo mô hình bảo mật khó đoán (SEC-013, SEC-015, FR-015–017, FR-051).
@@ -618,6 +619,25 @@ Quản lý tối đa 3 hình ảnh thực tế đính kèm theo mỗi nhận xé
 
 ---
 
+### 4.4. Bảng tai_khoan_khach_hang (đề xuất theo Issue #41, DRAFT)
+Tài khoản khách tách riêng khỏi tai_khoan_noi_bo. Khóa ngoại chủ đơn cho phép NULL để giữ nguyên đơn vãng lai và dữ liệu lịch sử; không tự gắn đơn cũ vào tài khoản.
+
+| Tên cột | Kiểu dữ liệu | Nullable | Khóa / Ràng buộc / Mặc định | Ý nghĩa nghiệp vụ |
+|---|---|:---:|---|---|
+| id | bigint | NO | PK, IDENTITY | Định danh tài khoản khách |
+| email | varchar(254) | YES | Unique theo LOWER(BTRIM(email)) khi có giá trị | Kênh đăng nhập/xác minh email nếu được dùng |
+| so_dien_thoai | varchar(30) | YES | Unique theo dạng chỉ gồm chữ số khi có giá trị | Kênh đăng nhập/xác minh điện thoại nếu được dùng |
+| mat_khau_hash | text | NO | | Chỉ lưu hash mật khẩu |
+| ho_ten | varchar(180) | NO | | Tên hồ sơ |
+| email_da_xac_minh_at | timestamptz | YES | | Thời điểm xác minh email |
+| so_dien_thoai_da_xac_minh_at | timestamptz | YES | | Thời điểm xác minh số điện thoại |
+| dang_hoat_dong | boolean | NO | DEFAULT true | Trạng thái tài khoản |
+| created_at | timestamptz | NO | DEFAULT CURRENT_TIMESTAMP | Thời điểm tạo |
+| updated_at | timestamptz | NO | DEFAULT CURRENT_TIMESTAMP | Thời điểm cập nhật |
+
+Ràng buộc: phải có email hoặc số điện thoại; email và số điện thoại sau chuẩn hóa phải duy nhất. don_hang.tai_khoan_khach_hang_id là FK nullable với ON DELETE RESTRICT. Không backfill đơn vãng lai cũ. Migration V5 không được chạy trên Supabase thật khi chưa được duyệt.
+
+---
 ## PHÂN HỆ 5: QUẢN TRỊ NỘI BỘ, RBAC & AUDIT (6 BẢNG)
 
 ### 5.1. Bảng `tai_khoan_noi_bo`
