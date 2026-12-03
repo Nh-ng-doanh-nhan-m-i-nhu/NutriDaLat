@@ -1,0 +1,171 @@
+package vn.nutridalat.backend;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationVersion;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@EnabledIfEnvironmentVariable(named = "NUTRIDALAT_TEST_POSTGRES", matches = "true")
+class FlywayNangCapThanhToanPostgreSqlTest {
+
+    @Test
+    void nangCapTuV4QuaV7GiuNguyenDonCodVnPayVietQrVaQuyenXemBill() throws SQLException {
+        String schema = "thu_nang_cap_" + UUID.randomUUID().toString().replace("-", "");
+        Flyway flyway = flyway(schema, "4");
+        assertEquals(4, flyway.migrate().migrationsExecuted);
+
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-COD");
+            themQuyenBill(ketNoi, "THU-COD");
+        }
+
+        assertEquals(1, flyway(schema, "5").migrate().migrationsExecuted);
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-VNPAY");
+            try (var lenh = ketNoi.createStatement()) {
+                assertEquals(1, lenh.executeUpdate("""
+                    UPDATE don_hang
+                    SET phuong_thuc_thanh_toan = 'VNPAY', trang_thai_vnpay = 'DA_THANH_TOAN',
+                        ma_giao_dich_vnpay = 'VNPAY-THU-1'
+                    WHERE ma_don_hang = 'THU-VNPAY'
+                    """));
+            }
+            themQuyenBill(ketNoi, "THU-VNPAY");
+        }
+
+        assertEquals(1, flyway(schema, "6").migrate().migrationsExecuted);
+        String donCu;
+        String dongHangCu;
+        String quyenBillCu;
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-VIETQR");
+            try (var lenh = ketNoi.createStatement()) {
+                assertEquals(1, lenh.executeUpdate("""
+                    UPDATE don_hang
+                    SET phuong_thuc_thanh_toan = 'VIETQR', vietqr_so_tai_khoan = '0000000000',
+                        vietqr_ten_tai_khoan = 'TAI KHOAN THU', vietqr_ma_giao_dich = 'QR-THU-1',
+                        vietqr_xac_nhan_at = CURRENT_TIMESTAMP
+                    WHERE ma_don_hang = 'THU-VIETQR'
+                    """));
+            }
+            themQuyenBill(ketNoi, "THU-VIETQR");
+            donCu = docDonCu(ketNoi);
+            dongHangCu = docMotGiaTri(ketNoi, "SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id)::text FROM chi_tiet_don_hang c");
+            quyenBillCu = docQuyenBill(ketNoi);
+        }
+
+        Flyway banMoi = flyway(schema, "7");
+        assertEquals(1, banMoi.migrate().migrationsExecuted);
+        banMoi.validate();
+        assertEquals(Arrays.asList("1", "2", "3", "4", "5", "6", "7"),
+                Arrays.stream(banMoi.info().applied()).filter(m -> m.getVersion() != null)
+                        .map(m -> m.getVersion().getVersion()).toList());
+        assertEquals(0, banMoi.migrate().migrationsExecuted);
+
+        try (Connection ketNoi = ketNoi(schema)) {
+            assertEquals(donCu, docDonCu(ketNoi));
+            assertEquals(dongHangCu, docMotGiaTri(ketNoi,
+                    "SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id)::text FROM chi_tiet_don_hang c"));
+            assertEquals(quyenBillCu, docQuyenBill(ketNoi));
+            assertEquals("3", docMotGiaTri(ketNoi, """
+                SELECT count(*) FROM don_hang
+                WHERE thanh_toan_ma_phien IS NULL AND thanh_toan_lien_ket IS NULL
+                  AND thanh_toan_trang_thai IS NULL AND thanh_toan_ma_giao_dich IS NULL
+                  AND thanh_toan_xac_nhan_at IS NULL
+                """));
+        }
+    }
+
+    private Flyway flyway(String schema, String mucTieu) {
+        return Flyway.configure()
+                .dataSource(urlPostgreSqlThu(), System.getenv("SPRING_DATASOURCE_USERNAME"),
+                        System.getenv("SPRING_DATASOURCE_PASSWORD"))
+                .schemas(schema).target(MigrationVersion.fromVersion(mucTieu)).load();
+    }
+
+    private Connection ketNoi(String schema) throws SQLException {
+        Connection ketNoi = DriverManager.getConnection(urlPostgreSqlThu(),
+                System.getenv("SPRING_DATASOURCE_USERNAME"), System.getenv("SPRING_DATASOURCE_PASSWORD"));
+        ketNoi.setSchema(schema);
+        return ketNoi;
+    }
+
+    private String urlPostgreSqlThu() {
+        String url = System.getenv("SPRING_DATASOURCE_URL");
+        assertTrue(url != null && (url.startsWith("jdbc:postgresql://127.0.0.1:")
+                || url.startsWith("jdbc:postgresql://localhost:")), "Ca nâng cấp cần PostgreSQL thử trên loopback.");
+        return url;
+    }
+
+    private void taoDonMau(Connection ketNoi, String maDon) throws SQLException {
+        try (var lenh = ketNoi.prepareStatement("""
+            INSERT INTO don_hang (ma_don_hang, khoa_idempotency, hash_yeu_cau, trang_thai,
+                ho_ten_nguoi_nhan, so_dien_thoai, tinh_thanh_id, phuong_xa_id, ten_tinh_snapshot,
+                ten_phuong_xa_snapshot, dia_chi_chi_tiet, bang_phi_van_chuyen_id, loai_quy_tac_phi,
+                nguon_khoang_cach, phuong_thuc_tinh_phi, khu_vuc_van_chuyen_snapshot,
+                tien_hang, phi_van_chuyen, tong_cod, so_ngay_giao_min, so_ngay_giao_max)
+            SELECT ?, ?, 'yeu-cau-thu', 'CHO_XAC_NHAN', 'Nguoi nhan thu', '0900000000',
+                t.id, p.id, t.ten, p.ten, 'Dia chi thu', b.id, b.loai_quy_tac,
+                'FALLBACK', 'FALLBACK_ZONE', 'NOI_THANH_DALAT', 100000, b.phi, 100000+b.phi,
+                b.so_ngay_min, b.so_ngay_max
+            FROM phuong_xa p
+            JOIN tinh_thanh t ON t.id = p.tinh_thanh_id
+            JOIN bang_phi_van_chuyen b ON b.khu_vuc_van_chuyen_id = p.khu_vuc_van_chuyen_id
+            WHERE p.ma = 'LD_DL_P01' AND b.loai_quy_tac = 'FALLBACK_ZONE'
+            """)) {
+            lenh.setString(1, maDon);
+            lenh.setString(2, maDon);
+            assertEquals(1, lenh.executeUpdate());
+        }
+        try (var lenh = ketNoi.prepareStatement("""
+            INSERT INTO chi_tiet_don_hang (don_hang_id, bien_the_san_pham_id, ten_san_pham_snapshot,
+                ten_bien_the_snapshot, sku_snapshot, so_luong, don_gia, thanh_tien)
+            SELECT d.id, b.id, 'Dac san thu', 'Goi thu', b.sku, 1, d.tien_hang, d.tien_hang
+            FROM don_hang d CROSS JOIN (SELECT id, sku FROM bien_the_san_pham ORDER BY id LIMIT 1) b
+            WHERE d.ma_don_hang = ?
+            """)) {
+            lenh.setString(1, maDon);
+            assertEquals(1, lenh.executeUpdate());
+        }
+    }
+
+    private void themQuyenBill(Connection ketNoi, String maDon) throws SQLException {
+        try (var lenh = ketNoi.prepareStatement("""
+            INSERT INTO quyen_truy_cap_don_hang (don_hang_id, muc_dich, token_hash)
+            SELECT id, 'XEM_DON', ? FROM don_hang WHERE ma_don_hang = ?
+            """)) {
+            lenh.setString(1, "grant-" + maDon);
+            lenh.setString(2, maDon);
+            assertEquals(1, lenh.executeUpdate());
+        }
+    }
+
+    private String docDonCu(Connection ketNoi) throws SQLException {
+        return docMotGiaTri(ketNoi, """
+            SELECT jsonb_agg(to_jsonb(d) - ARRAY['thanh_toan_ma_phien', 'thanh_toan_lien_ket',
+                'thanh_toan_trang_thai', 'thanh_toan_ma_giao_dich', 'thanh_toan_xac_nhan_at'] ORDER BY d.id)::text
+            FROM don_hang d
+            """);
+    }
+
+    private String docQuyenBill(Connection ketNoi) throws SQLException {
+        return docMotGiaTri(ketNoi, """
+            SELECT jsonb_agg(to_jsonb(q) ORDER BY q.id)::text FROM quyen_truy_cap_don_hang q
+            """);
+    }
+
+    private String docMotGiaTri(Connection ketNoi, String sql) throws SQLException {
+        try (var lenh = ketNoi.createStatement(); var ketQua = lenh.executeQuery(sql)) {
+            assertTrue(ketQua.next());
+            return ketQua.getString(1);
+        }
+    }
+}

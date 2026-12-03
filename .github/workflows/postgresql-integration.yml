@@ -57,7 +57,7 @@ jobs:
           SPRING_FLYWAY_ENABLED: "true"
           SPRING_JPA_HIBERNATE_DDL_AUTO: validate
           SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
-        run: mvn --batch-mode --no-transfer-progress -Dtest=FlywayPostgreSqlIntegrationTest test
+        run: mvn --batch-mode --no-transfer-progress -Dtest=FlywayPostgreSqlIntegrationTest,FlywayNangCapThanhToanPostgreSqlTest test
       - name: Run checkout and payment regression tests
         working-directory: backend
         run: mvn --batch-mode --no-transfer-progress -Dtest=DonHangIntegrationTest test
