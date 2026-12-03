@@ -61,6 +61,14 @@ public class XuLyLoiToanCuc {
                 )));
     }
 
+    @ExceptionHandler(QuoteTokenHetHanException.class)
+    public ResponseEntity<PhanHoiApi<Map<String, Object>>> xuLyQuoteTokenHetHan(QuoteTokenHetHanException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("QUOTE_TOKEN_HET_HAN", ex.getMessage(), Map.of(
+                        "yeuCauBaoGiaLai", true
+                )));
+    }
+
     @ExceptionHandler(KhongTimThayException.class)
     public ResponseEntity<PhanHoiApi<Void>> xuLyKhongTimThay(KhongTimThayException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

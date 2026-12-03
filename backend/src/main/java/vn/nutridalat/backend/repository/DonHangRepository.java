@@ -20,6 +20,8 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     List<DonHangEntity> findTop5BySoDienThoaiInOrderByCreatedAtDescIdDesc(List<String> soDienThoais);
 
+    Optional<DonHangEntity> findByMaVanDonDoiTac(String maVanDonDoiTac);
+
     Optional<DonHangEntity> findByKhoaIdempotency(String khoaIdempotency);
 
     boolean existsByKhoaIdempotency(String khoaIdempotency);
