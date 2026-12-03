@@ -109,6 +109,7 @@ function dangXuat() {
               <User :size="16" />
               <span>Nhân viên</span>
             </RouterLink>
+            <RouterLink to="/ho-so-ca-nhan" class="btn btn-sm btn-outline-success py-1 px-2">Hồ sơ</RouterLink>
             <button
               type="button"
               class="btn btn-sm btn-outline-danger p-1"
@@ -171,6 +172,7 @@ function dangXuat() {
             >
               Quản trị: {{ xacThucStore.nguoiDung?.hoTen || 'Nội bộ' }}
             </RouterLink>
+            <RouterLink to="/ho-so-ca-nhan" class="btn btn-sm btn-outline-success" @click="moMenuDiDong = false">Hồ sơ</RouterLink>
             <button class="btn btn-sm btn-outline-danger" @click="dangXuat">
               Đăng xuất
             </button>

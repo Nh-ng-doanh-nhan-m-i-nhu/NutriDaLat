@@ -143,6 +143,86 @@ class XacThucControllerTest {
     }
 
     @Test
+    void nhanVienChiCapNhatHoSoCuaMinhVaKhongTheTuGanVaiTro() throws Exception {
+        String token = layJwtToken("staff_test", "NhanVien@123");
+
+        mockMvc.perform(put("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"hoTen":"Nhân viên mới","email":"STAFF_TEST@NUTRIDALAT.VN",
+                                 "soDienThoai":" 0901234567 ","vaiTroIds":[1],"id":1}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.tenDangNhap").value("staff_test"))
+                .andExpect(jsonPath("$.duLieu.hoTen").value("Nhân viên mới"))
+                .andExpect(jsonPath("$.duLieu.email").value("staff_test@nutridalat.vn"))
+                .andExpect(jsonPath("$.duLieu.soDienThoai").value("0901234567"))
+                .andExpect(jsonPath("$.duLieu.vaiTros[0]").value("NHAN_VIEN_KHO"));
+
+        mockMvc.perform(get("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.hoTen").value("Nhân viên mới"));
+
+        TaiKhoanNoiBoEntity admin = taiKhoanRepository.findByTenDangNhap("admin_test").orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals("Admin Test", admin.getHoTen());
+        org.junit.jupiter.api.Assertions.assertTrue(admin.getVaiTros().stream().anyMatch(v -> "ADMIN".equals(v.getMa())));
+    }
+
+    @Test
+    void capNhatHoSoTuChoiEmailCuaTaiKhoanKhacKhongDoiDuLieu() throws Exception {
+        String token = layJwtToken("staff_test", "NhanVien@123");
+
+        mockMvc.perform(put("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"hoTen":"Không được lưu","email":"ADMIN_TEST@NUTRIDALAT.VN","soDienThoai":"0901111222"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        TaiKhoanNoiBoEntity staff = taiKhoanRepository.findByTenDangNhap("staff_test").orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals("Staff Test", staff.getHoTen());
+        org.junit.jupiter.api.Assertions.assertEquals("staff_test@nutridalat.vn", staff.getEmail());
+    }
+
+    @Test
+    void doiMatKhauSaiMatKhauHienTaiBiTuChoi() throws Exception {
+        String token = layJwtToken("staff_test", "NhanVien@123");
+        mockMvc.perform(put("/api/v1/xac-thuc/doi-mat-khau")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DoiMatKhauRequest("SaiMatKhau@123", "KhacMoi@123"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void doiMatKhauLanDauCapNhatTokenVaThuHoiPhienCu() throws Exception {
+        TaiKhoanNoiBoEntity staff = taiKhoanRepository.findByTenDangNhap("staff_test").orElseThrow();
+        staff.setDoiMatKhauLanDau(true);
+        taiKhoanRepository.save(staff);
+        String tokenCu = layJwtToken("staff_test", "NhanVien@123");
+
+        MvcResult ketQua = mockMvc.perform(put("/api/v1/xac-thuc/doi-mat-khau")
+                        .header("Authorization", "Bearer " + tokenCu)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DoiMatKhauRequest("NhanVien@123", "NhanVienMoi@456"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String tokenMoi = objectMapper.readTree(ketQua.getResponse().getContentAsString())
+                .path("duLieu").path("token").asText();
+
+        mockMvc.perform(get("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + tokenCu))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/xac-thuc/thong-tin-ca-nhan")
+                        .header("Authorization", "Bearer " + tokenMoi))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.doiMatKhauLanDau").value(false));
+    }
+
+    @Test
     void tcAuth002_nhanVienThieuQuyenGoiApiQuanTriPhaiTraVe403() throws Exception {
         // Staff chỉ có TON_KHO_XEM, không có DANH_MUC_TAO
         String staffToken = layJwtToken("staff_test", "NhanVien@123");
