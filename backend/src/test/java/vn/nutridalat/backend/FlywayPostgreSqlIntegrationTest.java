@@ -120,10 +120,11 @@ class FlywayPostgreSqlIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway V1–V4 tạo đủ 30 bảng nghiệp vụ")
+    @DisplayName("Flyway V1–V4 và V20 tạo đủ 33 bảng nghiệp vụ")
     void flyway() throws SQLException {
         assertEquals(4, docSo("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success"));
-        assertEquals(30, docSo("""
+        assertEquals(1, docSo("SELECT count(*) FROM flyway_schema_history WHERE version = '20' AND success"));
+        assertEquals(33, docSo("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
                 """));
