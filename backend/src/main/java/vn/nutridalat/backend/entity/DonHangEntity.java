@@ -97,6 +97,37 @@ public class DonHangEntity {
     @Column(name = "phuong_thuc_thanh_toan", nullable = false, length = 16)
     private String phuongThucThanhToan = "COD";
 
+    // Đọc trạng thái của đơn cũ đã được lưu trước khi ngừng tích hợp.
+    @Column(name = "trang_thai_vnpay", length = 20, insertable = false, updatable = false)
+    private String trangThaiVnpay;
+
+    @Column(name = "vietqr_so_tai_khoan", length = 19)
+    private String vietqrSoTaiKhoan;
+
+    @Column(name = "vietqr_ten_tai_khoan", length = 180)
+    private String vietqrTenTaiKhoan;
+
+    @Column(name = "vietqr_ma_giao_dich", length = 64)
+    private String vietqrMaGiaoDich;
+
+    @Column(name = "vietqr_xac_nhan_at")
+    private OffsetDateTime vietqrXacNhanAt;
+
+    @Column(name = "thanh_toan_ma_phien", length = 48)
+    private String thanhToanMaPhien;
+
+    @Column(name = "thanh_toan_lien_ket", length = 2048)
+    private String thanhToanLienKet;
+
+    @Column(name = "thanh_toan_trang_thai", length = 20)
+    private String thanhToanTrangThai;
+
+    @Column(name = "thanh_toan_ma_giao_dich", length = 64)
+    private String thanhToanMaGiaoDich;
+
+    @Column(name = "thanh_toan_xac_nhan_at")
+    private OffsetDateTime thanhToanXacNhanAt;
+
     @Column(name = "so_ngay_giao_min", nullable = false)
     private Short soNgayGiaoMin;
 
@@ -208,6 +239,15 @@ public class DonHangEntity {
 
     @Transient
     public String getTrangThaiThanhToan() {
+        if (thanhToanTrangThai != null) {
+            return thanhToanTrangThai;
+        }
+        if ("VNPAY".equals(phuongThucThanhToan)) {
+            return trangThaiVnpay;
+        }
+        if ("VIETQR".equals(phuongThucThanhToan)) {
+            return vietqrXacNhanAt == null ? "CHO_THANH_TOAN" : "DA_THANH_TOAN";
+        }
         return deliveredAt == null ? "CHUA_THANH_TOAN" : "DA_THANH_TOAN";
     }
 
@@ -219,6 +259,23 @@ public class DonHangEntity {
 
     public String getPhuongThucThanhToan() { return phuongThucThanhToan; }
     public void setPhuongThucThanhToan(String phuongThucThanhToan) { this.phuongThucThanhToan = phuongThucThanhToan; }
+
+    public String getVietqrSoTaiKhoan() { return vietqrSoTaiKhoan; }
+    public void setVietqrSoTaiKhoan(String vietqrSoTaiKhoan) { this.vietqrSoTaiKhoan = vietqrSoTaiKhoan; }
+    public String getVietqrTenTaiKhoan() { return vietqrTenTaiKhoan; }
+    public void setVietqrTenTaiKhoan(String vietqrTenTaiKhoan) { this.vietqrTenTaiKhoan = vietqrTenTaiKhoan; }
+    public String getVietqrMaGiaoDich() { return vietqrMaGiaoDich; }
+    public void setVietqrMaGiaoDich(String vietqrMaGiaoDich) { this.vietqrMaGiaoDich = vietqrMaGiaoDich; }
+    public void setVietqrXacNhanAt(OffsetDateTime vietqrXacNhanAt) { this.vietqrXacNhanAt = vietqrXacNhanAt; }
+
+    public String getThanhToanMaPhien() { return thanhToanMaPhien; }
+    public void setThanhToanMaPhien(String value) { this.thanhToanMaPhien = value; }
+    public String getThanhToanLienKet() { return thanhToanLienKet; }
+    public void setThanhToanLienKet(String value) { this.thanhToanLienKet = value; }
+    public void setThanhToanTrangThai(String value) { this.thanhToanTrangThai = value; }
+    public String getThanhToanMaGiaoDich() { return thanhToanMaGiaoDich; }
+    public void setThanhToanMaGiaoDich(String value) { this.thanhToanMaGiaoDich = value; }
+    public void setThanhToanXacNhanAt(OffsetDateTime value) { this.thanhToanXacNhanAt = value; }
 
     public Short getSoNgayGiaoMin() { return soNgayGiaoMin; }
     public void setSoNgayGiaoMin(Short soNgayGiaoMin) { this.soNgayGiaoMin = soNgayGiaoMin; }

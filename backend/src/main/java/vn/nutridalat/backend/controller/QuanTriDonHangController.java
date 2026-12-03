@@ -64,6 +64,15 @@ public class QuanTriDonHangController {
     /**
      * FR-046: Xác nhận đơn và trừ tồn kho an toàn (DB-T01, DB-T02, DB-T03)
      */
+    @PostMapping("/{id}/xac-nhan-vietqr")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('DON_HANG_XAC_NHAN')")
+    public ResponseEntity<PhanHoiApi<Void>> xacNhanVietQr(
+            @PathVariable Long id, @Valid @RequestBody XacNhanVietQrRequest request,
+            @AuthenticationPrincipal TaiKhoanPrincipal principal) {
+        donHangService.xacNhanChuyenKhoanVietQr(id, request, principal.getId());
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã xác nhận đơn VietQR và chuyển sang chuẩn bị."));
+    }
+
     @PutMapping("/{id}/xac-nhan")
     @PreAuthorize("hasAuthority('DON_HANG_XAC_NHAN')")
     public ResponseEntity<PhanHoiApi<Void>> xacNhanDonHang(

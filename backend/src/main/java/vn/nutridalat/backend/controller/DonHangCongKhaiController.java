@@ -94,10 +94,7 @@ public class DonHangCongKhaiController {
             HttpServletRequest servletRequest,
             @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
-        String clientIp = servletRequest.getHeader("X-Forwarded-For");
-        if (clientIp == null || clientIp.isEmpty()) {
-            clientIp = servletRequest.getRemoteAddr();
-        }
+        String clientIp = servletRequest.getRemoteAddr();
         KetQuaDatHangResponse response;
         try {
             response = khachHang == null
@@ -112,7 +109,8 @@ public class DonHangCongKhaiController {
                     ? donHangService.layDonDaDat(request)
                     : donHangService.layDonDaDat(request, khachHang.getId())).orElseThrow(() -> loi);
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(PhanHoiApi.thanhCong(response));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(response));
     }
 
     /**

@@ -38,6 +38,18 @@ FROM (
 ) AS nhom_trung;
 ```
 
+### Thanh toán khi nhận hàng và thanh toán online
+
+Cửa hàng hỗ trợ COD và thanh toán online qua VietQR Techcombank.
+
+Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` trong môi trường backend. Khi cả hai hợp lệ, checkout hiển thị VietQR. API NutriDaLat sinh ảnh theo số tiền và mã đơn. Người có quyền xem Bill được tải QR của đơn đang chờ thanh toán.
+
+Trong chi tiết đơn, quản trị viên nhập **Số tiền thực nhận** rồi bấm **Xác nhận đơn**. Khi số tiền khớp, backend ghi nhận thanh toán, trừ tồn và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
+
+Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Sau khi tạo đơn online, mã VietQR hiển thị trong khung **Đơn hàng của bạn** trên trang thanh toán. Bấm **Thanh toán** để mở Bill và xem trạng thái xác nhận tiền. Chế độ thử hiển thị QR văn bản có ghi rõ là mã thử nghiệm. Trong chế độ thật, mã VietQR chuyển khoản được tạo riêng cho từng đơn.
+
+Giữ nguyên migration V5 và V6 để Flyway xác minh các bản đã áp dụng và giữ lịch sử thanh toán của đơn đã lưu.
+
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml
 spring:

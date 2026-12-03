@@ -164,6 +164,51 @@ const trangThaiLoc = ref('')
 // Modal chi tiết đơn hàng
 const moModalChiTiet = ref(false)
 const donHangChiTiet = ref(null)
+const soTienVietQr = ref('')
+const dangDoiSoatVietQr = ref(false)
+const loiDoiSoatVietQr = ref('')
+
+function tenPhuongThucThanhToan(ma) {
+  return ({ VIETQR: 'VietQR', VNPAY: 'VNPay (cũ)', ZALOPAY: 'ZaloPay' })[ma] || 'COD'
+}
+
+const coQuyenDoiSoatVietQr = computed(() =>
+  xacThucStore.laAdmin && xacThucStore.coQuyen('DON_HANG_XAC_NHAN'),
+)
+
+function donChoDoiSoatVietQr(don) {
+  return don.trangThai === 'CHO_XAC_NHAN'
+    && don.phuongThucThanhToan === 'VIETQR'
+    && don.trangThaiThanhToan === 'CHO_THANH_TOAN'
+}
+
+function coTheXacNhanDon(don) {
+  return don.trangThai === 'CHO_XAC_NHAN'
+    && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')
+    && (don.phuongThucThanhToan === 'COD' || don.trangThaiThanhToan === 'DA_THANH_TOAN')
+}
+
+async function xacNhanVietQr() {
+  const id = donHangChiTiet.value?.id
+  if (!id || dangDoiSoatVietQr.value) return
+  loiDoiSoatVietQr.value = ''
+  dangDoiSoatVietQr.value = true
+  try {
+    await goiApi(`/quan-tri/don-hang/${id}/xac-nhan-vietqr`, {
+      method: 'POST',
+      body: JSON.stringify({
+        soTienThucNhan: Number(soTienVietQr.value),
+      }),
+    })
+    baoThanhCong('Đã xác nhận đơn VietQR và chuyển sang chuẩn bị.')
+    taiDanhSachDonHang()
+    if (moModalChiTiet.value && donHangChiTiet.value?.id === id) await xemChiTiet(id)
+  } catch (loi) {
+    if (donHangChiTiet.value?.id === id) loiDoiSoatVietQr.value = loi.message || 'Đối soát chưa thành công.'
+  } finally {
+    dangDoiSoatVietQr.value = false
+  }
+}
 const dangTaiChiTiet = ref(false)
 
 // Modal hủy đơn hàng (BR-018)
@@ -242,7 +287,7 @@ const soDonHoanThanh = computed(() => {
 
 const tongDoanhThuUocTinh = computed(() => {
   return danhSachDonHang.value
-    .filter((d) => d.trangThai === 'GIAO_THANH_CONG')
+    .filter((d) => d.trangThai === 'GIAO_THANH_CONG' && d.phuongThucThanhToan === 'COD')
     .reduce((tong, d) => tong + Number(d.tongCod || 0), 0)
 })
 
@@ -299,6 +344,8 @@ async function xemChiTiet(donHangId) {
   if (!dangMo) nutMoChiTiet = document.activeElement
   await chuyenTab('don-hang')
   donHangChiTiet.value = null
+  soTienVietQr.value = ''
+  loiDoiSoatVietQr.value = ''
   dangTaiChiTiet.value = true
   moModalChiTiet.value = true
   if (!dangMo && window.matchMedia('(max-width: 1199px)').matches) {
@@ -753,18 +800,21 @@ onMounted(async () => {
                         {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
                       </td>
                       <td class="text-end fw-bold text-heading">
-                        {{ dinhDangTienVnd(don.tongCod) }}
+                        {{ don.phuongThucThanhToan === 'COD' ? dinhDangTienVnd(don.tongCod) : tenPhuongThucThanhToan(don.phuongThucThanhToan) + ' · 0 ₫' }}
                       </td>
                       <td class="text-center">
                         <span class="admin-badge" :class="layMauTrangThai(don.trangThai)">
                           <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
                           <span>{{ layTenTrangThai(don.trangThai) }}</span>
                         </span>
+                        <div v-if="donChoDoiSoatVietQr(don)" class="mt-1">
+                          <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                        </div>
                       </td>
                       <td class="text-center">
                         <div class="d-inline-flex gap-1.5">
                           <button
-                            v-if="don.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                            v-if="coTheXacNhanDon(don)"
                             class="admin-btn admin-btn-primary admin-btn-sm"
                             @click="yeuCauXacNhanDon(don.id)"
                             title="Xác nhận gọi điện và trừ kho"
@@ -874,13 +924,16 @@ onMounted(async () => {
                       {{ don.diaChiChiTiet }}, {{ don.tenTinhThanh }}
                     </td>
                     <td class="text-end fw-bold text-heading">
-                      {{ dinhDangTienVnd(don.tongCod) }}
+                      {{ don.phuongThucThanhToan === 'COD' ? dinhDangTienVnd(don.tongCod) : tenPhuongThucThanhToan(don.phuongThucThanhToan) + ' · 0 ₫' }}
                     </td>
                     <td class="text-center">
                       <span class="admin-badge" :class="layMauTrangThai(don.trangThai)">
                         <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
                         <span>{{ layTenTrangThai(don.trangThai) }}</span>
                       </span>
+                      <div v-if="donChoDoiSoatVietQr(don)" class="mt-1">
+                        <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                      </div>
                     </td>
                     <td class="text-center extra-small text-muted">
                       {{ new Date(don.createdAt).toLocaleDateString('vi-VN') }}
@@ -899,7 +952,7 @@ onMounted(async () => {
 
                         <!-- Xác nhận đơn (CHO_XAC_NHAN -> DANG_CHUAN_BI) -->
                         <button
-                          v-if="don.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                          v-if="coTheXacNhanDon(don)"
                           type="button"
                           class="admin-btn admin-btn-primary admin-btn-sm"
                           @click="yeuCauXacNhanDon(don.id)"
@@ -994,7 +1047,7 @@ onMounted(async () => {
                     @click="inHoaDon()"
                   >
                     <Printer :size="14" />
-                    <span>In Phiếu COD</span>
+                    <span>In phiếu giao hàng</span>
                   </button>
                   <button ref="nutDongChiTiet" type="button" class="nut-tai-khoan" aria-label="Đóng chi tiết đơn hàng" @click="dongChiTiet"><X :size="19" /></button>
                 </div>
@@ -1057,17 +1110,36 @@ onMounted(async () => {
                         <span>-{{ dinhDangTienVnd(donHangChiTiet.tienGiamGia) }}</span>
                       </div>
                       <div class="d-flex justify-content-between small text-muted mb-2">
-                        <span>Phí ship COD:</span>
+                        <span>Phí giao hàng</span>
                         <span>{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</span>
                       </div>
                       <div class="d-flex justify-content-between fw-bold border-top pt-2" style="color: var(--ad-success-text); font-size: 1.05rem;">
-                        <span>Tổng Thu COD:</span>
+                        <span>{{ 'Tổng thanh toán ' + tenPhuongThucThanhToan(donHangChiTiet.phuongThucThanhToan) }}</span>
                         <span>{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</span>
                       </div>
                     </div>
                   </div>
+                  <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr"
+                    class="border rounded-3 p-3 mt-3" @submit.prevent="xacNhanVietQr">
+                    <h3 class="h6 mb-2">Đối soát chuyển khoản VietQR</h3>
+                    <p class="small text-muted">Nhập số tiền đã nhận. Khi số tiền khớp, đơn sẽ chuyển sang Đang chuẩn bị.</p>
+                    <div class="row">
+                      <label class="col-sm-6 small">Số tiền thực nhận (₫)
+                        <input v-model="soTienVietQr" type="number" min="1" step="1" required class="form-control" />
+                      </label>
+                    </div>
+                    <p v-if="loiDoiSoatVietQr" role="alert" class="small text-danger mt-2 mb-0">{{ loiDoiSoatVietQr }}</p>
+                    <button type="submit" :disabled="dangDoiSoatVietQr" class="admin-btn admin-btn-primary mt-3">{{ dangDoiSoatVietQr ? 'Đang xác nhận…' : 'Xác nhận đơn' }}</button>
+                  </form>
+                  <div v-else-if="donChoDoiSoatVietQr(donHangChiTiet)" class="border rounded-3 p-3 mt-3">
+                    <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                    <p class="small text-muted mt-2 mb-0">
+                      Đơn sẽ chuyển sang chuẩn bị khi quản trị viên xác nhận số tiền đã nhận.
+                    </p>
+                  </div>
+
                   <button
-                    v-if="donHangChiTiet.trangThai === 'CHO_XAC_NHAN' && xacThucStore.coQuyen('DON_HANG_XAC_NHAN')"
+                    v-if="coTheXacNhanDon(donHangChiTiet)"
                     type="button"
                     class="admin-btn admin-btn-primary w-100 justify-content-center mt-3"
                     @click="yeuCauXacNhanDon(donHangChiTiet.id)"
@@ -1263,7 +1335,7 @@ onMounted(async () => {
           <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
         </div>
         <div class="text-end">
-          <h3 class="h5 fw-bold mb-1">PHIẾU XUẤT KHO & GIAO HÀNG COD</h3>
+          <h3 class="h5 fw-bold mb-1">PHIẾU XUẤT KHO & GIAO HÀNG</h3>
           <div class="small text-muted">Mã đơn: <strong>{{ donHangChiTiet.maDonHang }}</strong></div>
           <div class="small text-muted">Ngày: {{ new Date(donHangChiTiet.createdAt).toLocaleDateString('vi-VN') }}</div>
         </div>
@@ -1279,8 +1351,10 @@ onMounted(async () => {
         </div>
         <div class="col-6">
           <div class="p-2 border rounded">
-            <strong>Hình thức:</strong> Thanh toán khi nhận hàng (COD)<br />
-            <strong>Chính sách:</strong> Cho phép đồng kiểm 100% trước thanh toán<br />
+                        <strong>Hình thức:</strong> {{ tenPhuongThucThanhToan(donHangChiTiet.phuongThucThanhToan) }}<br />
+                        <template v-if="donHangChiTiet.phuongThucThanhToan === 'COD'">
+              <strong>Chính sách:</strong> Cho phép đồng kiểm trước thanh toán<br />
+            </template>
             <strong>Ghi chú:</strong> {{ donHangChiTiet.ghiChuGiaoHang || 'Không có' }}
           </div>
         </div>
@@ -1319,8 +1393,8 @@ onMounted(async () => {
             <td class="text-end">{{ dinhDangTienVnd(donHangChiTiet.phiVanChuyen) }}</td>
           </tr>
           <tr class="fw-bold fs-6">
-            <td colspan="4" class="text-end text-success">TỔNG THU TIỀN MẶT (COD):</td>
-            <td class="text-end text-success">{{ dinhDangTienVnd(donHangChiTiet.tongCod) }}</td>
+            <td colspan="4" class="text-end text-success">{{ donHangChiTiet.phuongThucThanhToan === 'COD' ? 'TỔNG THU TIỀN MẶT (COD)' : 'THU HỘ KHI GIAO' }}</td>
+            <td class="text-end text-success">{{ dinhDangTienVnd(donHangChiTiet.phuongThucThanhToan === 'COD' ? donHangChiTiet.tongCod : 0) }}</td>
           </tr>
         </tfoot>
       </table>
