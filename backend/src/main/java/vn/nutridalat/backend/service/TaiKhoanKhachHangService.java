@@ -306,7 +306,7 @@ public class TaiKhoanKhachHangService {
         OffsetDateTime now = OffsetDateTime.now();
         OffsetDateTime last = taiKhoan.getUpdatedAt();
         if (last == null || now.toInstant().toEpochMilli() > last.toInstant().toEpochMilli()) return now;
-        return last.plusMillis(1);
+        return last.plusNanos(1_000_000L);
     }
 
     private ThongTinTaiKhoanKhachResponse thongTin(TaiKhoanKhachHangEntity tk) {
