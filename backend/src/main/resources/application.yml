@@ -51,3 +51,30 @@ nutridalat:
     timeout-ms: ${GEOAPIFY_TIMEOUT_MS:3000}
     warehouse-lat: 11.940419
     warehouse-lon: 108.458313
+  van-chuyen:
+    timeout-ms: ${NUTRIDALAT_VAN_CHUYEN_TIMEOUT_MS:5000}
+    kho:
+      ten: ${NUTRIDALAT_KHO_TEN:NutriDaLat}
+      sdt: ${NUTRIDALAT_KHO_SDT:}
+      dia-chi: ${NUTRIDALAT_KHO_DIA_CHI:Số 1 Lê Đại Hành}
+      tinh-thanh-ten: ${NUTRIDALAT_KHO_TINH_TEN:Lâm Đồng}
+      quan-huyen-ten: ${NUTRIDALAT_KHO_HUYEN_TEN:Đà Lạt}
+      phuong-xa-ten: ${NUTRIDALAT_KHO_PHUONG_TEN:Phường 1}
+    ghn:
+      enabled: ${NUTRIDALAT_GHN_ENABLED:false}
+      sandbox: ${NUTRIDALAT_GHN_SANDBOX:true}
+      token: ${NUTRIDALAT_GHN_TOKEN:}
+      shop-id: ${NUTRIDALAT_GHN_SHOP_ID:}
+      from-province-name: ${NUTRIDALAT_GHN_FROM_PROVINCE_NAME:Lâm Đồng}
+      from-ward-id-v2: ${NUTRIDALAT_GHN_FROM_WARD_ID_V2:}
+      from-district-id: ${NUTRIDALAT_GHN_FROM_DISTRICT_ID:}
+      from-ward-code: ${NUTRIDALAT_GHN_FROM_WARD_CODE:}
+      webhook-secret: ${NUTRIDALAT_GHN_WEBHOOK_SECRET:}
+      api-base-url: ${NUTRIDALAT_GHN_API_BASE_URL:}
+    ghtk:
+      enabled: ${NUTRIDALAT_GHTK_ENABLED:false}
+      sandbox: ${NUTRIDALAT_GHTK_SANDBOX:true}
+      token: ${NUTRIDALAT_GHTK_TOKEN:}
+      partner-code: ${NUTRIDALAT_GHTK_PARTNER_CODE:}
+      pick-address-id: ${NUTRIDALAT_GHTK_PICK_ADDRESS_ID:}
+      api-base-url: ${NUTRIDALAT_GHTK_API_BASE_URL:}

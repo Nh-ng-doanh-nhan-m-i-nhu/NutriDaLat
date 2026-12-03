@@ -22,8 +22,29 @@ public record TraCuuBillResponse(
     Short soNgayGiaoMax,
     OffsetDateTime createdAt,
     OffsetDateTime deliveredAt,
-    List<DongHangChiTietDto> danhSachDongHang
+    List<DongHangChiTietDto> danhSachDongHang,
+    String maHangVanChuyen,
+    String tenHangVanChuyen,
+    String tenDichVuVanChuyen,
+    String maVanDonDoiTac,
+    String trangThaiVanDonDoiTac,
+    OffsetDateTime thoiGianGiaoDuKien
 ) {
+    public TraCuuBillResponse(
+            String maDonHang, String hoTenNguoiNhan, String soDienThoaiMasked,
+            String diaChiDayDu, String ghiChuGiaoHang, String trangThai,
+            BigDecimal tienHang, String maKhuyenMai, BigDecimal tienGiamGia,
+            BigDecimal phiVanChuyen, BigDecimal tongCod, String phuongThucThanhToan,
+            String trangThaiThanhToan, Short soNgayGiaoMin, Short soNgayGiaoMax,
+            OffsetDateTime createdAt, OffsetDateTime deliveredAt,
+            List<DongHangChiTietDto> danhSachDongHang
+    ) {
+        this(maDonHang, hoTenNguoiNhan, soDienThoaiMasked, diaChiDayDu, ghiChuGiaoHang, trangThai,
+                tienHang, maKhuyenMai, tienGiamGia, phiVanChuyen, tongCod, phuongThucThanhToan,
+                trangThaiThanhToan, soNgayGiaoMin, soNgayGiaoMax, createdAt, deliveredAt, danhSachDongHang,
+                "NOI_BO", null, null, null, null, null);
+    }
+
     public record DongHangChiTietDto(
         Long chiTietDonHangId,
         String tenSanPham,

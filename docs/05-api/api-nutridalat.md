@@ -753,3 +753,31 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-049` | Xử lý giao thất bại | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-that-bai` | `DON_HANG_XU_LY_GIAO_THAT_BAI` |
 | `FR-050` | Tiếp nhận kiểm tra hoàn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/phieu-hoan-hang` | `DON_HANG_XU_LY_HOAN` |
 | `FR-051` | Cấp lại / thu hồi quyền Bill | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/cap-lai-bill` | `BILL_HO_TRO_TRUY_CAP` |
+
+
+---
+
+## Bổ sung Mốc 2 — Vận chuyển đa hãng (Issue #43)
+
+### 1. Báo giá vận chuyển đa hãng (`POST /api/v1/cong-khai/van-chuyen/bao-gia`)
+- **Request:** Có thể truyền thêm `danhSachDongHang` (`[{ bienTheId, soLuong }]`), `phuongThucThanhToan`, `maHangUuTien`, `maDichVuUuTien`.
+- **Response (`BaoGiaVanChuyenResponse`):**
+  - Giữ nguyên các trường tương thích ngược (`phiVanChuyen`, `quoteToken`, `soNgayGiaoMin`, `soNgayGiaoMax`, `thoiGianGiaoDuKien`, `expiresAt`, ...).
+  - Bổ sung:
+    - `danhSachLuaChon`: Danh sách gói dịch vụ khả dụng từ các hãng đang bật (`maHangVanChuyen`, `tenHangVanChuyen`, `maDichVuVanChuyen`, `tenDichVuVanChuyen`, `phiVanChuyen`, `soNgayGiaoMin`, `soNgayGiaoMax`, `thoiGianGiaoDuKien`, `quoteToken`, `macDinh`).
+    - `hangKhongKhaDung`: Danh sách hãng không khả dụng kèm lý do rõ ràng (`maHang`, `tenHang`, `maLyDo`, `lyDo`, ví dụ: `CHUA_CAU_HINH_KHOA`, `DA_TAT`, `NGOAI_TUYEN`, `LOI_API_HANG`).
+
+### 2. Đặt hàng với `quoteToken` hết hạn (`POST /api/v1/cong-khai/don-hang`)
+- Nếu `quoteToken` quá 15 phút: trả về HTTP `400 Bad Request` với mã lỗi `QUOTE_TOKEN_HET_HAN` và `chiTiet.yeuCauBaoGiaLai = true` để Frontend tự động gọi báo giá lại.
+- Nếu không truyền `quoteToken` hoặc đơn cũ `NOI_BO`/`VIETQR` chưa có mã vận đơn đối tác: hệ thống vẫn đọc/tra cứu bình thường.
+
+### 3. Quản trị cấu hình hãng vận chuyển & Đổi hãng theo đơn
+| Nhóm | Chức năng | Method & Endpoint | Quyền |
+|---|---|---|---|
+| Quản trị | Danh sách cấu hình hãng vận chuyển | `GET /api/v1/quan-tri/van-chuyen/hang` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bật/tắt hãng, chọn dịch vụ mặc định | `PUT /api/v1/quan-tri/van-chuyen/hang/{maHang}` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Xem bảng ánh xạ địa giới vận chuyển | `GET /api/v1/quan-tri/van-chuyen/anh-xa-dia-gioi` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đổi hãng/dịch vụ trên đơn trước bàn giao | `PUT /api/v1/quan-tri/don-hang/{id}/doi-hang-van-chuyen` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bàn giao vận chuyển (tùy chọn chỉ định hãng/dịch vụ) | `PUT /api/v1/quan-tri/don-hang/{id}/ban-giao` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đồng bộ trạng thái vận đơn từ hãng | `POST /api/v1/quan-tri/don-hang/{id}/dong-bo-van-don` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Công khai | Webhook nhận cập nhật trạng thái từ hãng (idempotent) | `POST /api/v1/cong-khai/van-chuyen/webhook/{maHang}` | Công khai |

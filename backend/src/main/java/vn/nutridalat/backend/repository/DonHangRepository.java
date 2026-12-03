@@ -17,6 +17,8 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByMaDonHang(String maDonHang);
 
+    Optional<DonHangEntity> findByMaVanDonDoiTac(String maVanDonDoiTac);
+
     Optional<DonHangEntity> findByKhoaIdempotency(String khoaIdempotency);
 
     boolean existsByKhoaIdempotency(String khoaIdempotency);
