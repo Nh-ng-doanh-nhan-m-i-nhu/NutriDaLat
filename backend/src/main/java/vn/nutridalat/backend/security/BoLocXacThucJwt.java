@@ -37,7 +37,21 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
             String tenDangNhap = jwtService.layTenDangNhapTuToken(token);
 
             if (tenDangNhap != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = dichVuChiTietNguoiDung.loadUserByUsername(tenDangNhap);
+                String loaiTaiKhoan = jwtService.layLoaiTaiKhoanTuToken(token);
+                UserDetails userDetails;
+                if ("KHACH_HANG".equals(loaiTaiKhoan)) {
+                    Long customerId = jwtService.layIdTaiKhoanTuToken(token);
+                    if (customerId == null || !tenDangNhap.equals("khach:" + customerId)) {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Phiên đăng nhập không hợp lệ");
+                        return;
+                    }
+                    userDetails = dichVuChiTietNguoiDung.loadKhachHangById(customerId);
+                } else if ("NOI_BO".equals(loaiTaiKhoan)) {
+                    userDetails = dichVuChiTietNguoiDung.loadUserByUsername(tenDangNhap);
+                } else {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Loại tài khoản không hợp lệ");
+                    return;
+                }
 
                 if (userDetails.isEnabled()) {
                     if (userDetails instanceof TaiKhoanPrincipal principal
@@ -46,6 +60,14 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
                                     != principal.getUpdatedAt().toInstant().toEpochMilli()) {
                         response.sendError(HttpServletResponse.SC_UNAUTHORIZED,
                                 "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại");
+                        return;
+                    }
+                    if (userDetails instanceof TaiKhoanKhachHangPrincipal principal
+                            && principal.getUpdatedAt() != null
+                            && jwtService.layPhienBanTaiKhoanTuToken(token)
+                                    != principal.getUpdatedAt().toInstant().toEpochMilli()) {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED,
+                                "Phiên đăng nhập khách đã hết hiệu lực. Vui lòng đăng nhập lại");
                         return;
                     }
                     if (userDetails instanceof TaiKhoanPrincipal principal
