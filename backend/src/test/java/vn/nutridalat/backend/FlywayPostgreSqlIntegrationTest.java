@@ -119,20 +119,30 @@ class FlywayPostgreSqlIntegrationTest {
         }
     }
 
-    @Test
-    @DisplayName("Flyway áp dụng migration thành công")
+        @Test
+    @DisplayName("Flyway V1-V4 va V20 tao du 33 bang nghiep vu")
     void flyway() throws SQLException {
         assertTrue(docSo("""
                 SELECT count(*) FROM flyway_schema_history
                 WHERE success
                 """) > 0);
 
-        assertTrue(docSo("""
+        assertEquals(4, docSo("""
+                SELECT count(*) FROM flyway_schema_history
+                WHERE version IN ('1', '2', '3', '4') AND success
+                """));
+
+        assertEquals(1, docSo("""
+                SELECT count(*) FROM flyway_schema_history
+                WHERE version = '20' AND success
+                """));
+
+        assertEquals(33, docSo("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = current_schema()
                   AND table_type = 'BASE TABLE'
                   AND table_name <> 'flyway_schema_history'
-                """) >= 30);
+                """));
     }
 
     @Test
