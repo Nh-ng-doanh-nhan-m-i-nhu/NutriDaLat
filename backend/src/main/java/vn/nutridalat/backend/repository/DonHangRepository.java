@@ -46,6 +46,8 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
             Pageable pageable
     );
 
+    Optional<DonHangEntity> findByIdAndTaiKhoanKhachHang_Id(Long id, Long taiKhoanKhachHangId);
+
     java.util.List<DonHangEntity> findByCreatedAtBetweenOrderByCreatedAtAsc(
             java.time.OffsetDateTime batDau,
             java.time.OffsetDateTime ketThuc

@@ -8,6 +8,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.dto.auth.DangNhapRequest;
@@ -100,6 +101,7 @@ public class XacThucController {
     }
 
     @PostMapping("/dang-xuat")
+    @PreAuthorize("!hasAuthority('ROLE_KHACH_HANG')")
     public ResponseEntity<PhanHoiApi<Map<String, String>>> dangXuat(@AuthenticationPrincipal TaiKhoanPrincipal principal) {
         if (principal != null) {
             taiKhoanRepository.findById(principal.getId()).ifPresent(tk -> {
@@ -112,6 +114,7 @@ public class XacThucController {
     }
 
     @GetMapping("/thong-tin-ca-nhan")
+    @PreAuthorize("!hasAuthority('ROLE_KHACH_HANG')")
     public ResponseEntity<PhanHoiApi<ThongTinNguoiDungResponse>> layThongTinCaNhan(@AuthenticationPrincipal TaiKhoanPrincipal principal) {
         TaiKhoanNoiBoEntity tk = taiKhoanRepository.timTheoTenDangNhapKemVaiTroVaQuyen(principal.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin tài khoản"));
@@ -141,6 +144,7 @@ public class XacThucController {
     }
 
     @PutMapping("/doi-mat-khau")
+    @PreAuthorize("!hasAuthority('ROLE_KHACH_HANG')")
     public ResponseEntity<PhanHoiApi<Map<String, String>>> doiMatKhau(
             @AuthenticationPrincipal TaiKhoanPrincipal principal,
             @Valid @RequestBody DoiMatKhauRequest request

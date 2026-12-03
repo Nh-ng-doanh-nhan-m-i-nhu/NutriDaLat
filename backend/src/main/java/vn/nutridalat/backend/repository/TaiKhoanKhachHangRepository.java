@@ -12,6 +12,8 @@ public interface TaiKhoanKhachHangRepository extends JpaRepository<TaiKhoanKhach
 
     Optional<TaiKhoanKhachHangEntity> findBySoDienThoai(String soDienThoai);
 
+    Optional<TaiKhoanKhachHangEntity> findByEmailIgnoreCaseOrSoDienThoai(String email, String soDienThoai);
+
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsBySoDienThoai(String soDienThoai);

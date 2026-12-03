@@ -11,7 +11,7 @@
 
 > [!NOTE]
 > **Quy ước chuẩn hóa dữ liệu & Kiến trúc khóa:**
-> - **Khóa chính (PK):** ERD V1.3 có 26 bảng khóa chính đơn và 2 bảng quan hệ N-N. Đề xuất V1.4 thêm tai_khoan_khach_hang với khóa chính đơn, đưa mô hình ERD dự thảo lên 27 khóa chính đơn + 2 khóa chính ghép = 29 bảng. Flyway hiện tạo 31 bảng ứng dụng sau V5 vì V3 đã thêm khuyen_mai và tin_nhan_chat, hai bảng này chưa có trong ERD V1.3.
+> - **Khóa chính (PK):** ERD V1.3 có 26 bảng khóa chính đơn và 2 bảng quan hệ N-N. Đề xuất V1.4 thêm `tai_khoan_khach_hang` và `xac_thuc_tai_khoan_khach`, tổng cộng 28 khóa chính đơn + 2 khóa chính ghép = 30 bảng ERD DRAFT. Flyway tạo 32 bảng ứng dụng sau V6 vì V3 đã thêm `khuyen_mai` và `tin_nhan_chat`, hai bảng này chưa có trong ERD V1.3.
 > - **Tiền tệ (VND):** Sử dụng `numeric(14,0)` không phần thập phân, `CHECK (>= 0)`. Tuyệt đối không dùng kiểu `float`/`double`.
 > - **Mốc thời gian:** Sử dụng `timestamptz` chuẩn hóa UTC trong CSDL; tầng ứng dụng chịu trách nhiệm chuyển đổi múi giờ (`Asia/Ho_Chi_Minh`).
 > - **Trạng thái & Mã nghiệp vụ:** Sử dụng `varchar(...)` kèm ràng buộc `CHECK` theo danh mục enum thống nhất.
@@ -626,7 +626,7 @@ Tài khoản khách tách riêng khỏi tai_khoan_noi_bo. Khóa ngoại chủ đ
 |---|---|:---:|---|---|
 | id | bigint | NO | PK, IDENTITY | Định danh tài khoản khách |
 | email | varchar(254) | YES | Unique theo LOWER(BTRIM(email)) khi có giá trị | Kênh đăng nhập/xác minh email nếu được dùng |
-| so_dien_thoai | varchar(30) | YES | Unique theo dạng chỉ gồm chữ số khi có giá trị | Kênh đăng nhập/xác minh điện thoại nếu được dùng |
+| so_dien_thoai | varchar(30) | YES | Unique theo dạng chuẩn hóa chỉ gồm chữ số, `+84` đổi về `0` | Kênh đăng nhập/xác minh điện thoại nếu được dùng |
 | mat_khau_hash | text | NO | | Chỉ lưu hash mật khẩu |
 | ho_ten | varchar(180) | NO | | Tên hồ sơ |
 | email_da_xac_minh_at | timestamptz | YES | | Thời điểm xác minh email |
@@ -636,6 +636,21 @@ Tài khoản khách tách riêng khỏi tai_khoan_noi_bo. Khóa ngoại chủ đ
 | updated_at | timestamptz | NO | DEFAULT CURRENT_TIMESTAMP | Thời điểm cập nhật |
 
 Ràng buộc: phải có email hoặc số điện thoại; email và số điện thoại sau chuẩn hóa phải duy nhất. don_hang.tai_khoan_khach_hang_id là FK nullable với ON DELETE RESTRICT. Không backfill đơn vãng lai cũ. Migration V5 không được chạy trên Supabase thật khi chưa được duyệt.
+
+### 4.5. Bảng `xac_thuc_tai_khoan_khach` (đề xuất theo Issue #41, DRAFT)
+Lưu hash mã xác minh email/điện thoại hoặc mã khôi phục mật khẩu; mã gốc chỉ được trả qua kênh thử nghiệm khi cấu hình bật ở local. Không lưu mã gốc, mã có thời hạn 15 phút và chỉ dùng một lần.
+
+| Tên cột | Kiểu dữ liệu | Nullable | Khóa / Ràng buộc / Mặc định | Ý nghĩa nghiệp vụ |
+|---|---|:---:|---|---|
+| `id` | `bigint` | NO | `PK`, `IDENTITY` | Khóa dòng xác minh |
+| `tai_khoan_khach_hang_id` | `bigint` | NO | `FK`, `ON DELETE CASCADE`, `INDEX` | Tài khoản sở hữu mã |
+| `muc_dich` | `varchar(32)` | NO | `CHECK` thuộc `XAC_MINH_EMAIL`, `XAC_MINH_SDT`, `KHOI_PHUC_MAT_KHAU` | Giới hạn mã cho đúng luồng |
+| `token_hash` | `varchar(64)` | NO | `UNIQUE` | HMAC-SHA-256 của tài khoản, mục đích và mã 6 chữ số; khóa lấy từ cấu hình secret |
+| `expires_at` | `timestamptz` | NO | | Hết hạn sau 15 phút |
+| `consumed_at` | `timestamptz` | YES | | Thời điểm dùng hoặc thu hồi mã |
+| `created_at` | `timestamptz` | NO | `DEFAULT CURRENT_TIMESTAMP` | Thời điểm tạo mã |
+
+Migration V6 bổ sung bảng này. Không chạy V5/V6 trên Supabase thật khi chưa được nhóm duyệt; cần tích hợp nhà cung cấp email/SMS trước khi bật xác minh ngoài môi trường local.
 
 ---
 ## PHÂN HỆ 5: QUẢN TRỊ NỘI BỘ, RBAC & AUDIT (6 BẢNG)

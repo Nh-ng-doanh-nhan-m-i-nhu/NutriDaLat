@@ -26,3 +26,6 @@ nutridalat:
   quote:
     secret: NutriDaLatLocalQuoteSigningSecretKeyAtLeast256Bits2026!
     ttl-minutes: 15
+  khach-hang:
+    test-channel:
+      enabled: true

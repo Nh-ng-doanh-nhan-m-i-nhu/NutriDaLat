@@ -11,7 +11,7 @@
 
 > [!IMPORTANT]
 > **Ghi chú phạm vi biểu diễn sơ đồ (Logical ERD):**
-> Sơ đồ Mermaid dưới đây là mô hình thực thể quan hệ mức logic (**Logical ERD**) sử dụng **danh sách thuộc tính rút gọn** (khóa chính, khóa ngoại, các thuộc tính nghiệp vụ cốt lõi) nhằm làm nổi bật cấu trúc liên kết và cardinality. Theo Issue #41, nhánh này thêm đề xuất bảng tai_khoan_khach_hang; mô hình tăng từ 28 lên 29 bảng và vẫn là DRAFT, chờ nghiệm thu. Chi tiết đầy đủ của toàn bộ các cột, kiểu dữ liệu, ràng buộc CHECK và INDEX được đặc tả hoàn chỉnh trong tài liệu [tu-dien-du-lieu-v1.md](tu-dien-du-lieu-v1.md).
+> Sơ đồ Mermaid dưới đây là mô hình thực thể quan hệ mức logic (**Logical ERD**) sử dụng danh sách thuộc tính rút gọn. Đề xuất Issue #41 thêm `tai_khoan_khach_hang` và `xac_thuc_tai_khoan_khach`, đưa ERD dự thảo từ 28 lên 30 bảng. Đây là đề xuất DRAFT chờ nhóm nghiệm thu; bảng mã xác minh chỉ lưu hash và hết hạn sau thời gian ngắn. Chi tiết cột, kiểu dữ liệu và ràng buộc xem [tu-dien-du-lieu-v1.md](tu-dien-du-lieu-v1.md).
 
 ---
 
@@ -20,7 +20,7 @@
 Hệ thống cơ sở dữ liệu NutriDaLat được thiết kế chuẩn hóa trên hệ quản trị cơ sở dữ liệu quan hệ **PostgreSQL 16+ (Supabase)**, phục vụ 51 yêu cầu chức năng, 23 quy tắc nghiệp vụ, 15 yêu cầu phi chức năng và 20 yêu cầu bảo mật.
 
 ### Các nguyên tắc cốt lõi đã chốt và điều chỉnh:
-1. **Quy mô V1.3:** 28 bảng nghiệp vụ trên 6 phân hệ. Issue #41 yêu cầu tài khoản khách riêng; đề xuất V1.4 thêm bảng thứ 29. Thay đổi chưa được nghiệm thu và cần nhóm xác nhận tác động tới giới hạn 28 bảng.
+1. **Quy mô V1.3:** 28 bảng nghiệp vụ trên 6 phân hệ. Issue #41 đề xuất thêm tài khoản khách và mã xác minh/khôi phục; ERD V1.4 dự thảo có 30 bảng, chưa được nghiệm thu và cần nhóm xác nhận tác động tới giới hạn 28 bảng.
 2. **Quyết định D-06 (ĐÃ CHỐT NGUYÊN TẮC):** Mỗi đơn hàng có tối đa một phiếu hoàn tổng hợp (`phieu_hoan_hang.don_hang_id UNIQUE`). Đồng thời, phiếu hoàn **không bắt buộc** phải gắn với một lần giao thất bại (`lan_giao_hang_id` là nullable unique, quan hệ 0..1 – 0..1), nhằm bao quát các trường hợp hoàn trả/thu hồi linh hoạt.
 3. **Quyết định D-01 (CHƯA CHỐT):** Không mặc định bổ sung `phien_dang_nhap` vào danh sách 28 bảng nghiệp vụ. Cơ chế phiên và refresh token ủy quyền cho Spring Security / Session Store quản lý độc lập.
 4. **Bổ sung quan hệ biến thể → chi tiết đơn:** Sơ đồ ERD thể hiện rõ đường quan hệ `BIEN_THE_SAN_PHAM ||--o{ CHI_TIET_DON_HANG`.
@@ -32,7 +32,7 @@ Hệ thống cơ sở dữ liệu NutriDaLat được thiết kế chuẩn hóa 
 
 ---
 
-## 2. SƠ ĐỒ QUAN HỆ THỰC THỂ (MERMAID ERD 29 BẢNG - 42 ĐƯỜNG QUAN HỆ, DRAFT)
+## 2. SƠ ĐỒ QUAN HỆ THỰC THỂ (MERMAID ERD 30 BẢNG - 43 ĐƯỜNG QUAN HỆ, DRAFT)
 
 ```mermaid
 erDiagram
@@ -73,9 +73,10 @@ erDiagram
     CHI_TIET_HANG_HOAN o|--o{ BIEN_DONG_TON_KHO : "nguon_nhap_hoan"
 
     %% ==========================================
-    %% 4. PHÂN HỆ BẢO MẬT, TÀI KHOẢN KHÁCH & ĐÁNH GIÁ (4 bảng)
+    %% 4. PHÂN HỆ BẢO MẬT, TÀI KHOẢN KHÁCH & ĐÁNH GIÁ (5 bảng)
     %% ==========================================
     TAI_KHOAN_KHACH_HANG o|--o{ DON_HANG : "so_huu_don_tao_khi_dang_nhap"
+    TAI_KHOAN_KHACH_HANG ||--o{ XAC_THUC_TAI_KHOAN_KHACH : "co_ma_xac_minh_het_han"
     DON_HANG ||--o{ QUYEN_TRUY_CAP_DON_HANG : "cap_token_xem"
     CHI_TIET_DON_HANG o|--o{ QUYEN_TRUY_CAP_DON_HANG : "cap_grant_review"
     CHI_TIET_DON_HANG ||--o| NHAN_XET_SAN_PHAM : "duoc_nhan_xet"
@@ -332,6 +333,15 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    XAC_THUC_TAI_KHOAN_KHACH {
+        bigint id PK
+        bigint tai_khoan_khach_hang_id FK
+        varchar muc_dich
+        varchar token_hash UK
+        timestamptz expires_at
+        timestamptz consumed_at
+        timestamptz created_at
+    }
     VAI_TRO {
         bigint id PK
         varchar ma UK
@@ -454,3 +464,4 @@ erDiagram
 | 41 | `tai_khoan_noi_bo` | `bang_phi_van_chuyen` | $0..1 - N$ | `bang_phi_van_chuyen.actor_cap_nhat_id` | Quản trị viên cấu hình biểu phí và công thức km. |
 
 | 42 | tai_khoan_khach_hang | don_hang | 0..1 - N | don_hang.tai_khoan_khach_hang_id | Đơn đăng nhập gắn tài khoản; đơn vãng lai và đơn cũ giữ NULL. |
+| 43 | tai_khoan_khach_hang | xac_thuc_tai_khoan_khach | 1 - N | xac_thuc_tai_khoan_khach.tai_khoan_khach_hang_id | Hash mã xác minh/khôi phục một lần, tự hết hạn. |

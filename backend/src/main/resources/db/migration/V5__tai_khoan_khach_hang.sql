@@ -31,7 +31,11 @@ CREATE UNIQUE INDEX uq_tkkh_email_lower
     WHERE email IS NOT NULL AND BTRIM(email) <> '';
 
 CREATE UNIQUE INDEX uq_tkkh_sdt_chuan_hoa
-    ON tai_khoan_khach_hang (REGEXP_REPLACE(so_dien_thoai, '[^0-9]', '', 'g'))
+    ON tai_khoan_khach_hang ((CASE
+        WHEN REGEXP_REPLACE(so_dien_thoai, '[^0-9]', '', 'g') ~ '^84[0-9]{9}$'
+            THEN '0' || SUBSTRING(REGEXP_REPLACE(so_dien_thoai, '[^0-9]', '', 'g') FROM 3)
+        ELSE REGEXP_REPLACE(so_dien_thoai, '[^0-9]', '', 'g')
+    END))
     WHERE so_dien_thoai IS NOT NULL AND BTRIM(so_dien_thoai) <> '';
 
 -- NULL giữ nguyên đơn vãng lai và toàn bộ đơn đã có trước migration.
