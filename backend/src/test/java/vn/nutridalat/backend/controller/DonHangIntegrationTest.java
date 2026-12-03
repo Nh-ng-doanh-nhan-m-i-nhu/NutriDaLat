@@ -90,6 +90,9 @@ class DonHangIntegrationTest {
     @Autowired
     private DonHangRepository donHangRepository;
 
+    @Autowired
+    private LichSuDonHangRepository lichSuDonHangRepository;
+
     @MockitoSpyBean
     private ZaloPayClient zaloPayClient;
 
@@ -382,6 +385,7 @@ class DonHangIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "nv_banhang_cod_test", authorities = {"DON_HANG_XEM", "DON_HANG_XAC_NHAN"})
     void doiSoatZaloPayChiGhiNhanThongBaoHopLeVaKhongGhiNhanLap() throws Exception {
         String goc = "/api/v1/cong-khai/thanh-toan";
         mockMvc.perform(get(goc + "/phuong-thuc"))
@@ -427,6 +431,21 @@ class DonHangIntegrationTest {
         assertEquals("123456", don.getThanhToanMaGiaoDich());
         assertEquals("CHO_XAC_NHAN", don.getTrangThai());
         assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+        assertEquals(1, lichSuDonHangRepository.findByDonHangIdOrderByCreatedAtDesc(don.getId()).stream()
+                .filter(lichSu -> "DOI_SOAT_THANH_TOAN".equals(lichSu.getHanhDong()))
+                .count());
+
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", bill.path("billToken").asText()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThaiThanhToan").value("DA_THANH_TOAN"))
+                .andExpect(jsonPath("$.duLieu.trangThai").value("CHO_XAC_NHAN"));
+        String quanTri = "/api/v1/quan-tri/don-hang/" + don.getId();
+        mockMvc.perform(get(quanTri)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThaiThanhToan").value("DA_THANH_TOAN"));
+        mockMvc.perform(put(quanTri + "/xac-nhan")).andExpect(status().isOk());
+        mockMvc.perform(get(quanTri)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThai").value("DANG_CHUAN_BI"));
+        assertEquals(49, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
     }
 
     private void guiThongBaoZaloPay(String goc, String data, String mac, int ma) throws Exception {
