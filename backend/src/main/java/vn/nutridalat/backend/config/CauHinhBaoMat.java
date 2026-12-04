@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -54,8 +55,13 @@ public class CauHinhBaoMat {
                         .requestMatchers("/api/v1/he-thong/suc-khoe", "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/cong-khai/**").permitAll()
                         .requestMatchers("/api/v1/xac-thuc/dang-nhap").permitAll()
+                        .requestMatchers("/api/v1/khach-hang/dang-ky", "/api/v1/khach-hang/dang-nhap",
+                                "/api/v1/khach-hang/xac-minh", "/api/v1/khach-hang/xac-minh/yeu-cau",
+                                "/api/v1/khach-hang/khoi-phuc/**").permitAll()
+                        .requestMatchers("/api/v1/khach-hang/**").hasAuthority("ROLE_KHACH_HANG")
                         .requestMatchers("/api/v1/xac-thuc/**").authenticated()
-                        .requestMatchers("/api/v1/quan-tri/**").authenticated()
+                        .requestMatchers("/api/v1/quan-tri/**").access(
+                                new WebExpressionAuthorizationManager("isAuthenticated() and !hasAuthority('ROLE_KHACH_HANG')"))
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(boLocXacThucJwt, UsernamePasswordAuthenticationFilter.class);

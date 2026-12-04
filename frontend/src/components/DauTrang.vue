@@ -35,6 +35,7 @@ const danhSachDieuHuong = [
   { ten: 'Cẩm nang', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
   { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
+  { ten: 'Tài khoản', duongDan: '/tai-khoan' },
 ]
 
 function dangXuat() {

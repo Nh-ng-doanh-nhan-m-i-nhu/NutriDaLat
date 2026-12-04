@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FlywayNangCapThanhToanPostgreSqlTest {
 
     @Test
-    void nangCapTuV4QuaV7GiuNguyenDonCodVnPayVietQrVaQuyenXemBill() throws SQLException {
+    void nangCapQuaV7DenV9GiuNguyenDonCuVaQuyenXemBill() throws SQLException {
         String schema = "thu_nang_cap_" + UUID.randomUUID().toString().replace("-", "");
         Flyway flyway = flyway(schema, "4");
         assertEquals(4, flyway.migrate().migrationsExecuted);
@@ -62,10 +63,15 @@ class FlywayNangCapThanhToanPostgreSqlTest {
             quyenBillCu = docQuyenBill(ketNoi);
         }
 
-        Flyway banMoi = flyway(schema, "7");
-        assertEquals(1, banMoi.migrate().migrationsExecuted);
+        assertEquals(1, flyway(schema, "7").migrate().migrationsExecuted);
+        try (Connection ketNoi = ketNoi(schema)) {
+            assertEquals(donCu, docDonCu(ketNoi));
+        }
+
+        Flyway banMoi = flyway(schema, "9");
+        assertEquals(2, banMoi.migrate().migrationsExecuted);
         banMoi.validate();
-        assertEquals(Arrays.asList("1", "2", "3", "4", "5", "6", "7"),
+        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"),
                 Arrays.stream(banMoi.info().applied()).filter(m -> m.getVersion() != null)
                         .map(m -> m.getVersion().getVersion()).toList());
         assertEquals(0, banMoi.migrate().migrationsExecuted);
@@ -79,8 +85,10 @@ class FlywayNangCapThanhToanPostgreSqlTest {
                 SELECT count(*) FROM don_hang
                 WHERE thanh_toan_ma_phien IS NULL AND thanh_toan_lien_ket IS NULL
                   AND thanh_toan_trang_thai IS NULL AND thanh_toan_ma_giao_dich IS NULL
-                  AND thanh_toan_xac_nhan_at IS NULL
+                  AND thanh_toan_xac_nhan_at IS NULL AND tai_khoan_khach_hang_id IS NULL
                 """));
+            assertEquals("0", docMotGiaTri(ketNoi, "SELECT count(*) FROM tai_khoan_khach_hang"));
+            assertEquals("0", docMotGiaTri(ketNoi, "SELECT count(*) FROM xac_thuc_tai_khoan_khach"));
         }
     }
 
@@ -151,7 +159,8 @@ class FlywayNangCapThanhToanPostgreSqlTest {
     private String docDonCu(Connection ketNoi) throws SQLException {
         return docMotGiaTri(ketNoi, """
             SELECT jsonb_agg(to_jsonb(d) - ARRAY['thanh_toan_ma_phien', 'thanh_toan_lien_ket',
-                'thanh_toan_trang_thai', 'thanh_toan_ma_giao_dich', 'thanh_toan_xac_nhan_at'] ORDER BY d.id)::text
+                'thanh_toan_trang_thai', 'thanh_toan_ma_giao_dich', 'thanh_toan_xac_nhan_at',
+                'tai_khoan_khach_hang_id'] ORDER BY d.id)::text
             FROM don_hang d
             """);
     }

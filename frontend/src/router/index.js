@@ -14,6 +14,9 @@ import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
 import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
 import DoiMatKhauBatBuoc from '@/views/DoiMatKhauBatBuoc.vue'
 import { useXacThucStore } from '@/stores/xacThuc'
+import { useTaiKhoanKhachStore } from '@/stores/taiKhoanKhach'
+import TaiKhoanKhachHang from '@/views/TaiKhoanKhachHang.vue'
+import DonHangCuaToi from '@/views/DonHangCuaToi.vue'
 
 const routes = [
   {
@@ -57,6 +60,18 @@ const routes = [
     name: 'tra-cuu-don-hang',
     component: KetQuaDatHang,
     meta: { tieuDe: 'Tra cứu đơn hàng — NutriDaLat' },
+  },
+  {
+    path: '/tai-khoan',
+    name: 'tai-khoan-khach-hang',
+    component: TaiKhoanKhachHang,
+    meta: { tieuDe: 'Tài khoản khách hàng — NutriDaLat' },
+  },
+  {
+    path: '/don-hang-cua-toi',
+    name: 'don-hang-cua-toi',
+    component: DonHangCuaToi,
+    meta: { tieuDe: 'Đơn hàng của tôi — NutriDaLat', canKhachDangNhap: true },
   },
   {
     path: '/gioi-thieu',
@@ -122,6 +137,10 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const xacThuc = useXacThucStore()
+  const taiKhoanKhach = useTaiKhoanKhachStore()
+  if (to.meta.canKhachDangNhap && !taiKhoanKhach.token) {
+    return { name: 'tai-khoan-khach-hang', query: { redirect: to.fullPath } }
+  }
   if (to.name === 'doi-mat-khau-bat-buoc') {
     if (!xacThuc.daDangNhap) return { name: 'dang-nhap' }
     return true

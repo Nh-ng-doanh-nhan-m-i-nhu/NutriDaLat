@@ -7,12 +7,14 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.repository.PhuongXaRepository;
 import vn.nutridalat.backend.repository.TinhThanhRepository;
 import vn.nutridalat.backend.service.DonHangService;
 import vn.nutridalat.backend.service.VanChuyenService;
+import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -80,21 +82,32 @@ public class DonHangCongKhaiController {
     /**
      * FR-013, FR-014, FR-015: Đặt hàng COD không cần tài khoản
      */
+    public ResponseEntity<PhanHoiApi<KetQuaDatHangResponse>> datHangCod(
+            TaoDonHangRequest request, HttpServletRequest servletRequest
+    ) {
+        return datHangCod(request, servletRequest, null);
+    }
+
     @PostMapping("/don-hang")
     public ResponseEntity<PhanHoiApi<KetQuaDatHangResponse>> datHangCod(
             @Valid @RequestBody TaoDonHangRequest request,
-            HttpServletRequest servletRequest
+            HttpServletRequest servletRequest,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
         String clientIp = servletRequest.getRemoteAddr();
         KetQuaDatHangResponse response;
         try {
-            response = donHangService.taoDonHangCod(request, clientIp);
+            response = khachHang == null
+                    ? donHangService.taoDonHangCod(request, clientIp)
+                    : donHangService.taoDonHangCod(request, clientIp, khachHang.getId());
         } catch (DataIntegrityViolationException loi) {
             if (!(loi.getMostSpecificCause() instanceof SQLException sql) || !"23505".equals(sql.getSQLState())) {
                 throw loi;
             }
             // Transaction tạo đơn đã rollback. Đọc kết quả đã commit của yêu cầu gửi đồng thời.
-            response = donHangService.layDonDaDat(request).orElseThrow(() -> loi);
+            response = (khachHang == null
+                    ? donHangService.layDonDaDat(request)
+                    : donHangService.layDonDaDat(request, khachHang.getId())).orElseThrow(() -> loi);
         }
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
                 .body(PhanHoiApi.thanhCong(response));

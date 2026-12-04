@@ -14,6 +14,11 @@ public class DonHangEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tai_khoan_khach_hang_id",
+            foreignKey = @ForeignKey(name = "fk_don_hang_tai_khoan_khach_hang"))
+    private TaiKhoanKhachHangEntity taiKhoanKhachHang;
+
     @Column(name = "ma_don_hang", nullable = false, unique = true, length = 32)
     private String maDonHang;
 
@@ -157,6 +162,11 @@ public class DonHangEntity {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public TaiKhoanKhachHangEntity getTaiKhoanKhachHang() { return taiKhoanKhachHang; }
+    public void setTaiKhoanKhachHang(TaiKhoanKhachHangEntity taiKhoanKhachHang) {
+        this.taiKhoanKhachHang = taiKhoanKhachHang;
+    }
 
     public String getMaDonHang() { return maDonHang; }
     public void setMaDonHang(String maDonHang) { this.maDonHang = maDonHang; }

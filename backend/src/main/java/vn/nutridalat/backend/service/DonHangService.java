@@ -44,6 +44,7 @@ public class DonHangService {
     private final ObjectMapper objectMapper;
     private final VietQrService vietQrService;
     private final List<CongThanhToan> cacCongThanhToan;
+    private final TaiKhoanKhachHangRepository taiKhoanKhachHangRepository;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -62,7 +63,10 @@ public class DonHangService {
             AnhNhanXetRepository anhNhanXetRepository,
             VanChuyenService vanChuyenService,
             KhuyenMaiService khuyenMaiService,
-            ObjectMapper objectMapper, VietQrService vietQrService, List<CongThanhToan> cacCongThanhToan
+            ObjectMapper objectMapper,
+            VietQrService vietQrService,
+            List<CongThanhToan> cacCongThanhToan,
+            TaiKhoanKhachHangRepository taiKhoanKhachHangRepository
     ) {
         this.donHangRepository = donHangRepository;
         this.chiTietDonHangRepository = chiTietDonHangRepository;
@@ -81,15 +85,27 @@ public class DonHangService {
         this.objectMapper = objectMapper;
         this.vietQrService = vietQrService;
         this.cacCongThanhToan = List.copyOf(cacCongThanhToan);
+        this.taiKhoanKhachHangRepository = taiKhoanKhachHangRepository;
     }
 
     @Transactional(readOnly = true)
     public Optional<KetQuaDatHangResponse> layDonDaDat(TaoDonHangRequest request) {
-        return timDonDaDat(request.khoaIdempotency(), tinhHashYeuCau(request));
+        return layDonDaDat(request, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<KetQuaDatHangResponse> layDonDaDat(TaoDonHangRequest request, Long taiKhoanKhachHangId) {
+        return timDonDaDat(request.khoaIdempotency(), tinhHashYeuCau(request, taiKhoanKhachHangId));
     }
 
     private String tinhHashYeuCau(TaoDonHangRequest request) {
         return tinhSha256Hex(objectMapper.valueToTree(request).toString());
+    }
+
+    private String tinhHashYeuCau(TaoDonHangRequest request, Long taiKhoanKhachHangId) {
+        String requestHash = tinhHashYeuCau(request);
+        return taiKhoanKhachHangId == null ? requestHash
+                : tinhSha256Hex(requestHash + ":tai-khoan-khach:" + taiKhoanKhachHangId);
     }
 
     private Optional<KetQuaDatHangResponse> timDonDaDat(String khoaIdempotency, String hashYeuCau) {
@@ -104,13 +120,18 @@ public class DonHangService {
     }
 
     /**
-     * FR-013, FR-014, FR-015: Đặt hàng COD hoặc VietQR không cần tài khoản
+     * FR-013, FR-014, FR-015: Đặt hàng với phương thức khả dụng và tài khoản khách tùy chọn.
      */
     @Transactional
     public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp) {
+        return taoDonHangCod(request, clientIp, null);
+    }
+
+    @Transactional
+    public KetQuaDatHangResponse taoDonHangCod(TaoDonHangRequest request, String clientIp, Long taiKhoanKhachHangId) {
         String phuongThuc = request.phuongThucThanhToan() == null || request.phuongThucThanhToan().isBlank()
                 ? "COD" : request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT);
-        String hashYeuCau = tinhHashYeuCau(request);
+        String hashYeuCau = tinhHashYeuCau(request, taiKhoanKhachHangId);
         Optional<KetQuaDatHangResponse> ketQuaDaDat = timDonDaDat(request.khoaIdempotency(), hashYeuCau);
         if (ketQuaDaDat.isPresent()) {
             return ketQuaDaDat.get();
@@ -193,6 +214,11 @@ public class DonHangService {
         // 6. Tạo đơn hàng mới
         String maDonHang = sinhMaDonHang();
         DonHangEntity donHang = new DonHangEntity();
+        if (taiKhoanKhachHangId != null) {
+            TaiKhoanKhachHangEntity owner = taiKhoanKhachHangRepository.findById(taiKhoanKhachHangId)
+                    .orElseThrow(() -> new IllegalStateException("Tài khoản khách không còn hoạt động"));
+            donHang.setTaiKhoanKhachHang(owner);
+        }
         donHang.setMaDonHang(maDonHang);
         donHang.setKhoaIdempotency(request.khoaIdempotency());
         donHang.setHashYeuCau(hashYeuCau);

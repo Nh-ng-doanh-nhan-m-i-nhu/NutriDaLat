@@ -9,6 +9,8 @@ Mốc duy nhất đã chốt là PR #45 tại `8ae8f49be393121d004576d61671f3f42
 | V8–V9 | Tài khoản khách và mã xác minh | Dự kiến đưa lần lượt sau V7. Tệp V5/V6 của #46 và #47 giống nhau, mỗi tệp chỉ đưa vào một lần |
 | V20 | Vận chuyển đa hãng | Đưa vào sau V8/V9 khi #48 đạt kiểm tra tích hợp |
 
+Nhánh thử ghép #45 và #46 dùng đầu #46 `24c16e7`. Hai tệp tài khoản chỉ đổi số thành V8 và V9 trên nhánh thử. #47 và #48 chưa đưa vào lượt thử này.
+
 Từ nền đã chạy V7, áp dụng theo thứ tự V8, V9 rồi V20. Bản thử từng chạy theo thứ tự khác dùng cơ sở dữ liệu thử mới hoặc bản sao thử ở mốc tương thích. Giữ checksum của các migration đã chạy và đối chiếu dữ liệu trước/sau.
 
 ## Kiểm tra Flyway trước khi ghép
@@ -19,7 +21,7 @@ Dùng PostgreSQL thử chỉ nghe trên máy. Đặt `NUTRIDALAT_TEST_POSTGRES=t
 mvn.cmd '-Dtest=FlywayPostgreSqlIntegrationTest#flyway,FlywayNangCapThanhToanPostgreSqlTest' test
 ```
 
-Ca thứ nhất kiểm tra Flyway V1–V7 trên lược đồ sạch. Ca thứ hai tạo lược đồ riêng, thêm đơn COD ở V4, VNPay ở V5, VietQR ở V6, kèm dòng hàng và quyền xem hóa đơn tương ứng. Sau khi lên V7, Flyway phải validate thành công, chạy lại không áp dụng thêm phiên bản, và dữ liệu cũ phải khớp trước và sau. Ngày 04/12/2026, cả hai ca đạt trên PostgreSQL thử 16.9.
+Ca thứ nhất kiểm tra Flyway V1–V9 trên lược đồ sạch. Ca thứ hai tạo lược đồ riêng, thêm đơn COD ở V4, VNPay ở V5, VietQR ở V6, kèm dòng hàng và quyền xem hóa đơn tương ứng. Sau khi lên V7, ca kiểm thử áp dụng tiếp V8/V9, đối chiếu dữ liệu cũ và xác nhận chủ đơn cũ vẫn rỗng. Flyway kiểm tra hợp lệ và chạy lại không áp dụng thêm phiên bản.
 
 ## Kiểm tra khi có bản sửa để ghép
 
