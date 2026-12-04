@@ -516,6 +516,8 @@ Kênh gửi thật chưa được cấu hình. Trong profile `local`, có thể 
 
 Ví dụ request nhận đơn cũ: `{ "maDonHang": "NDL-...", "tokenBill": "..." }`. Backend yêu cầu số điện thoại đã xác minh trên tài khoản trùng số điện thoại người nhận và Bill token phải mở đúng mã đơn; chỉ khi khớp mới cập nhật chủ tài khoản.
 
+**Hợp đồng định danh và quyền xem bàn giao cho #44:** JWT khách dùng `accountType=KHACH_HANG`, `userId=<tai_khoan_khach_hang.id>` và quyền `ROLE_KHACH_HANG`; không dùng ID hoặc quyền của tài khoản nội bộ. Checkout đã đăng nhập gắn `don_hang.tai_khoan_khach_hang_id` từ principal phía máy chủ, không nhận ID chủ đơn từ payload. Checkout vãng lai để trường này `NULL`. Danh sách và chi tiết đơn chỉ truy vấn theo `userId` trong JWT; không tìm thấy đơn hoặc đơn thuộc tài khoản khác đều bị từ chối. Nhận lại đơn cũ yêu cầu số điện thoại đã xác minh, mã đơn và Bill token cùng khớp; thao tác gắn chủ đơn được khóa trong giao dịch để tránh hai yêu cầu đồng thời ghi đè nhau. Hợp đồng này cung cấp định danh và quyền sở hữu đơn cho tích hợp thẻ/điểm ở #44; chính sách điểm, hạng và voucher chưa thuộc phạm vi #41.
+
 ## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
 
 ### 3.1. Xác thực & Tài khoản (FR-023 đến FR-026, FR-035, FR-036)

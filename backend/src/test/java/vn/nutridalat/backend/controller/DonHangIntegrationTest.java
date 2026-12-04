@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = "nutridalat.khach-hang.test-channel.enabled=true")
 @Transactional
 class DonHangIntegrationTest {
 
@@ -86,7 +88,63 @@ class DonHangIntegrationTest {
     private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
 
     @Autowired
+    private TaiKhoanKhachHangRepository taiKhoanKhachHangRepository;
+
+    @Autowired
     private NhanXetSanPhamRepository nhanXetRepository;
+
+    @Test
+    @DisplayName("Checkout gắn đơn vào tài khoản đã đăng nhập, giữ mua vãng lai và giới hạn đơn theo chủ")
+    void donMoiGanChuTaiKhoanVaKhachVangLaiVanDatDuoc() throws Exception {
+        String emailChuDon = "chu-don-" + UUID.randomUUID() + "@example.test";
+        String emailNguoiKhac = "khach-khac-" + UUID.randomUUID() + "@example.test";
+        String tokenChuDon = dangKyVaLayToken(emailChuDon, "090" + maDienThoaiNgauNhien());
+        String tokenNguoiKhac = dangKyVaLayToken(emailNguoiKhac, "091" + maDienThoaiNgauNhien());
+
+        String quoteToken = objectMapper.readTree(mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new BaoGiaVanChuyenRequest(
+                                testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .path("duLieu").path("quoteToken").asText();
+
+        TaoDonHangRequest requestCuaKhach = new TaoDonHangRequest(
+                UUID.randomUUID().toString(), "Khách đăng nhập", "0901234567",
+                testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành", null,
+                quoteToken, BigDecimal.valueOf(100000),
+                List.of(new TaoDonHangRequest.DongHangDatDto(testBienThe.getId(), 1)));
+        JsonNode ketQuaCuaKhach = objectMapper.readTree(mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .header("Authorization", tokenChuDon)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestCuaKhach)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        String maDonCuaKhach = ketQuaCuaKhach.path("duLieu").path("maDonHang").asText();
+        DonHangEntity donCuaKhach = donHangRepository.findByMaDonHang(maDonCuaKhach).orElseThrow();
+        Long idChuDon = taiKhoanKhachHangRepository.findByEmailIgnoreCase(emailChuDon).orElseThrow().getId();
+        assertEquals(idChuDon, donCuaKhach.getTaiKhoanKhachHang().getId());
+
+        mockMvc.perform(get("/api/v1/khach-hang/don-hang")
+                        .header("Authorization", tokenChuDon))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.totalElements").value(1))
+                .andExpect(jsonPath("$.duLieu.content[0].maDonHang").value(maDonCuaKhach));
+        mockMvc.perform(get("/api/v1/khach-hang/don-hang/" + donCuaKhach.getId())
+                        .header("Authorization", tokenNguoiKhac))
+                .andExpect(status().isForbidden());
+
+        TaoDonHangRequest requestVangLai = new TaoDonHangRequest(
+                UUID.randomUUID().toString(), "Khách vãng lai", "0987654321",
+                testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành", null,
+                quoteToken, BigDecimal.valueOf(100000),
+                List.of(new TaoDonHangRequest.DongHangDatDto(testBienThe.getId(), 1)));
+        JsonNode ketQuaVangLai = objectMapper.readTree(mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestVangLai)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        DonHangEntity donVangLai = donHangRepository.findByMaDonHang(
+                ketQuaVangLai.path("duLieu").path("maDonHang").asText()).orElseThrow();
+        assertNull(donVangLai.getTaiKhoanKhachHang());
+    }
 
     private SanPhamEntity testSanPham;
     private BienTheSanPhamEntity testBienThe;
@@ -567,6 +625,35 @@ class DonHangIntegrationTest {
     private org.springframework.test.web.servlet.ResultActions guiDonCod(TaoDonHangRequest yeuCau) throws Exception {
         return mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(yeuCau)));
+    }
+
+    private String dangKyVaLayToken(String email, String soDienThoai) throws Exception {
+        String matKhau = "MatKhauKhachThuNghiem123";
+        JsonNode dangKy = objectMapper.readTree(mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of(
+                                "email", email,
+                                "soDienThoai", soDienThoai,
+                                "matKhau", matKhau,
+                                "hoTen", "Khách kiểm thử"))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        mockMvc.perform(post("/api/v1/khach-hang/xac-minh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of(
+                                "dinhDanh", email,
+                                "kenh", "EMAIL",
+                                "maXacMinh", dangKy.path("duLieu").path("maThuNghiem").asText()))))
+                .andExpect(status().isOk());
+        JsonNode dangNhap = objectMapper.readTree(mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of(
+                                "dinhDanh", email, "matKhau", matKhau))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        return "Bearer " + dangNhap.path("duLieu").path("token").asText();
+    }
+
+    private String maDienThoaiNgauNhien() {
+        return String.format("%07d", Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 10_000_000));
     }
 
     @Test
