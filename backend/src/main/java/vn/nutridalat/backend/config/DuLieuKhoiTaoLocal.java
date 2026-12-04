@@ -839,7 +839,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp74.getId(), "Hũ pet 500g", "MIX-HAT-500G", "Hũ pet 500g", BigDecimal.valueOf(210000), 70);
 
         // SP 75: Hạt Hướng Dương Vị Dừa Rang Củi
-        SanPhamEntity sp75 = taoSanPham(dmHat.getId(), "Hạt Hướng Dương Rang Vị Dừa Thơm Béo", "hat-huong-duong-rang-vi-dua",
+                SanPhamEntity sp75 = taoSanPham(dmHat.getId(), "Hạt Hướng Dương Rang Vị Dừa Thơm Béo", "hat-huong-duong-rang-vi-dua",
                 "Hạt hướng dương mẩy nhân, không lép, rang tẩm nước cốt dừa tự nhiên thơm ngát không khé cổ.",
                 "Tuyển chọn hạt to đều, rang chín giòn rụm với hương dừa dịu nhẹ, món ăn vặt nhâm nhi trò chuyện cùng gia đình và bạn bè.",
                 "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80");
