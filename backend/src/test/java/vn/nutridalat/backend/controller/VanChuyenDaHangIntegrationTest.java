@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -16,7 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
-import vn.nutridalat.backend.service.DonHangService;
+import vn.nutridalat.backend.service.VanChuyenService;
+import vn.nutridalat.backend.service.vanchuyen.NoiBoCongVanChuyen;
+import vn.nutridalat.backend.service.vanchuyen.QuyDoiKienHangService;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -25,6 +28,7 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.List;
@@ -57,9 +61,20 @@ class VanChuyenDaHangIntegrationTest {
         mockGhnServer = HttpServer.create(new InetSocketAddress(0), 0);
         mockGhnPort = mockGhnServer.getAddress().getPort();
 
-        // Mock /v2/shipping-order/fee
+        // Mock /v2/shipping-order/fee (phản ánh biến động theo weight và cod_value)
+        ObjectMapper mockMapper = new ObjectMapper();
         mockGhnServer.createContext("/shiip/public-api/v2/shipping-order/fee", exchange -> {
-            String body = "{\"code\":200,\"message\":\"Success\",\"data\":{\"total\":32000,\"service_fee\":32000}}";
+            byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+            int weight = 300;
+            int codValue = 100000;
+            if (reqBytes.length > 0) {
+                JsonNode reqJson = mockMapper.readTree(reqBytes);
+                weight = reqJson.path("weight").asInt(300);
+                codValue = reqJson.path("cod_value").asInt(100000);
+            }
+            int baseFee = weight > 1000 ? 42000 : 32000;
+            int total = codValue == 0 ? baseFee - 3000 : baseFee;
+            String body = "{\"code\":200,\"message\":\"Success\",\"data\":{\"total\":" + total + ",\"service_fee\":" + total + "}}";
             sendJson(exchange, 200, body);
         });
         // Mock /v2/shipping-order/leadtime
@@ -131,7 +146,11 @@ class VanChuyenDaHangIntegrationTest {
     @Autowired private DonHangRepository donHangRepository;
     @Autowired private LanGiaoHangRepository lanGiaoHangRepository;
     @Autowired private NhatKyWebhookVanChuyenRepository nhatKyWebhookRepository;
+    @Autowired private QuyenTruyCapDonHangRepository quyenTruyCapRepository;
     @Autowired private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
+    @Autowired private QuyDoiKienHangService quyDoiKienHangService;
+    @Autowired private NoiBoCongVanChuyen noiBoCongVanChuyen;
+    @Value("${nutridalat.quote.secret}") private String quoteSecret;
 
     private TinhThanhEntity tinh;
     private PhuongXaEntity phuongXa;
@@ -610,11 +629,264 @@ class VanChuyenDaHangIntegrationTest {
         donCu.setTongCod(BigDecimal.ZERO);
         donCu.setMaHangVanChuyen("NOI_BO");
         donCu.setMaVanDonDoiTac(null);
+        donCu.setThoiGianGiaoDuKien(null);
         donCu = donHangRepository.save(donCu);
+
+        String rawBillToken = "bill-old-vietqr-" + UUID.randomUUID();
+        QuyenTruyCapDonHangEntity grant = new QuyenTruyCapDonHangEntity();
+        grant.setDonHangId(donCu.getId());
+        grant.setMucDich("XEM_DON");
+        grant.setTokenHash(tinhSha256Hex(rawBillToken));
+        quyenTruyCapRepository.save(grant);
 
         mockMvc.perform(get("/api/v1/quan-tri/don-hang/" + donCu.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.duLieu.maDonHang").value(donCu.getMaDonHang()))
-                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("NOI_BO"));
+                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("NOI_BO"))
+                .andExpect(jsonPath("$.duLieu.maVanDonDoiTac").doesNotExist())
+                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").doesNotExist());
+
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", rawBillToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andExpect(jsonPath("$.duLieu.maDonHang").value(donCu.getMaDonHang()))
+                .andExpect(jsonPath("$.duLieu.phuongThucThanhToan").value("VIETQR"))
+                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("NOI_BO"))
+                .andExpect(jsonPath("$.duLieu.maVanDonDoiTac").doesNotExist())
+                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").doesNotExist());
+    }
+
+    @Test
+    void baoGiaDaHangTheoSkuSoLuongVaPhuongThucCodOnline() throws Exception {
+        BienTheSanPhamEntity sku1 = taoBienTheMau("SKU-A-" + UUID.randomUUID().toString().substring(0, 6), 300, 120000);
+        BienTheSanPhamEntity sku2 = taoBienTheMau("SKU-B-" + UUID.randomUUID().toString().substring(0, 6), 600, 180000);
+
+        // 1. Báo giá COD gồm 2 SKU -> tổng khối lượng = 300*1 + 600*1 + 100 bao bì = 1000g
+        String bodyCod = objectMapper.writeValueAsString(Map.of(
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "maHangVanChuyen", "GHN",
+                "phuongThucThanhToan", "COD",
+                "danhSachDongHang", List.of(
+                        Map.of("bienTheId", sku1.getId(), "soLuong", 1),
+                        Map.of("bienTheId", sku2.getId(), "soLuong", 1)
+                )
+        ));
+
+        MvcResult codRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyCod))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("GHN"))
+                .andExpect(jsonPath("$.duLieu.khoiLuongGram").value(1000))
+                .andExpect(jsonPath("$.duLieu.phiVanChuyen").value(32000))
+                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").isNotEmpty())
+                .andExpect(jsonPath("$.duLieu.quoteToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode codData = objectMapper.readTree(codRes.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("duLieu");
+        assertTrue(codData.get("danhSachLuaChon").size() >= 2);
+        for (JsonNode luaChon : codData.get("danhSachLuaChon")) {
+            assertFalse(luaChon.get("quoteToken").asText("").isBlank());
+            assertNotNull(luaChon.get("phiVanChuyen"));
+            assertNotNull(luaChon.get("thoiGianGiaoDuKien"));
+        }
+
+        // 2. Báo giá ONLINE với cùng danh sách SKU
+        String bodyOnline = objectMapper.writeValueAsString(Map.of(
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "maHangVanChuyen", "GHN",
+                "phuongThucThanhToan", "ONLINE",
+                "danhSachDongHang", List.of(
+                        Map.of("bienTheId", sku1.getId(), "soLuong", 1),
+                        Map.of("bienTheId", sku2.getId(), "soLuong", 1)
+                )
+        ));
+
+        MvcResult onlineRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyOnline))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("GHN"))
+                .andExpect(jsonPath("$.duLieu.khoiLuongGram").value(1000))
+                .andExpect(jsonPath("$.duLieu.phiVanChuyen").value(29000))
+                .andExpect(jsonPath("$.duLieu.quoteToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode onlineData = objectMapper.readTree(onlineRes.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("duLieu");
+        assertNotEquals(codData.get("quoteToken").asText(), onlineData.get("quoteToken").asText());
+    }
+
+    @Test
+    void doiGioHangHoacPhuongThucThanhToanLamThayDoiBaoGia() throws Exception {
+        BienTheSanPhamEntity skuNhe = taoBienTheMau("SKU-NHE-" + UUID.randomUUID().toString().substring(0, 6), 300, 120000);
+        BienTheSanPhamEntity skuNang = taoBienTheMau("SKU-NANG-" + UUID.randomUUID().toString().substring(0, 6), 800, 260000);
+
+        // 1. Giỏ ban đầu: 1 x skuNhe (300g + 100g = 400g), COD -> 32.000₫
+        JsonNode baoGia1 = goiBaoGiaVaDocDuLieu(Map.of(
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "maHangVanChuyen", "GHN",
+                "phuongThucThanhToan", "COD",
+                "danhSachDongHang", List.of(Map.of("bienTheId", skuNhe.getId(), "soLuong", 1))
+        ));
+        assertEquals(400, baoGia1.get("khoiLuongGram").asInt());
+        assertEquals(32000, baoGia1.get("phiVanChuyen").asInt());
+
+        // 2. Đổi giỏ hàng (tăng số lượng / thêm SKU nặng: 300*1 + 800*1 + 100 = 1200g > 1000g) -> phí tăng 42.000₫ & đổi quoteToken
+        JsonNode baoGia2 = goiBaoGiaVaDocDuLieu(Map.of(
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "maHangVanChuyen", "GHN",
+                "phuongThucThanhToan", "COD",
+                "danhSachDongHang", List.of(
+                        Map.of("bienTheId", skuNhe.getId(), "soLuong", 1),
+                        Map.of("bienTheId", skuNang.getId(), "soLuong", 1)
+                )
+        ));
+        assertEquals(1200, baoGia2.get("khoiLuongGram").asInt());
+        assertEquals(42000, baoGia2.get("phiVanChuyen").asInt());
+        assertNotEquals(baoGia1.get("quoteToken").asText(), baoGia2.get("quoteToken").asText());
+
+        // 3. Đổi phương thức thanh toán từ COD -> ONLINE trên cùng giỏ hàng nặng -> phí đổi sang 39.000₫ & đổi quoteToken
+        JsonNode baoGia3 = goiBaoGiaVaDocDuLieu(Map.of(
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "maHangVanChuyen", "GHN",
+                "phuongThucThanhToan", "ONLINE",
+                "danhSachDongHang", List.of(
+                        Map.of("bienTheId", skuNhe.getId(), "soLuong", 1),
+                        Map.of("bienTheId", skuNang.getId(), "soLuong", 1)
+                )
+        ));
+        assertEquals(39000, baoGia3.get("phiVanChuyen").asInt());
+        assertNotEquals(baoGia2.get("quoteToken").asText(), baoGia3.get("quoteToken").asText());
+    }
+
+    @Test
+    void datHangVoiQuoteTokenHetHanTraVeMaLoiRoRang() throws Exception {
+        VanChuyenService dichVuHetHan = new VanChuyenService(
+                phuongXaRepository,
+                cauHinhHangRepository,
+                quyDoiKienHangService,
+                noiBoCongVanChuyen,
+                List.of(noiBoCongVanChuyen),
+                objectMapper,
+                quoteSecret,
+                -1
+        );
+        String expiredQuoteToken = dichVuHetHan
+                .tinhPhiVanChuyen(tinh.getId(), phuongXa.getId(), "12 Lê Đại Hành")
+                .quoteToken();
+
+        String datHangBody = objectMapper.writeValueAsString(Map.of(
+                "khoaIdempotency", UUID.randomUUID().toString(),
+                "hoTenNguoiNhan", "Nguyễn Văn Test",
+                "soDienThoai", "0987654321",
+                "tinhThanhId", tinh.getId(),
+                "phuongXaId", phuongXa.getId(),
+                "diaChiChiTiet", "12 Lê Đại Hành",
+                "ghiChuGiaoHang", "Test token het han",
+                "quoteToken", expiredQuoteToken,
+                "tongCodXacNhan", 265000,
+                "danhSachDongHang", List.of(Map.of("bienTheId", bienThe.getId(), "soLuong", 2))
+        ));
+
+        mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(datHangBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.thanhCong").value(false))
+                .andExpect(jsonPath("$.maLoi").value("QUOTE_TOKEN_HET_HAN"))
+                .andExpect(jsonPath("$.duLieu.yeuCauBaoGiaLai").value(true));
+    }
+
+    @Test
+    void baoGiaTraVeHangKhongKhaDungKemLyDoCuThe() throws Exception {
+        // Bật GHTK nhưng tắt hỗ trợ COD để kiểm chứng mã lý do KHONG_HO_TRO_COD, đồng thời tắt GHN để kiểm chứng DA_TAT_TRONG_QUAN_TRI
+        CauHinhHangVanChuyenEntity ghn = cauHinhHangRepository.findByMaHang("GHN").orElseThrow();
+        CauHinhHangVanChuyenEntity ghtk = cauHinhHangRepository.findByMaHang("GHTK").orElseThrow();
+        boolean ghnBatCu = Boolean.TRUE.equals(ghn.getDangBat());
+        boolean ghtkBatCu = Boolean.TRUE.equals(ghtk.getDangBat());
+        boolean ghtkCodCu = Boolean.TRUE.equals(ghtk.getHoTroCod());
+
+        try {
+            ghn.setDangBat(false);
+            cauHinhHangRepository.save(ghn);
+
+            ghtk.setDangBat(true);
+            ghtk.setHoTroCod(false);
+            cauHinhHangRepository.save(ghtk);
+
+            JsonNode codData = goiBaoGiaVaDocDuLieu(Map.of(
+                    "tinhThanhId", tinh.getId(),
+                    "phuongXaId", phuongXa.getId(),
+                    "diaChiChiTiet", "12 Lê Đại Hành",
+                    "phuongThucThanhToan", "COD",
+                    "danhSachDongHang", List.of(Map.of("bienTheId", bienThe.getId(), "soLuong", 1))
+            ));
+
+            Map<String, String> lyDoTheoHangCod = new java.util.HashMap<>();
+            codData.get("hangKhongKhaDung").forEach(n ->
+                    lyDoTheoHangCod.put(n.get("maHang").asText(), n.get("maLyDo").asText()));
+            assertEquals("DA_TAT_TRONG_QUAN_TRI", lyDoTheoHangCod.get("GHN"));
+            assertEquals("KHONG_HO_TRO_COD", lyDoTheoHangCod.get("GHTK"));
+
+            // Khi chuyển sang ONLINE, GHTK đi qua bước COD check và báo CHUA_CAU_HINH_KHOA vì ENV GHTK đang tắt
+            JsonNode onlineData = goiBaoGiaVaDocDuLieu(Map.of(
+                    "tinhThanhId", tinh.getId(),
+                    "phuongXaId", phuongXa.getId(),
+                    "diaChiChiTiet", "12 Lê Đại Hành",
+                    "phuongThucThanhToan", "ONLINE",
+                    "danhSachDongHang", List.of(Map.of("bienTheId", bienThe.getId(), "soLuong", 1))
+            ));
+
+            Map<String, String> lyDoTheoHangOnline = new java.util.HashMap<>();
+            onlineData.get("hangKhongKhaDung").forEach(n ->
+                    lyDoTheoHangOnline.put(n.get("maHang").asText(), n.get("maLyDo").asText()));
+            assertEquals("DA_TAT_TRONG_QUAN_TRI", lyDoTheoHangOnline.get("GHN"));
+            assertEquals("CHUA_CAU_HINH_KHOA", lyDoTheoHangOnline.get("GHTK"));
+        } finally {
+            ghn.setDangBat(ghnBatCu);
+            cauHinhHangRepository.save(ghn);
+            ghtk.setDangBat(ghtkBatCu);
+            ghtk.setHoTroCod(ghtkCodCu);
+            cauHinhHangRepository.save(ghtk);
+        }
+    }
+
+    private JsonNode goiBaoGiaVaDocDuLieu(Map<String, Object> body) throws Exception {
+        MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andReturn();
+        return objectMapper.readTree(res.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("duLieu");
+    }
+
+    private BienTheSanPhamEntity taoBienTheMau(String sku, int khoiLuongGram, long giaBan) {
+        SanPhamEntity sp = sanPhamRepository.findById(bienThe.getSanPhamId()).orElseThrow();
+        BienTheSanPhamEntity bt = new BienTheSanPhamEntity();
+        bt.setSanPhamId(sp.getId());
+        bt.setSanPham(sp);
+        bt.setTenBienThe("Gói " + khoiLuongGram + "g");
+        bt.setSku(sku);
+        bt.setGiaBan(BigDecimal.valueOf(giaBan));
+        bt.setSoLuongTon(50);
+        bt.setDangKinhDoanh(true);
+        bt.setKhoiLuongGram(khoiLuongGram);
+        return bienTheRepository.save(bt);
+    }
+
+    private static String tinhSha256Hex(String input) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        return HexFormat.of().formatHex(digest.digest(input.getBytes(StandardCharsets.UTF_8)));
     }
 }

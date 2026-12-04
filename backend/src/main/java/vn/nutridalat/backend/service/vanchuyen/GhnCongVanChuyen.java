@@ -100,8 +100,11 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             feeBody.put("length", req.kienHang().chieuDaiCm());
             feeBody.put("width", req.kienHang().chieuRongCm());
             feeBody.put("height", req.kienHang().chieuCaoCm());
-            feeBody.put("insurance_value", req.kienHang().giaTriKhaiGia() != null
-                    ? req.kienHang().giaTriKhaiGia().intValue() : 0);
+            int insuranceValue = req.kienHang().giaTriKhaiGia() != null
+                    ? req.kienHang().giaTriKhaiGia().intValue() : 0;
+            int codValue = "COD".equalsIgnoreCase(req.phuongThucThanhToan()) ? insuranceValue : 0;
+            feeBody.put("insurance_value", insuranceValue);
+            feeBody.put("cod_value", codValue);
 
             ganDiaChiVaoPayload(feeBody, anhXa, req.phuongXa(), req.diaChiChiTiet(), false);
 

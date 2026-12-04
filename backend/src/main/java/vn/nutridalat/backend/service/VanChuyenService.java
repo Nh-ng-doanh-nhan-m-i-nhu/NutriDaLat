@@ -86,7 +86,8 @@ public class VanChuyenService {
             String maDichVuVanChuyen,
             String tenDichVuVanChuyen,
             Integer khoiLuongGram,
-            OffsetDateTime thoiGianGiaoDuKien
+            OffsetDateTime thoiGianGiaoDuKien,
+            String phuongThucThanhToan
     ) {}
 
     public VanChuyenService(
@@ -182,7 +183,7 @@ public class VanChuyenService {
             }
 
             for (CongVanChuyen.LuaChonCong lc : kqCong.luaChons()) {
-                String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram());
+                String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(), pttt);
                 LuaChonDichVuVanChuyenDto dto = new LuaChonDichVuVanChuyenDto(
                         lc.maHangVanChuyen(),
                         lc.tenHangVanChuyen(),
@@ -279,7 +280,10 @@ public class VanChuyenService {
                     .orElse(lc);
         }
 
-        String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram());
+        String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(),
+                phuongThucThanhToan != null && !phuongThucThanhToan.isBlank()
+                        ? phuongThucThanhToan.trim().toUpperCase(Locale.ROOT)
+                        : "COD");
         return new KetQuaTinhPhi(
                 lc.phiVanChuyen(),
                 lc.phuongThucTinhPhi(),
@@ -400,7 +404,12 @@ public class VanChuyenService {
         return ds.getFirst();
     }
 
-    private String taoQuoteToken(PhuongXaEntity px, CongVanChuyen.LuaChonCong lc, int khoiLuongGram) {
+    private String taoQuoteToken(
+            PhuongXaEntity px,
+            CongVanChuyen.LuaChonCong lc,
+            int khoiLuongGram,
+            String phuongThucThanhToan
+    ) {
         long exp = Instant.now().plus(Duration.ofMinutes(quoteTtlMinutes)).toEpochMilli();
         PayloadBaoGia payload = new PayloadBaoGia(
                 px.getTinhThanhId(),
@@ -419,7 +428,8 @@ public class VanChuyenService {
                 lc.maDichVuVanChuyen(),
                 lc.tenDichVuVanChuyen(),
                 khoiLuongGram,
-                lc.thoiGianGiaoDuKien()
+                lc.thoiGianGiaoDuKien(),
+                phuongThucThanhToan
         );
         return kyQuoteToken(payload);
     }
