@@ -468,6 +468,11 @@ public class DonHangService {
                     donHang.getMaDichVuVanChuyen(),
                     donHang.getPhuongThucThanhToan(),
                     kienHang);
+            donHang.setBangPhiVanChuyenId(luaChon.bangPhiVanChuyenId());
+            donHang.setLoaiQuyTacPhi(luaChon.loaiQuyTacPhi());
+            donHang.setKhoangCachKm(luaChon.khoangCachKm());
+            donHang.setNguonKhoangCach(luaChon.nguonKhoangCach());
+            donHang.setPhuongThucTinhPhi(luaChon.phuongThucTinhPhi());
             donHang.setTenDichVuVanChuyen(luaChon.tenDichVuVanChuyen());
             donHang.setPhiVanChuyen(luaChon.phiVanChuyen());
             donHang.setPhiVanChuyenDoiTac(luaChon.phiVanChuyen());

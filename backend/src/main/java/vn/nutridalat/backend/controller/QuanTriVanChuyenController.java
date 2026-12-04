@@ -51,6 +51,9 @@ public class QuanTriVanChuyenController {
         if (request.maDichVuMacDinh() != null && !request.maDichVuMacDinh().isBlank()) {
             entity.setMaDichVuMacDinh(request.maDichVuMacDinh().trim());
         }
+        if (request.tenDichVuMacDinh() != null && !request.tenDichVuMacDinh().isBlank()) {
+            entity.setTenDichVuMacDinh(request.tenDichVuMacDinh().trim());
+        }
         if (request.thuTuUuTien() != null) {
             entity.setThuTu(request.thuTuUuTien());
         }
@@ -78,6 +81,7 @@ public class QuanTriVanChuyenController {
     public record CapNhatHangRequest(
             @NotNull Boolean dangHoatDong,
             String maDichVuMacDinh,
+            String tenDichVuMacDinh,
             Integer thuTuUuTien,
             String ghiChu
     ) {}

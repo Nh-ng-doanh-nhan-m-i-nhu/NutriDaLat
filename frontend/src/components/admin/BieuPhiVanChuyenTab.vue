@@ -3,8 +3,11 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Search, Truck } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useXacThucStore } from '@/stores/xacThuc'
+import QuanLyHangVanChuyenPanel from '@/components/admin/QuanLyHangVanChuyenPanel.vue'
 
 const xacThuc = useXacThucStore()
+const coQuyenXemHang = computed(() => xacThuc.coQuyen('DON_HANG_XEM') || xacThuc.coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI'))
+const coQuyenXemBieuPhi = computed(() => xacThuc.coQuyen('PHI_VAN_CHUYEN_XEM') || xacThuc.coQuyen('PHI_VAN_CHUYEN_CAU_HINH'))
 const danhSach = ref([])
 const cacTinh = ref([])
 const cacXa = ref([])
@@ -44,7 +47,9 @@ async function docBieuPhi() {
 
 onMounted(async () => {
   try {
-    const [diaGioi] = await Promise.all([goiApi('/cong-khai/van-chuyen/tinh-thanh'), docBieuPhi()])
+    const tacVu = [goiApi('/cong-khai/van-chuyen/tinh-thanh')]
+    if (coQuyenXemBieuPhi.value) tacVu.push(docBieuPhi())
+    const [diaGioi] = await Promise.all(tacVu)
     cacTinh.value = diaGioi.duLieu
   } catch (e) { loi.value = e.message }
   finally { dangTai.value = false }
@@ -86,7 +91,8 @@ async function luu() {
 </script>
 
 <template>
-  <div class="khu-vuc-bieu-phi">
+  <QuanLyHangVanChuyenPanel v-if="coQuyenXemHang" :cac-tinh="cacTinh" />
+  <div v-if="coQuyenXemBieuPhi" class="khu-vuc-bieu-phi">
     <section class="admin-card danh-sach-bieu-phi" aria-labelledby="tieu-de-bieu-phi">
       <div class="dau-bieu-phi">
         <div>

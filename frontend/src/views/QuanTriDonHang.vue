@@ -44,6 +44,7 @@ import {
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
+import { layDanhSachDichVuHang } from '@/utils/hangVanChuyen'
 import BieuPhiVanChuyenTab from '@/components/admin/BieuPhiVanChuyenTab.vue'
 import TongQuanBaoCao from '@/components/admin/TongQuanBaoCao.vue'
 import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
@@ -104,7 +105,7 @@ const danhSachMenu = computed(() => {
     { ma: 'kho', ten: 'Kho', icon: Warehouse, hien: coQuyen('TON_KHO_XEM') },
     { ma: 'voucher', ten: 'Khuyến mãi', icon: Tag, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') || vaiTro.includes('QUAN_LY_KHO') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
-    { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') },
+    { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') || coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI') },
     { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin },
     { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin },
     { ma: 'noi-dung', ten: 'Nội dung website', icon: FileText, hien: laAdmin || coQuyen('BANNER_QUAN_LY') || coQuyen('BAI_VIET_QUAN_LY') || coQuyen('TRANG_CHU_QUAN_LY') },
@@ -165,6 +166,50 @@ const trangThaiLoc = ref('')
 const moModalChiTiet = ref(false)
 const donHangChiTiet = ref(null)
 const dangTaiChiTiet = ref(false)
+
+// Điều phối hãng vận chuyển & Vận đơn theo từng đơn
+const danhSachHangVanChuyen = ref([])
+const hangChonChoDon = ref('NOI_BO')
+const dichVuChonChoDon = ref('TIEU_CHUAN')
+const tinhLaiPhiKhiDoiHang = ref(true)
+const dangXuLyVanDon = ref(false)
+
+const danhSachDichVuCuaHangChon = computed(() => {
+  const hang = danhSachHangVanChuyen.value.find(h => h.maHang === hangChonChoDon.value)
+  return layDanhSachDichVuHang(
+    hangChonChoDon.value,
+    hang?.maDichVuMacDinh || '',
+    hang?.tenDichVuMacDinh || ''
+  )
+})
+
+const coTheDoiHangChoDon = computed(() => {
+  const don = donHangChiTiet.value
+  return Boolean(
+    don
+    && ['CHO_XAC_NHAN', 'DANG_CHUAN_BI'].includes(don.trangThai)
+    && !don.maVanDonDoiTac
+    && xacThucStore.coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI')
+  )
+})
+
+watch(hangChonChoDon, (maHangMoi) => {
+  const ds = danhSachDichVuCuaHangChon.value
+  const hang = danhSachHangVanChuyen.value.find(h => h.maHang === maHangMoi)
+  if (!ds.some(d => d.ma === dichVuChonChoDon.value)) {
+    dichVuChonChoDon.value = hang?.maDichVuMacDinh || ds[0]?.ma || ''
+  }
+})
+
+async function taiDanhSachHangVanChuyen() {
+  if (!xacThucStore.coQuyen('DON_HANG_XEM') && !xacThucStore.coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI')) return
+  try {
+    const res = await goiApi('/quan-tri/van-chuyen/hang')
+    danhSachHangVanChuyen.value = res?.duLieu || []
+  } catch {
+    // Giữ danh sách hiện tại nếu người dùng không có quyền hoặc lỗi tạm thời
+  }
+}
 
 // Modal hủy đơn hàng (BR-018)
 const moModalHuy = ref(false)
@@ -305,8 +350,18 @@ async function xemChiTiet(donHangId) {
     nextTick(() => nutDongChiTiet.value?.focus())
   }
   try {
-    const res = await goiApi(`/quan-tri/don-hang/${donHangId}`)
-    if (lanNay === lanXemChiTiet) donHangChiTiet.value = res?.duLieu || null
+    const [res] = await Promise.all([
+      goiApi(`/quan-tri/don-hang/${donHangId}`),
+      taiDanhSachHangVanChuyen(),
+    ])
+    if (lanNay === lanXemChiTiet) {
+      donHangChiTiet.value = res?.duLieu || null
+      if (donHangChiTiet.value) {
+        hangChonChoDon.value = donHangChiTiet.value.maHangVanChuyen || 'NOI_BO'
+        const ds = danhSachDichVuCuaHangChon.value
+        dichVuChonChoDon.value = donHangChiTiet.value.maDichVuVanChuyen || ds[0]?.ma || ''
+      }
+    }
   } catch (err) {
     if (lanNay === lanXemChiTiet) {
       thongBaoLoi.value = err.message || 'Không thể tải chi tiết đơn hàng'
@@ -343,11 +398,72 @@ function yeuCauBanGiaoShipper(donHangId) {
         await goiApi(`/quan-tri/don-hang/${donHangId}/ban-giao`, { method: 'PUT' })
         baoThanhCong('Bàn giao vận chuyển bưu tá thành công!')
         taiDanhSachDonHang()
+        if (moModalChiTiet.value && donHangChiTiet.value?.id === donHangId) xemChiTiet(donHangId)
       } catch (err) {
         thongBaoLoi.value = err.message || 'Lỗi khi bàn giao vận chuyển'
       }
     }
   )
+}
+
+async function luuDoiHangChoDon() {
+  if (!donHangChiTiet.value) return
+  dangXuLyVanDon.value = true
+  thongBaoLoi.value = ''
+  try {
+    await goiApi(`/quan-tri/don-hang/${donHangChiTiet.value.id}/doi-hang-van-chuyen`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        maHangVanChuyen: hangChonChoDon.value,
+        maDichVuVanChuyen: dichVuChonChoDon.value || null,
+        tinhLaiPhi: tinhLaiPhiKhiDoiHang.value,
+      }),
+    })
+    baoThanhCong(`Đã cập nhật hãng xử lý sang ${hangChonChoDon.value}.`)
+    await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
+  } catch (err) {
+    thongBaoLoi.value = err.message || 'Không thể đổi hãng vận chuyển cho đơn hàng'
+  } finally {
+    dangXuLyVanDon.value = false
+  }
+}
+
+async function taoVanDonVaBanGiao() {
+  if (!donHangChiTiet.value) return
+  dangXuLyVanDon.value = true
+  thongBaoLoi.value = ''
+  try {
+    await goiApi(`/quan-tri/don-hang/${donHangChiTiet.value.id}/ban-giao`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        maHangVanChuyen: hangChonChoDon.value,
+        maDichVuVanChuyen: dichVuChonChoDon.value || null,
+      }),
+    })
+    baoThanhCong('Đã tạo vận đơn và bàn giao cho đơn vị vận chuyển.')
+    await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
+  } catch (err) {
+    thongBaoLoi.value = err.message || 'Không thể tạo vận đơn và bàn giao'
+  } finally {
+    dangXuLyVanDon.value = false
+  }
+}
+
+async function dongBoTrangThaiVanDon() {
+  if (!donHangChiTiet.value) return
+  dangXuLyVanDon.value = true
+  thongBaoLoi.value = ''
+  try {
+    const res = await goiApi(`/quan-tri/don-hang/${donHangChiTiet.value.id}/dong-bo-van-don`, {
+      method: 'POST',
+    })
+    baoThanhCong(`Trạng thái vận đơn mới nhất: ${res?.duLieu || 'Đã đồng bộ'}`)
+    await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
+  } catch (err) {
+    thongBaoLoi.value = err.message || 'Không thể tra cứu / đồng bộ vận đơn'
+  } finally {
+    dangXuLyVanDon.value = false
+  }
 }
 
 function yeuCauGiaoThanhCong(donHangId) {
@@ -572,7 +688,10 @@ onMounted(async () => {
   if (typeof document !== 'undefined') {
     apDungThemeQuanTri(sessionStorage.getItem('nutridalat_theme_quan_tri') === 'dark')
   }
-  if (xacThucStore.coQuyen('DON_HANG_XEM')) taiDanhSachDonHang()
+  if (xacThucStore.coQuyen('DON_HANG_XEM')) {
+    taiDanhSachDonHang()
+    taiDanhSachHangVanChuyen()
+  }
 })
 </script>
 
@@ -881,6 +1000,9 @@ onMounted(async () => {
                         <span class="admin-dot" :style="{ backgroundColor: layMauDotTrangThai(don.trangThai) }"></span>
                         <span>{{ layTenTrangThai(don.trangThai) }}</span>
                       </span>
+                      <div class="extra-small text-muted mt-1">
+                        {{ don.maHangVanChuyen || 'NOI_BO' }}<span v-if="don.maVanDonDoiTac"> · {{ don.maVanDonDoiTac }}</span>
+                      </div>
                     </td>
                     <td class="text-center extra-small text-muted">
                       {{ new Date(don.createdAt).toLocaleDateString('vi-VN') }}
@@ -1030,6 +1152,102 @@ onMounted(async () => {
                           <MapPin :size="14" /> Xem địa chỉ trên Google Maps <ArrowUpRight :size="13" />
                         </a>
                       </div>
+                    </div>
+                  </div>
+
+                  <!-- Điều phối hãng vận chuyển & Vận đơn -->
+                  <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <strong class="text-heading d-inline-flex align-items-center gap-1">
+                        <Truck :size="15" class="text-success" />
+                        <span>Điều phối hãng vận chuyển &amp; Vận đơn</span>
+                      </strong>
+                      <span class="admin-badge admin-badge-neutral">{{ donHangChiTiet.maHangVanChuyen || 'NOI_BO' }}</span>
+                    </div>
+                    <div class="row g-2 mb-2">
+                      <div class="col-6">
+                        <strong>Hãng xử lý:</strong> {{ donHangChiTiet.tenHangVanChuyen || donHangChiTiet.maHangVanChuyen || 'NOI_BO' }}
+                      </div>
+                      <div class="col-6">
+                        <strong>Gói dịch vụ:</strong> {{ donHangChiTiet.tenDichVuVanChuyen || donHangChiTiet.maDichVuVanChuyen || 'Tiêu chuẩn' }}
+                      </div>
+                      <div class="col-6">
+                        <strong>Mã vận đơn:</strong> {{ donHangChiTiet.maVanDonDoiTac || 'Chưa tạo' }}
+                      </div>
+                      <div class="col-6">
+                        <strong>Trạng thái hãng:</strong> {{ donHangChiTiet.trangThaiVanDonDoiTac || 'CHUA_TAO' }}
+                      </div>
+                      <div class="col-6" v-if="donHangChiTiet.khoiLuongGram">
+                        <strong>Khối lượng:</strong> {{ donHangChiTiet.khoiLuongGram }} g
+                      </div>
+                      <div class="col-6" v-if="donHangChiTiet.thoiGianGiaoDuKien">
+                        <strong>Dự kiến giao:</strong> {{ new Date(donHangChiTiet.thoiGianGiaoDuKien).toLocaleDateString('vi-VN') }}
+                      </div>
+                    </div>
+
+                    <div v-if="coTheDoiHangChoDon" class="border-top pt-2 mt-2 d-grid gap-2">
+                      <div class="row g-2">
+                        <div class="col-6">
+                          <label class="extra-small fw-semibold d-block mb-1">Chọn hãng xử lý</label>
+                          <select v-model="hangChonChoDon" class="admin-select form-select-sm" :disabled="dangXuLyVanDon">
+                            <option
+                              v-for="h in danhSachHangVanChuyen"
+                              :key="h.maHang"
+                              :value="h.maHang"
+                              :disabled="!h.dangBat"
+                            >
+                              {{ h.tenHang }}{{ h.dangBat ? '' : ' (Đang tắt)' }}
+                            </option>
+                          </select>
+                        </div>
+                        <div class="col-6">
+                          <label class="extra-small fw-semibold d-block mb-1">Dịch vụ</label>
+                          <select v-model="dichVuChonChoDon" class="admin-select form-select-sm" :disabled="dangXuLyVanDon">
+                            <option v-for="dv in danhSachDichVuCuaHangChon" :key="dv.ma" :value="dv.ma">
+                              {{ dv.ten }}
+                            </option>
+                          </select>
+                        </div>
+                      </div>
+                      <label class="d-inline-flex align-items-center gap-2 extra-small">
+                        <input v-model="tinhLaiPhiKhiDoiHang" type="checkbox" class="form-check-input mt-0" :disabled="dangXuLyVanDon" />
+                        <span>Tính lại phí vận chuyển &amp; tổng thu COD theo hãng mới</span>
+                      </label>
+                      <div class="d-flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          class="admin-btn admin-btn-secondary admin-btn-sm"
+                          :disabled="dangXuLyVanDon"
+                          @click="luuDoiHangChoDon"
+                        >
+                          <span>{{ dangXuLyVanDon ? 'Đang xử lý…' : 'Đổi hãng cho đơn' }}</span>
+                        </button>
+                        <button
+                          v-if="donHangChiTiet.trangThai === 'DANG_CHUAN_BI'"
+                          type="button"
+                          class="admin-btn admin-btn-primary admin-btn-sm"
+                          :disabled="dangXuLyVanDon"
+                          @click="taoVanDonVaBanGiao"
+                        >
+                          <Truck :size="14" />
+                          <span>Tạo vận đơn &amp; Bàn giao</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div
+                      v-else-if="donHangChiTiet.maVanDonDoiTac && xacThucStore.coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI')"
+                      class="border-top pt-2 mt-2 d-flex flex-wrap gap-2"
+                    >
+                      <button
+                        type="button"
+                        class="admin-btn admin-btn-subtle admin-btn-sm"
+                        :disabled="dangXuLyVanDon"
+                        @click="dongBoTrangThaiVanDon"
+                      >
+                        <RefreshCw :size="14" :class="{ 'spin-anim': dangXuLyVanDon }" />
+                        <span>{{ dangXuLyVanDon ? 'Đang tra cứu…' : 'Tra / Đồng bộ vận đơn' }}</span>
+                      </button>
                     </div>
                   </div>
 

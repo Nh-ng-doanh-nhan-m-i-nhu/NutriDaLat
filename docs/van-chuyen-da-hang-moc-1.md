@@ -103,7 +103,11 @@ Tuyệt đối không hardcode secret/token trong mã nguồn hoặc file migrat
 | `NUTRIDALAT_KHO_TEN` | Tên kho/người gửi hàng mặc định |
 | `NUTRIDALAT_KHO_SDT` | Số điện thoại liên hệ của kho lấy hàng |
 | `NUTRIDALAT_KHO_DIA_CHI` | Địa chỉ chi tiết kho lấy hàng |
+| `NUTRIDALAT_KHO_TINH_TEN` | Tên tỉnh/thành phố kho lấy hàng (mặc định `Lâm Đồng`) |
+| `NUTRIDALAT_KHO_HUYEN_TEN` | Tên quận/huyện kho lấy hàng cho đối tác 3 cấp (mặc định `Đà Lạt`) |
+| `NUTRIDALAT_KHO_PHUONG_TEN` | Tên phường/xã kho lấy hàng (mặc định `Phường 1`) |
 | `NUTRIDALAT_VAN_CHUYEN_TIMEOUT_MS` | Thời gian chờ tối đa (ms) khi gọi API hãng vận chuyển |
+| `NUTRIDALAT_NOI_BO_WEBHOOK_SECRET` | Secret xác thực webhook cho kênh `NOI_BO` (tùy chọn) |
 | `NUTRIDALAT_GHN_ENABLED` | Cho phép kích hoạt kết nối GHN (`true`/`false`) |
 | `NUTRIDALAT_GHN_SANDBOX` | Chọn môi trường GHN Sandbox (`true`) hoặc Production (`false`) |
 | `NUTRIDALAT_GHN_TOKEN` | Token xác thực API GHN (bảo mật) |
@@ -112,12 +116,17 @@ Tuyệt đối không hardcode secret/token trong mã nguồn hoặc file migrat
 | `NUTRIDALAT_GHN_FROM_WARD_ID_V2` | Mã phường/xã v2 lấy hàng trên GHN |
 | `NUTRIDALAT_GHN_FROM_DISTRICT_ID` | Mã quận/huyện lấy hàng GHN (tương thích chế độ 3 cấp) |
 | `NUTRIDALAT_GHN_FROM_WARD_CODE` | Mã phường/xã lấy hàng GHN (tương thích chế độ 3 cấp) |
-| `NUTRIDALAT_GHN_WEBHOOK_SECRET` | Secret xác thực webhook GHN gửi về (tùy chọn bảo mật thêm) |
+| `NUTRIDALAT_GHN_WEBHOOK_SECRET` | Secret xác thực webhook GHN gửi về (`X-Webhook-Secret` / HMAC `X-Webhook-Signature`) |
+| `NUTRIDALAT_GHN_API_BASE_URL` | URL gốc ghi đè cho GHN API (rỗng thì tự chọn Sandbox/Production, dùng khi chạy mock nội bộ) |
 | `NUTRIDALAT_GHTK_ENABLED` | Cho phép kích hoạt kết nối GHTK (`true`/`false`) |
 | `NUTRIDALAT_GHTK_SANDBOX` | Chọn môi trường GHTK Staging/Sandbox (`true`) hay Production (`false`) |
 | `NUTRIDALAT_GHTK_TOKEN` | Token xác thực API GHTK (bảo mật) |
 | `NUTRIDALAT_GHTK_PARTNER_CODE` | Mã `X-Client-Source` của GHTK (bảo mật) |
 | `NUTRIDALAT_GHTK_PICK_ADDRESS_ID` | Mã điểm lấy hàng cố định trên GHTK (tùy chọn) |
+| `NUTRIDALAT_GHTK_WEBHOOK_SECRET` | Secret xác thực webhook GHTK gửi về |
+| `NUTRIDALAT_GHTK_API_BASE_URL` | URL gốc ghi đè cho GHTK API (rỗng thì tự chọn Staging/Production) |
+
+> Xem thêm đối chiếu chi tiết cấu hình GHN, kiểm thử giả lập và hướng dẫn thao tác UI quản trị tại [van-chuyen-da-hang-moc-2.md](van-chuyen-da-hang-moc-2.md).
 
 ---
 
