@@ -40,7 +40,9 @@ public class NhanDonHangCuService {
                         && g.getRevokedAt() == null
                         && (g.getExpiresAt() == null || g.getExpiresAt().isAfter(java.time.OffsetDateTime.now())))
                 .orElseThrow(this::khongCoQuyen);
-        DonHangEntity don = donHangRepository.findById(grant.getDonHangId())
+        // Khóa dòng đơn trong suốt giao dịch để hai yêu cầu nhận cùng đơn
+        // không thể đồng thời thấy đơn chưa có chủ rồi ghi đè chủ của nhau.
+        DonHangEntity don = donHangRepository.findByIdWithLock(grant.getDonHangId())
                 .filter(d -> d.getMaDonHang().equals(request.maDonHang().trim()))
                 .orElseThrow(this::khongCoQuyen);
 
