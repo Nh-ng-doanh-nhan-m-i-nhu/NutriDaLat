@@ -12,6 +12,7 @@ import vn.nutridalat.backend.repository.*;
 import vn.nutridalat.backend.service.vanchuyen.CongVanChuyen;
 import vn.nutridalat.backend.service.vanchuyen.QuyDoiKienHangService;
 import vn.nutridalat.backend.service.vanchuyen.ThongSoKienHang;
+import vn.nutridalat.backend.service.vanchuyen.TrangThaiVanDonHelper;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -507,49 +508,108 @@ public class DonHangService {
         CongVanChuyen.KetQuaTraCuuVanDon kq = cong.traCuuVanDon(donHang, cauHinh);
         String trangThaiMoi = kq.trangThaiDoiTac();
 
+        if (!TrangThaiVanDonHelper.choPhepChuyen(
+                maHang, donHang.getTrangThaiVanDonDoiTac(), donHang.getTrangThai(), trangThaiMoi)) {
+            return donHang.getTrangThaiVanDonDoiTac();
+        }
+
         donHang.setTrangThaiVanDonDoiTac(trangThaiMoi);
         donHang.setUpdatedAt(OffsetDateTime.now());
         donHangRepository.save(donHang);
 
         lanGiaoHangRepository.findTopByDonHangIdOrderByLanThuDesc(donHangId).ifPresent(lg -> {
-            lg.setTrangThaiDoiTac(trangThaiMoi);
-            lanGiaoHangRepository.save(lg);
+            if (maHang.equalsIgnoreCase(lg.getMaHangVanChuyen())) {
+                lg.setTrangThaiDoiTac(trangThaiMoi);
+                lanGiaoHangRepository.save(lg);
+            }
         });
         return trangThaiMoi;
     }
 
+    public record KetQuaWebhook(
+            boolean daXuLyMoi,
+            boolean daCapNhatTrangThai,
+            String ketQuaXuLy,
+            String trangThaiHienTai,
+            String maVanDonDoiTac
+    ) {}
+
     /**
-     * Issue #43: Xử lý webhook cập nhật trạng thái từ hãng vận chuyển (idempotent theo maSuKien)
+     * Issue #43: Xử lý webhook cập nhật trạng thái từ hãng vận chuyển (idempotent, đúng phạm vi hãng, không lùi trạng thái)
      */
     @Transactional
-    public boolean xuLyWebhookVanChuyen(String maHang, String maSuKien, String maVanDonDoiTac, String trangThaiMoi, String payloadJson) {
-        String maHangChuan = maHang.trim().toUpperCase();
-        if (maSuKien != null && !maSuKien.isBlank()
-                && webhookVanChuyenRepository.findByMaHangVanChuyenAndMaSuKienNgoai(maHangChuan, maSuKien.trim()).isPresent()) {
-            return false; // Đã xử lý trước đó (idempotent)
+    public KetQuaWebhook xuLyWebhookVanChuyen(
+            String maHang,
+            String maSuKien,
+            String maVanDonDoiTac,
+            String trangThaiMoi,
+            String payloadJson
+    ) {
+        String maHangChuan = maHang.trim().toUpperCase(Locale.ROOT);
+        String maVanDonChuan = maVanDonDoiTac != null && !maVanDonDoiTac.isBlank() ? maVanDonDoiTac.trim() : null;
+        String maSuKienChuan = (maSuKien != null && !maSuKien.isBlank())
+                ? maSuKien.trim()
+                : "HASH:" + tinhSha256Hex(maHangChuan + "|" + (payloadJson != null ? payloadJson : ""));
+
+        Optional<NhatKyWebhookVanChuyenEntity> suKienCu =
+                webhookVanChuyenRepository.findByMaHangVanChuyenAndMaSuKienNgoai(maHangChuan, maSuKienChuan);
+        if (suKienCu.isPresent()) {
+            return new KetQuaWebhook(false, false, "TRUNG_LAP", suKienCu.get().getTrangThaiDoiTac(), maVanDonChuan);
         }
+
+        DonHangEntity donHang = maVanDonChuan != null
+                ? donHangRepository.findByMaVanDonDoiTacWithLock(maVanDonChuan).orElse(null)
+                : null;
+        if (donHang != null) {
+            String hangCuaDon = donHang.getMaHangVanChuyen() != null
+                    ? donHang.getMaHangVanChuyen().trim().toUpperCase(Locale.ROOT)
+                    : "NOI_BO";
+            if (!maHangChuan.equals(hangCuaDon)) {
+                throw new IllegalArgumentException(
+                        "Mã vận đơn " + maVanDonChuan + " thuộc hãng " + hangCuaDon
+                                + ", không khớp phạm vi webhook " + maHangChuan);
+            }
+        }
+
+        String trangThaiChuanMoi = TrangThaiVanDonHelper.chuanHoa(maHangChuan, trangThaiMoi);
 
         NhatKyWebhookVanChuyenEntity log = new NhatKyWebhookVanChuyenEntity();
         log.setMaHangVanChuyen(maHangChuan);
-        log.setMaSuKienNgoai(maSuKien != null && !maSuKien.isBlank() ? maSuKien.trim() : UUID.randomUUID().toString());
-        log.setMaVanDonDoiTac(maVanDonDoiTac);
+        log.setMaSuKienNgoai(maSuKienChuan);
+        log.setMaVanDonDoiTac(maVanDonChuan);
+        log.setDonHangId(donHang != null ? donHang.getId() : null);
         log.setTrangThaiDoiTac(trangThaiMoi);
+        log.setTrangThaiChuan(trangThaiChuanMoi);
         log.setNoiDungTho(payloadJson != null ? payloadJson : "{}");
-        webhookVanChuyenRepository.save(log);
 
-        if (maVanDonDoiTac != null && !maVanDonDoiTac.isBlank()) {
-            donHangRepository.findByMaVanDonDoiTac(maVanDonDoiTac.trim()).ifPresent(donHang -> {
-                donHang.setTrangThaiVanDonDoiTac(trangThaiMoi);
-                donHang.setUpdatedAt(OffsetDateTime.now());
-                donHangRepository.save(donHang);
-
-                lanGiaoHangRepository.findTopByDonHangIdOrderByLanThuDesc(donHang.getId()).ifPresent(lg -> {
-                    lg.setTrangThaiDoiTac(trangThaiMoi);
-                    lanGiaoHangRepository.save(lg);
-                });
-            });
+        if (donHang == null) {
+            log.setKetQuaXuLy("KHONG_TIM_THAY_DON");
+            webhookVanChuyenRepository.saveAndFlush(log);
+            return new KetQuaWebhook(true, false, "KHONG_TIM_THAY_DON", trangThaiMoi, maVanDonChuan);
         }
-        return true;
+
+        boolean choPhepCapNhat = TrangThaiVanDonHelper.choPhepChuyen(
+                maHangChuan, donHang.getTrangThaiVanDonDoiTac(), donHang.getTrangThai(), trangThaiMoi);
+        log.setKetQuaXuLy(choPhepCapNhat ? "DA_CAP_NHAT" : "BO_QUA_LUI_TRANG_THAI");
+        webhookVanChuyenRepository.saveAndFlush(log);
+
+        if (!choPhepCapNhat) {
+            return new KetQuaWebhook(
+                    false, false, "BO_QUA_LUI_TRANG_THAI",
+                    donHang.getTrangThaiVanDonDoiTac(), maVanDonChuan);
+        }
+
+        donHang.setTrangThaiVanDonDoiTac(trangThaiMoi);
+        donHang.setUpdatedAt(OffsetDateTime.now());
+        donHangRepository.save(donHang);
+
+        lanGiaoHangRepository.findTopByDonHangIdOrderByLanThuDesc(donHang.getId()).ifPresent(lg -> {
+            if (maHangChuan.equalsIgnoreCase(lg.getMaHangVanChuyen())) {
+                lg.setTrangThaiDoiTac(trangThaiMoi);
+                lanGiaoHangRepository.save(lg);
+            }
+        });
+        return new KetQuaWebhook(true, true, "DA_CAP_NHAT", trangThaiMoi, maVanDonChuan);
     }
 
     /**

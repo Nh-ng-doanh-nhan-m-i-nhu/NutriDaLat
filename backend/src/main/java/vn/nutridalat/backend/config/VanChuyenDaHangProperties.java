@@ -9,6 +9,7 @@ public class VanChuyenDaHangProperties {
 
     private long timeoutMs = 5000L;
     private Kho kho = new Kho();
+    private NoiBo noiBo = new NoiBo();
     private Ghn ghn = new Ghn();
     private Ghtk ghtk = new Ghtk();
 
@@ -16,10 +17,31 @@ public class VanChuyenDaHangProperties {
     public void setTimeoutMs(long timeoutMs) { this.timeoutMs = timeoutMs; }
     public Kho getKho() { return kho; }
     public void setKho(Kho kho) { this.kho = kho; }
+    public NoiBo getNoiBo() { return noiBo; }
+    public void setNoiBo(NoiBo noiBo) { this.noiBo = noiBo; }
     public Ghn getGhn() { return ghn; }
     public void setGhn(Ghn ghn) { this.ghn = ghn; }
     public Ghtk getGhtk() { return ghtk; }
     public void setGhtk(Ghtk ghtk) { this.ghtk = ghtk; }
+
+    public String resolveWebhookSecret(String maHang) {
+        if (maHang == null || maHang.isBlank()) {
+            return null;
+        }
+        return switch (maHang.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "GHN" -> ghn.getWebhookSecret();
+            case "GHTK" -> ghtk.getWebhookSecret();
+            case "NOI_BO" -> noiBo.getWebhookSecret();
+            default -> null;
+        };
+    }
+
+    public static class NoiBo {
+        private String webhookSecret = "";
+
+        public String getWebhookSecret() { return webhookSecret; }
+        public void setWebhookSecret(String webhookSecret) { this.webhookSecret = webhookSecret; }
+    }
 
     public static class Kho {
         private String ten = "NutriDaLat";
@@ -90,6 +112,7 @@ public class VanChuyenDaHangProperties {
         private String token = "";
         private String partnerCode = "";
         private String pickAddressId = "";
+        private String webhookSecret = "";
         private String apiBaseUrl = "";
 
         public boolean isEnabled() { return enabled; }
@@ -102,6 +125,8 @@ public class VanChuyenDaHangProperties {
         public void setPartnerCode(String partnerCode) { this.partnerCode = partnerCode; }
         public String getPickAddressId() { return pickAddressId; }
         public void setPickAddressId(String pickAddressId) { this.pickAddressId = pickAddressId; }
+        public String getWebhookSecret() { return webhookSecret; }
+        public void setWebhookSecret(String webhookSecret) { this.webhookSecret = webhookSecret; }
         public String getApiBaseUrl() { return apiBaseUrl; }
         public void setApiBaseUrl(String apiBaseUrl) { this.apiBaseUrl = apiBaseUrl; }
 

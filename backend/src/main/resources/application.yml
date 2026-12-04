@@ -60,6 +60,8 @@ nutridalat:
       tinh-thanh-ten: ${NUTRIDALAT_KHO_TINH_TEN:Lâm Đồng}
       quan-huyen-ten: ${NUTRIDALAT_KHO_HUYEN_TEN:Đà Lạt}
       phuong-xa-ten: ${NUTRIDALAT_KHO_PHUONG_TEN:Phường 1}
+    noi-bo:
+      webhook-secret: ${NUTRIDALAT_NOI_BO_WEBHOOK_SECRET:}
     ghn:
       enabled: ${NUTRIDALAT_GHN_ENABLED:false}
       sandbox: ${NUTRIDALAT_GHN_SANDBOX:true}
@@ -77,4 +79,5 @@ nutridalat:
       token: ${NUTRIDALAT_GHTK_TOKEN:}
       partner-code: ${NUTRIDALAT_GHTK_PARTNER_CODE:}
       pick-address-id: ${NUTRIDALAT_GHTK_PICK_ADDRESS_ID:}
+      webhook-secret: ${NUTRIDALAT_GHTK_WEBHOOK_SECRET:}
       api-base-url: ${NUTRIDALAT_GHTK_API_BASE_URL:}

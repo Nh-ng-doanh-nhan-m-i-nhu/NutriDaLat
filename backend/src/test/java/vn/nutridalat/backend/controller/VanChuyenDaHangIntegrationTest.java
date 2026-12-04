@@ -18,15 +18,23 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 import vn.nutridalat.backend.service.DonHangService;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -95,6 +103,9 @@ class VanChuyenDaHangIntegrationTest {
         }
     }
 
+    private static final String GHN_WEBHOOK_SECRET = "test-ghn-webhook-secret";
+    private static final String GHTK_WEBHOOK_SECRET = "test-ghtk-webhook-secret";
+
     @DynamicPropertySource
     static void registerGhnProps(DynamicPropertyRegistry registry) throws IOException {
         ensureMockGhnServerStarted();
@@ -102,6 +113,8 @@ class VanChuyenDaHangIntegrationTest {
         registry.add("nutridalat.van-chuyen.ghn.api-base-url", () -> "http://localhost:" + mockGhnPort);
         registry.add("nutridalat.van-chuyen.ghn.token", () -> "test-ghn-token");
         registry.add("nutridalat.van-chuyen.ghn.shop-id", () -> "123456");
+        registry.add("nutridalat.van-chuyen.ghn.webhook-secret", () -> GHN_WEBHOOK_SECRET);
+        registry.add("nutridalat.van-chuyen.ghtk.webhook-secret", () -> GHTK_WEBHOOK_SECRET);
     }
 
     @Autowired private MockMvc mockMvc;
@@ -116,6 +129,8 @@ class VanChuyenDaHangIntegrationTest {
     @Autowired private CauHinhHangVanChuyenRepository cauHinhHangRepository;
     @Autowired private AnhXaDiaGioiVanChuyenRepository anhXaRepository;
     @Autowired private DonHangRepository donHangRepository;
+    @Autowired private LanGiaoHangRepository lanGiaoHangRepository;
+    @Autowired private NhatKyWebhookVanChuyenRepository nhatKyWebhookRepository;
     @Autowired private TaiKhoanNoiBoRepository taiKhoanNoiBoRepository;
 
     private TinhThanhEntity tinh;
@@ -340,19 +355,232 @@ class VanChuyenDaHangIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.duLieu").value("delivering"));
 
-        // 6. Webhook idempotent
+        // 6. Webhook idempotent (có xác thực secret từ ENV)
         String webhookPayload = "{\"maSuKien\":\"EVT-GHN-1\",\"OrderCode\":\"GHN-MOCK-999\",\"Status\":\"delivered\"}";
         mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(webhookPayload))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.duLieu.daXuLyMoi").value(true));
+                .andExpect(jsonPath("$.duLieu.daXuLyMoi").value(true))
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(true));
 
         mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(webhookPayload))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.duLieu.daXuLyMoi").value(false));
+                .andExpect(jsonPath("$.duLieu.daXuLyMoi").value(false))
+                .andExpect(jsonPath("$.duLieu.ketQuaXuLy").value("TRUNG_LAP"));
+
+        // 7. Đồng bộ lại từ mock /detail ("delivering") không được kéo lùi trạng thái đã "delivered"
+        mockMvc.perform(post("/api/v1/quan-tri/don-hang/" + don.getId() + "/dong-bo-van-don"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu").value("delivered"));
+        assertEquals("delivered", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+    }
+
+    @Test
+    void webhookTuChoiKhiThieuHoacSaiXacThucVaSaiPhamViHang() throws Exception {
+        String maVanDon = "GHN-AUTH-" + UUID.randomUUID().toString().substring(0, 8);
+        DonHangEntity don = taoDonVanDonMau("GHN", maVanDon, "ready_to_pick");
+
+        String payload = "{\"maSuKien\":\"EVT-AUTH-" + UUID.randomUUID() + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"delivering\"}";
+
+        // 1. Thiếu header xác thực -> 401
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.thanhCong").value(false))
+                .andExpect(jsonPath("$.maLoi").value("THIEU_XAC_THUC_WEBHOOK"));
+
+        // 2. Sai token xác thực -> 401
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", "sai-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.maLoi").value("XAC_THUC_WEBHOOK_KHONG_HOP_LE"));
+
+        // 3. Sai chữ ký HMAC -> 401
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Signature", "sha256=0000deadbeef")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.maLoi").value("XAC_THUC_WEBHOOK_KHONG_HOP_LE"));
+
+        // 4. Hãng chưa cấu hình secret webhook -> 403
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/NOI_BO")
+                        .header("X-Webhook-Secret", "any")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.maLoi").value("WEBHOOK_CHUA_CAU_HINH_SECRET"));
+
+        // 5. Đúng secret GHTK nhưng gửi nhầm mã vận đơn của hãng GHN -> từ chối sai phạm vi hãng
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHTK")
+                        .header("X-Webhook-Secret", GHTK_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.thanhCong").value(false));
+
+        // Đảm bảo vận đơn GHN không hề bị thay đổi trạng thái
+        assertEquals("ready_to_pick", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+
+        // 6. Chữ ký HMAC hợp lệ -> 200 OK
+        String hmacSig = "sha256=" + tinhHmacHex(payload, GHN_WEBHOOK_SECRET);
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Signature", hmacSig)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(true));
+
+        assertEquals("delivering", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+    }
+
+    @Test
+    void webhookGuiLapVaGuiDongThoiKhongGhiTrung() throws Exception {
+        String maVanDon = "GHN-DUP-" + UUID.randomUUID().toString().substring(0, 8);
+        String maSuKien = "EVT-DUP-" + UUID.randomUUID().toString().substring(0, 8);
+        DonHangEntity don = taoDonVanDonMau("GHN", maVanDon, "ready_to_pick");
+        String payload = "{\"maSuKien\":\"" + maSuKien + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"delivering\"}";
+
+        CountDownLatch readyLatch = new CountDownLatch(2);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            var task = (java.util.concurrent.Callable<JsonNode>) () -> {
+                readyLatch.countDown();
+                assertTrue(startLatch.await(5, TimeUnit.SECONDS));
+                MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                                .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                        .andExpect(status().isOk())
+                        .andReturn();
+                return objectMapper.readTree(res.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("duLieu");
+            };
+            Future<JsonNode> f1 = pool.submit(task);
+            Future<JsonNode> f2 = pool.submit(task);
+            assertTrue(readyLatch.await(5, TimeUnit.SECONDS));
+            startLatch.countDown();
+
+            JsonNode r1 = f1.get(10, TimeUnit.SECONDS);
+            JsonNode r2 = f2.get(10, TimeUnit.SECONDS);
+            int soLanXuLyMoi = (r1.get("daXuLyMoi").asBoolean() ? 1 : 0) + (r2.get("daXuLyMoi").asBoolean() ? 1 : 0);
+            assertEquals(1, soLanXuLyMoi, "Gửi đồng thời cùng mã sự kiện chỉ được xử lý mới đúng 1 lần");
+        } finally {
+            pool.shutdownNow();
+        }
+
+        // Gửi lặp lại lần thứ 3 tuần tự -> idempotent
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daXuLyMoi").value(false))
+                .andExpect(jsonPath("$.duLieu.ketQuaXuLy").value("TRUNG_LAP"));
+
+        long soBanGhiNhatKy = nhatKyWebhookRepository.findAll().stream()
+                .filter(n -> "GHN".equals(n.getMaHangVanChuyen()) && maSuKien.equals(n.getMaSuKienNgoai()))
+                .count();
+        assertEquals(1L, soBanGhiNhatKy, "Không được ghi trùng 2 bản ghi nhật ký sự kiện");
+        assertEquals("delivering", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+    }
+
+    @Test
+    void webhookKhongLamLuiTrangThaiVanDon() throws Exception {
+        String maVanDon = "GHN-ORD-" + UUID.randomUUID().toString().substring(0, 8);
+        DonHangEntity don = taoDonVanDonMau("GHN", maVanDon, "picked");
+
+        // 1. Sự kiện trễ quay lùi về ready_to_pick -> bị bỏ qua
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maSuKien\":\"EVT-LATE-1-" + UUID.randomUUID() + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"ready_to_pick\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(false))
+                .andExpect(jsonPath("$.duLieu.ketQuaXuLy").value("BO_QUA_LUI_TRANG_THAI"));
+        assertEquals("picked", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+
+        // 2. Tiến tới delivered -> cập nhật thành công
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maSuKien\":\"EVT-DELIVERED-" + UUID.randomUUID() + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"delivered\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(true))
+                .andExpect(jsonPath("$.duLieu.trangThaiHienTai").value("delivered"));
+
+        // 3. Sự kiện trễ delivering hoặc cancel đến sau khi đã delivered -> không được kéo lùi/ghi đè
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maSuKien\":\"EVT-LATE-2-" + UUID.randomUUID() + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"delivering\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(false))
+                .andExpect(jsonPath("$.duLieu.ketQuaXuLy").value("BO_QUA_LUI_TRANG_THAI"));
+
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/webhook/GHN")
+                        .header("X-Webhook-Secret", GHN_WEBHOOK_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maSuKien\":\"EVT-LATE-CANCEL-" + UUID.randomUUID() + "\",\"OrderCode\":\"" + maVanDon + "\",\"Status\":\"cancel\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.daCapNhatTrangThai").value(false))
+                .andExpect(jsonPath("$.duLieu.ketQuaXuLy").value("BO_QUA_LUI_TRANG_THAI"));
+
+        assertEquals("delivered", donHangRepository.findById(don.getId()).orElseThrow().getTrangThaiVanDonDoiTac());
+        assertEquals("delivered", lanGiaoHangRepository.findTopByDonHangIdOrderByLanThuDesc(don.getId())
+                .orElseThrow().getTrangThaiDoiTac());
+    }
+
+    private DonHangEntity taoDonVanDonMau(String maHang, String maVanDon, String trangThaiDoiTac) {
+        DonHangEntity don = new DonHangEntity();
+        don.setMaDonHang("NDL-WH-" + UUID.randomUUID().toString().substring(0, 6));
+        don.setKhoaIdempotency(UUID.randomUUID().toString());
+        don.setHashYeuCau(UUID.randomUUID().toString());
+        don.setHoTenNguoiNhan("Khách Kiểm Thử");
+        don.setSoDienThoai("0987654321");
+        don.setTinhThanhId(tinh.getId());
+        don.setPhuongXaId(phuongXa.getId());
+        don.setTenTinhSnapshot(tinh.getTen());
+        don.setTenPhuongXaSnapshot(phuongXa.getTen());
+        don.setDiaChiChiTiet("12 Lê Đại Hành");
+        don.setTrangThai("DANG_GIAO");
+        don.setLoaiQuyTacPhi("HANG_VAN_CHUYEN");
+        don.setNguonKhoangCach("API_HANG");
+        don.setPhuongThucTinhPhi("HANG_VAN_CHUYEN");
+        don.setKhuVucVanChuyenSnapshot("DA_LAT_TEST");
+        don.setSoNgayGiaoMin((short) 1);
+        don.setSoNgayGiaoMax((short) 3);
+        don.setTienHang(BigDecimal.valueOf(120000));
+        don.setPhiVanChuyen(BigDecimal.valueOf(32000));
+        don.setTongCod(BigDecimal.valueOf(152000));
+        don.setMaHangVanChuyen(maHang);
+        don.setMaVanDonDoiTac(maVanDon);
+        don.setTrangThaiVanDonDoiTac(trangThaiDoiTac);
+        don = donHangRepository.save(don);
+
+        LanGiaoHangEntity lg = new LanGiaoHangEntity();
+        lg.setDonHangId(don.getId());
+        lg.setLanThu((short) 1);
+        lg.setKetQua("DANG_XU_LY");
+        lg.setMaHangVanChuyen(maHang);
+        lg.setMaVanDonDoiTac(maVanDon);
+        lg.setTrangThaiDoiTac(trangThaiDoiTac);
+        lanGiaoHangRepository.save(lg);
+        return don;
+    }
+
+    private static String tinhHmacHex(String data, String secret) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

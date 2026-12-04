@@ -4,7 +4,13 @@ import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "nhat_ky_webhook_van_chuyen")
+@Table(
+    name = "nhat_ky_webhook_van_chuyen",
+    uniqueConstraints = @UniqueConstraint(
+        name = "uq_nkwh_su_kien",
+        columnNames = {"ma_hang_van_chuyen", "ma_su_kien_ngoai"}
+    )
+)
 public class NhatKyWebhookVanChuyenEntity {
 
     @Id
