@@ -1,6 +1,8 @@
 package vn.nutridalat.backend.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -31,6 +33,25 @@ public class LanGiaoHangEntity {
 
     @Column(name = "actor_tai_khoan_id")
     private Long actorTaiKhoanId;
+
+    @Column(name = "ma_hang_van_chuyen", nullable = false, length = 32)
+    private String maHangVanChuyen = "NOI_BO";
+
+    @Column(name = "ma_dich_vu_van_chuyen", length = 64)
+    private String maDichVuVanChuyen;
+
+    @Column(name = "ma_van_don_doi_tac", length = 80)
+    private String maVanDonDoiTac;
+
+    @Column(name = "trang_thai_doi_tac", length = 40)
+    private String trangThaiDoiTac;
+
+    @Column(name = "duong_dan_in_nhan", columnDefinition = "text")
+    private String duongDanInNhan;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "du_lieu_doi_tac", columnDefinition = "jsonb")
+    private String duLieuDoiTac;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
@@ -68,6 +89,24 @@ public class LanGiaoHangEntity {
 
     public Long getActorTaiKhoanId() { return actorTaiKhoanId; }
     public void setActorTaiKhoanId(Long actorTaiKhoanId) { this.actorTaiKhoanId = actorTaiKhoanId; }
+
+    public String getMaHangVanChuyen() { return maHangVanChuyen; }
+    public void setMaHangVanChuyen(String maHangVanChuyen) { this.maHangVanChuyen = maHangVanChuyen; }
+
+    public String getMaDichVuVanChuyen() { return maDichVuVanChuyen; }
+    public void setMaDichVuVanChuyen(String maDichVuVanChuyen) { this.maDichVuVanChuyen = maDichVuVanChuyen; }
+
+    public String getMaVanDonDoiTac() { return maVanDonDoiTac; }
+    public void setMaVanDonDoiTac(String maVanDonDoiTac) { this.maVanDonDoiTac = maVanDonDoiTac; }
+
+    public String getTrangThaiDoiTac() { return trangThaiDoiTac; }
+    public void setTrangThaiDoiTac(String trangThaiDoiTac) { this.trangThaiDoiTac = trangThaiDoiTac; }
+
+    public String getDuongDanInNhan() { return duongDanInNhan; }
+    public void setDuongDanInNhan(String duongDanInNhan) { this.duongDanInNhan = duongDanInNhan; }
+
+    public String getDuLieuDoiTac() { return duLieuDoiTac; }
+    public void setDuLieuDoiTac(String duLieuDoiTac) { this.duLieuDoiTac = duLieuDoiTac; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

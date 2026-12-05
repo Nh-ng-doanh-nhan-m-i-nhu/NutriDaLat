@@ -37,6 +37,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
     private final QuyenTruyCapDonHangRepository quyenTruyCapRepository;
     private final LichSuDonHangRepository lichSuDonHangRepository;
     private final KhuyenMaiRepository khuyenMaiRepository;
+    private final CauHinhHangVanChuyenRepository hangVanChuyenRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DuLieuKhoiTaoLocal(
@@ -56,6 +57,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
             QuyenTruyCapDonHangRepository quyenTruyCapRepository,
             LichSuDonHangRepository lichSuDonHangRepository,
             KhuyenMaiRepository khuyenMaiRepository,
+            CauHinhHangVanChuyenRepository hangVanChuyenRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.vaiTroRepository = vaiTroRepository;
@@ -74,6 +76,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         this.quyenTruyCapRepository = quyenTruyCapRepository;
         this.lichSuDonHangRepository = lichSuDonHangRepository;
         this.khuyenMaiRepository = khuyenMaiRepository;
+        this.hangVanChuyenRepository = hangVanChuyenRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -239,6 +242,16 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
             b.setHieuLucTu(OffsetDateTime.now().minusDays(30));
             bangPhiRepository.save(b);
         }
+
+        taoHangVanChuyenNeuChuaCo("NOI_BO", "Giao hàng nội bộ NutriDaLat", true, true, false,
+                "TIEU_CHUAN", "Giao hàng tiêu chuẩn NutriDaLat", 1,
+                "Sử dụng công thức bước km Geoapify và biểu phí vùng dự phòng.");
+        taoHangVanChuyenNeuChuaCo("GHN", "Giao Hàng Nhanh (GHN)", false, false, true,
+                "2", "Hàng nhẹ (Chuẩn GHN)", 2,
+                "Hỗ trợ địa giới 2 cấp mới và Sandbox 5sao.ghn.dev.");
+        taoHangVanChuyenNeuChuaCo("GHTK", "Giao Hàng Tiết Kiệm (GHTK)", false, false, true,
+                "ROAD", "Giao chuẩn đường bộ GHTK", 3,
+                "Adapter sẵn sàng kết nối Staging/Production GHTK.");
 
         // 4. 5 Danh mục sản phẩm cốt lõi
         DanhMucEntity dmTra = taoDanhMuc("Trà Đà Lạt", "tra-da-lat", "Trà Atiso thanh nhiệt, trà ô long Cầu Đất thơm nồng thượng hạng.", 1);
@@ -1077,5 +1090,26 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         lichSuDonHangRepository.save(ls);
 
         return savedD;
+    }
+
+    private void taoHangVanChuyenNeuChuaCo(
+            String maHang, String tenHang, boolean dangBat, boolean macDinh, boolean sandbox,
+            String maDichVu, String tenDichVu, int thuTu, String ghiChu
+    ) {
+        if (hangVanChuyenRepository.findByMaHang(maHang).isPresent()) {
+            return;
+        }
+        CauHinhHangVanChuyenEntity entity = new CauHinhHangVanChuyenEntity();
+        entity.setMaHang(maHang);
+        entity.setTenHang(tenHang);
+        entity.setDangBat(dangBat);
+        entity.setMacDinh(macDinh);
+        entity.setCheDoSandbox(sandbox);
+        entity.setHoTroCod(true);
+        entity.setMaDichVuMacDinh(maDichVu);
+        entity.setTenDichVuMacDinh(tenDichVu);
+        entity.setThuTu(thuTu);
+        entity.setGhiChuCauHinh(ghiChu);
+        hangVanChuyenRepository.save(entity);
     }
 }

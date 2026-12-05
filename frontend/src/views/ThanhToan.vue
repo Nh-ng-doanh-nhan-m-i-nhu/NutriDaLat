@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import TheThanhToanVietQr from '@/components/TheThanhToanVietQr.vue'
 import {
   Truck,
   ShieldCheck,
@@ -19,7 +20,10 @@ import { useGioHangStore } from '@/stores/gioHang'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
 const router = useRouter()
+const route = useRoute()
 const gioHangStore = useGioHangStore()
+const dangHienMaVietQr = computed(() => route.query.thanhToan === 'vietqr')
+const tokenVietQr = computed(() => typeof route.query.token === 'string' ? route.query.token : '')
 
 // Dữ liệu biểu mẫu
 const hoTen = ref('')
@@ -44,6 +48,15 @@ const dangGuiDon = ref(false)
 const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
+const cacCongThanhToan = ref([])
+const thanhToanOnline = computed(() => phuongThucThanhToan.value !== 'COD')
+const nhanTongThanhToan = computed(() =>
+  thanhToanOnline.value ? 'Tổng thanh toán online' : 'Tổng tiền khi nhận hàng',
+)
+const nhanNutDatHang = computed(() =>
+  phuongThucThanhToan.value === 'VIETQR' ? 'Đặt hàng và lấy mã VietQR'
+    : thanhToanOnline.value ? 'Đặt hàng và tiếp tục thanh toán' : 'Đặt hàng COD',
+)
 
 // Tính tổng tiền thanh toán cuối cùng
 const tongCod = computed(() => {
@@ -216,18 +229,19 @@ async function xacNhanDatHang() {
       // Đặt hàng thành công!
       const billToken = res.duLieu.billToken || ''
       const maDonHang = res.duLieu.maDonHang
+      if (payload.phuongThucThanhToan === 'VIETQR') {
+        await router.replace({
+          name: 'thanh-toan',
+          query: { thanhToan: 'vietqr', token: billToken || undefined },
+        })
+      } else {
+        await router.push({
+          name: 'tra-cuu-don-hang',
+          query: { token: billToken, maDonHang, datThanhCong: 'true' },
+        })
+      }
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
-
-      // Dự án mặc định 100% COD đồng kiểm
-      router.push({
-        path: '/tra-cuu-don-hang',
-        query: {
-          token: billToken,
-          maDonHang: maDonHang,
-          datThanhCong: 'true',
-        },
-      })
     }
   } catch (err) {
     if (err instanceof LoiApi && err.maTrangThai === 409) {
@@ -244,10 +258,14 @@ async function xacNhanDatHang() {
 }
 
 onMounted(() => {
+  if (dangHienMaVietQr.value) return
   if (gioHangStore.danhSachMuc.length === 0) {
     router.replace('/gio-hang')
   } else {
     taiDanhSachTinhThanh()
+    goiApi('/cong-khai/thanh-toan/phuong-thuc')
+      .then((res) => { cacCongThanhToan.value = res.duLieu || [] })
+      .catch(() => { cacCongThanhToan.value = [] })
   }
 })
 </script>
@@ -262,12 +280,12 @@ onMounted(() => {
           <span aria-current="step">Thanh toán</span>
         </nav>
         <h1 class="tieu-de-cua-hang mb-2">Thanh toán</h1>
-        <p class="mo-ta-cua-hang">Điền địa chỉ để xem phí giao hàng. Bạn thanh toán khi nhận hàng.</p>
+        <p v-if="!dangHienMaVietQr" class="mo-ta-cua-hang">Điền thông tin giao hàng và chọn phương thức thanh toán.</p>
       </div>
 
       <div class="row g-4">
         <!-- Cột Form nhập địa chỉ giao hàng -->
-        <div class="col-12 col-lg-7">
+        <div v-if="!dangHienMaVietQr" class="col-12 col-lg-7">
           <div class="card border-0 shadow-sm card-bo-goc p-4 mb-4">
             <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
               <MapPin :size="20" class="text-success" />
@@ -328,7 +346,7 @@ onMounted(() => {
                     />
                   </div>
                   <small class="text-muted" style="font-size: 0.72rem;">
-                    Bưu tá sẽ gọi số này trước khi giao hàng và nhận tiền COD.
+                    Bưu tá sẽ gọi số này trước khi giao hàng.
                   </small>
                 </div>
 
@@ -457,7 +475,7 @@ onMounted(() => {
                 />
                 <label for="cod" class="form-check-label w-100 cursor-pointer">
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <span class="fw-bold text-success fs-6">Thanh toán tiền mặt khi nhận hàng (COD)</span>
+                    <span class="fw-bold text-success fs-6">Thanh toán khi nhận hàng (COD)</span>
                     <span class="badge bg-success-subtle text-success border border-success">Đồng kiểm 100%</span>
                   </div>
                   <p class="text-muted small mb-2 mt-1">
@@ -477,13 +495,35 @@ onMounted(() => {
                 </label>
               </div>
             </div>
+            <div v-for="cong in cacCongThanhToan" :key="cong.ma" class="mt-3 p-3 border rounded-3 bg-white">
+              <div class="d-flex align-items-start gap-3">
+                <input :id="cong.ma.toLowerCase()" v-model="phuongThucThanhToan" type="radio"
+                  name="pttt" :value="cong.ma" class="form-check-input mt-1" />
+                <label :for="cong.ma.toLowerCase()" class="form-check-label w-100 cursor-pointer">
+                  <span class="fw-bold text-success fs-6">Thanh toán online · {{ cong.ten }}</span>
+                  <span class="d-block small text-muted mt-1">
+                    {{ cong.ma === 'VIETQR' ? 'Quét mã thử nghiệm của đơn để trình diễn luồng đặt hàng.'
+                      : 'Hoàn tất giao dịch trên trang thanh toán của nhà cung cấp.' }}
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Cột Tóm tắt đơn hàng & Cước vận chuyển Real-time -->
+        <div v-else class="col-12 col-lg-7">
+          <div class="card card-bo-goc p-4">
+            <h2 class="h5 fw-bold mb-2">Thanh toán online</h2>
+            <p class="small text-muted mb-0">Mã VietQR và số tiền cần thanh toán nằm trong khung Đơn hàng của bạn.</p>
+          </div>
+        </div>
+
+        <!-- Cột tóm tắt đơn hàng và thanh toán -->
         <div class="col-12 col-lg-5">
           <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
             <h2 class="mb-3">Đơn hàng của bạn</h2>
+            <TheThanhToanVietQr v-if="dangHienMaVietQr" :token="tokenVietQr" trong-checkout />
+            <div v-else>
 
             <!-- Danh sách rút gọn các sản phẩm -->
             <div class="d-flex flex-column gap-2 mb-3 max-h-240 overflow-auto pe-1">
@@ -495,7 +535,7 @@ onMounted(() => {
                 <div class="d-flex align-items-center gap-2">
                   <img
                     :src="item.anhDaiDien || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=100&q=80'"
-                    class="rounded object-fit-cover"
+                    class="anh-san-pham-checkout rounded object-fit-cover"
                     style="width: 44px; height: 44px;"
                     alt=""
                   />
@@ -553,7 +593,7 @@ onMounted(() => {
 
             <!-- Tổng tiền thanh toán -->
             <div class="d-flex justify-content-between align-items-baseline mb-4">
-              <span class="fw-bold">Tổng tiền COD nhận hàng:</span>
+              <span class="fw-bold">{{ nhanTongThanhToan }}</span>
               <span class="h3 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(tongCod) }}
               </span>
@@ -569,13 +609,16 @@ onMounted(() => {
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else>Đặt hàng COD</span>
+              <span v-else>{{ nhanNutDatHang }}</span>
             </button>
 
             <div class="text-center mt-3">
               <small class="text-muted" style="font-size: 0.75rem;">
-                Nhân viên chăm sóc khách hàng NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn và tiến hành đóng gói.
+                {{ thanhToanOnline
+                  ? 'Mã VietQR sẽ hiển thị ngay trong khung này sau khi tạo đơn.'
+                  : 'Nhân viên NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn.' }}
               </small>
+            </div>
             </div>
           </div>
         </div>
@@ -616,5 +659,5 @@ onMounted(() => {
 .thanh-toan .form-control, .thanh-toan .form-select { border-color:#bfc9be; }
 .thanh-toan .form-control:focus, .thanh-toan .form-select:focus { border-color:#4a7655; box-shadow:0 0 0 3px #244f381a; }
 
-.thanh-toan .khoi-thanh-toan-don img { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
+.thanh-toan .anh-san-pham-checkout { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
 </style>

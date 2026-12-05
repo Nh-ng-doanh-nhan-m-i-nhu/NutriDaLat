@@ -119,14 +119,76 @@ class FlywayPostgreSqlIntegrationTest {
         }
     }
 
-    @Test
-    @DisplayName("Flyway V1–V4 tạo đủ 30 bảng nghiệp vụ")
+        @Test
+    @DisplayName("Flyway V1-V4 va V20 tao du 33 bang nghiep vu")
     void flyway() throws SQLException {
-        assertEquals(4, docSo("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success"));
-        assertEquals(30, docSo("""
-                SELECT count(*) FROM information_schema.tables
-                WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
+        assertTrue(docSo("""
+                SELECT count(*) FROM flyway_schema_history
+                WHERE success
+                """) > 0);
+
+        assertEquals(4, docSo("""
+                SELECT count(*) FROM flyway_schema_history
+                WHERE version IN ('1', '2', '3', '4') AND success
                 """));
+
+        assertEquals(1, docSo("""
+                SELECT count(*) FROM flyway_schema_history
+                WHERE version = '20' AND success
+                """));
+
+        assertEquals(33, docSo("""
+                SELECT count(*) FROM information_schema.tables
+                WHERE table_schema = current_schema()
+                  AND table_type = 'BASE TABLE'
+                  AND table_name <> 'flyway_schema_history'
+                """));
+    }
+
+    @Test
+    @DisplayName("Đơn vãng lai giữ chủ đơn rỗng; đơn đã xác thực có thể gắn tài khoản")
+    void donHangVangLaiVaDonCoTaiKhoanKhach() throws SQLException {
+        assertEquals(1, docSo("""
+                SELECT count(*) FROM don_hang
+                WHERE id = ? AND tai_khoan_khach_hang_id IS NULL
+                """, donA));
+
+        long taiKhoanKhach = docSo("""
+                INSERT INTO tai_khoan_khach_hang (email, so_dien_thoai, mat_khau_hash, ho_ten)
+                VALUES (?, ?, 'test-only-hash', 'Khach thu')
+                RETURNING id
+                """, maThu + "@example.test", "0900000000");
+
+        assertEquals(taiKhoanKhach, docSo("""
+                UPDATE don_hang SET tai_khoan_khach_hang_id = ?
+                WHERE id = ? RETURNING tai_khoan_khach_hang_id
+                """, taiKhoanKhach, donA));
+    }
+
+    @Test
+    @DisplayName("Phiên và mã giao dịch thanh toán trực tuyến phải duy nhất")
+    void phienVaMaGiaoDichOnlinePhaiDuyNhat() throws SQLException {
+        String capNhatPhien = """
+                UPDATE don_hang SET phuong_thuc_thanh_toan = 'ZALOPAY',
+                    thanh_toan_ma_phien = ?, thanh_toan_trang_thai = 'CHO_THANH_TOAN' WHERE id = ?
+                """;
+
+        long donAOnline = taoDon(maThu + "-online-a");
+        long donBOnline = taoDon(maThu + "-online-b");
+
+        chaySql(capNhatPhien, maThu + "-phien-a", donAOnline);
+        kiemTraTuChoi("23505", "uq_thanh_toan_ma_phien",
+                capNhatPhien, maThu + "-phien-a", donBOnline);
+        chaySql(capNhatPhien, maThu + "-phien-b", donBOnline);
+
+        String xacNhan = """
+                UPDATE don_hang SET thanh_toan_trang_thai = 'DA_THANH_TOAN',
+                    thanh_toan_ma_giao_dich = ?, thanh_toan_xac_nhan_at = now() WHERE id = ?
+                """;
+
+        chaySql(xacNhan, maThu + "-giao-dich", donAOnline);
+        kiemTraTuChoi("23505", "uq_thanh_toan_ma_giao_dich",
+                xacNhan, maThu + "-giao-dich", donBOnline);
     }
 
     @Test
