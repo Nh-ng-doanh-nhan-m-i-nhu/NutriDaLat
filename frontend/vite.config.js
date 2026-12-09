@@ -3,9 +3,10 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+const tenModule = 'virtual:thu-vien-anh-san-pham'
+const moduleNoiBo = '\0' + tenModule
+
 function thuVienAnhSanPham() {
-  const tenModule = 'virtual:thu-vien-anh-san-pham'
-  const moduleNoiBo = '\0' + tenModule
   const manifest = fileURLToPath(new URL('./public/products/manifest.json', import.meta.url))
 
   return {
@@ -33,6 +34,15 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id === moduleNoiBo) return 'thu-vien-anh-san-pham'
+        },
+      },
     },
   },
   server: {
