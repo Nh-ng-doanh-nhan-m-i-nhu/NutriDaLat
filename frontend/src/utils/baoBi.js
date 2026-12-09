@@ -47,6 +47,13 @@ export function anhTrongGio(muc) {
   return anhChinhTheoSku.get(muc.sku)?.srcNho || anhSanPhamHienCo(muc.anhDaiDien)
 }
 
+export function tenTrongGio(muc) {
+  if (/\bdalatfarm\b/i.test(muc.tenSanPham)) {
+    return anhChinhTheoSku.get(muc.sku)?.tenNgan ?? muc.tenSanPham
+  }
+  return muc.tenSanPham
+}
+
 const skuDaiDien = {
   'tra-da-lat': 'OLONG-KT-250G',
   'ca-phe-cau-dat': 'CF-CULI-250H',

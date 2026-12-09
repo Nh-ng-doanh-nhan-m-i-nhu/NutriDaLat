@@ -16,7 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
-import { anhTrongGio, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { anhTrongGio, laAnhMinhHoaAi, tenTrongGio } from '@/utils/baoBi'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
 const router = useRouter()
@@ -503,7 +503,7 @@ onMounted(() => {
                   />
                   <div>
                     <div class="fw-bold small text-truncate" style="max-width: 170px;">
-                      {{ item.tenSanPham }}
+                      {{ tenTrongGio(item) }}
                     </div>
                     <small class="text-muted d-block" style="font-size: 0.72rem;">
                       {{ item.tenBienThe }} &times; {{ item.soLuong }}

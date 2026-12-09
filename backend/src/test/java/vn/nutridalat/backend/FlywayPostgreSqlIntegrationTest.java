@@ -8,7 +8,9 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.nutridalat.backend.service.DonHangService;
@@ -127,6 +129,39 @@ class FlywayPostgreSqlIntegrationTest {
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
                 """));
+    }
+
+    @Test
+    @DisplayName("Chuẩn hóa đúng tên mẫu cũ và bảo toàn bản ghi khác")
+    void chuanHoaTenSanPham() throws SQLException {
+        String script = "R__chuan_hoa_ten_san_pham_nutridalat.sql";
+        assertEquals(1, docSo("SELECT count(*) FROM flyway_schema_history WHERE script = ? AND success", script));
+        String tenCu = "Granola Siêu Hạt Nướng Mật Ong DalatFarm";
+        String slug = "granola-sieu-hat-nuong-mat-ong";
+        chaySql("UPDATE san_pham SET ten = ?, slug = ? WHERE id = ?", tenCu, slug, sanPham);
+
+        String themSanPham = """
+                INSERT INTO san_pham (danh_muc_id, ten, slug, trang_thai, deleted_at)
+                VALUES (?, ?, ?, 'CONG_KHAI', ?)
+                """;
+        chaySql(themSanPham, danhMuc, "Cà phê muối phiên bản cửa hàng", "ca-phe-muoi-hoa-tan-dalatfarm", null);
+        chaySql(themSanPham, danhMuc, tenCu, maThu + "-ngoai-danh-muc", null);
+        chaySql(themSanPham, danhMuc, "Hồng Trà Hoa Hồng DalatFarm", "hong-tra-hoa-hong-dalatfarm",
+                java.time.OffsetDateTime.now());
+
+        ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/" + script));
+        ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/" + script));
+
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE id = ? AND slug = ? AND ten = ?",
+                sanPham, slug, "Granola mật ong"));
+        assertEquals(1, docSo("SELECT count(*) FROM bien_the_san_pham WHERE id = ? AND san_pham_id = ?",
+                bienThe, sanPham));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                "ca-phe-muoi-hoa-tan-dalatfarm", "Cà phê muối phiên bản cửa hàng"));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                maThu + "-ngoai-danh-muc", tenCu));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ? AND deleted_at IS NOT NULL",
+                "hong-tra-hoa-hong-dalatfarm", "Hồng Trà Hoa Hồng DalatFarm"));
     }
 
     @Test

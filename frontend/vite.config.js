@@ -20,9 +20,10 @@ function thuVienAnhSanPham() {
       const { images } = JSON.parse(readFileSync(manifest, 'utf8'))
       const anhCongKhai = images
         .filter(anh => anh.dataStatus === 'existing' && anh.variant.sku && anh.files.webp)
-        .map(({ slug, type, variant, files }) => ({
+        .map(({ slug, name, type, variant, files }) => ({
           slug, sku: variant.sku, loai: type,
           src: files.webp, srcNho: files.thumbnail, srcTachNen: files.cutout,
+          ...(type === 'hero' ? { tenNgan: name } : {}),
         }))
       return 'export default ' + JSON.stringify(anhCongKhai)
     },

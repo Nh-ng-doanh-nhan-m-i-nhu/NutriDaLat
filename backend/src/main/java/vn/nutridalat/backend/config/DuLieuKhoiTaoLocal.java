@@ -311,11 +311,11 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp8.getId(), "Hộp tròn 1kg biếu tặng cao cấp", "MACCA-1KG", "Hộp quà 1kg + 2 dụng cụ", BigDecimal.valueOf(330000), 60);
 
         // =========================================================================
-        // CÁC SẢN PHẨM & BIẾN THỂ BỔ SUNG TOÀN DIỆN TỪ DALATFARM (TRỪ HỘP QUÀ)
+        // Danh mục đặc sản và quy cách đóng gói bổ sung
         // =========================================================================
 
-        // SP 9: Hồng Trà Hoa Hồng DalatFarm (Trà Đà Lạt)
-        SanPhamEntity sp9 = taoSanPham(dmTra.getId(), "Hồng Trà Hoa Hồng DalatFarm", "hong-tra-hoa-hong-dalatfarm",
+        // SP 9: Hồng trà hoa hồng (Trà Đà Lạt)
+        SanPhamEntity sp9 = taoSanPham(dmTra.getId(), "Hồng trà hoa hồng", "hong-tra-hoa-hong-dalatfarm",
                 "Hương thơm nồng nàn từ cánh hoa hồng Pháp Đà Lạt ủ cùng búp trà đen Cầu Đất lên men truyền thống.",
                 "Sự kết hợp tinh tế giữa búp trà đen thu hái tại đồi chè Cầu Đất và những cánh hoa hồng tươi hữu cơ Đà Lạt. Vị chát thanh thoát quyện cùng hương hoa hồng nồng nàn dịu ngọt giúp thư giãn tinh thần và dưỡng da từ bên trong.",
                 "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?auto=format&fit=crop&w=600&q=80");
@@ -362,8 +362,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp14.getId(), "Gói hạt rang 250g", "CF-CULI-250H", "Gói zip có van 250g (Hạt)", BigDecimal.valueOf(160000), 65);
         taoBienThe(sp14.getId(), "Gói bột 500g", "CF-CULI-500B", "Gói zip có van 500g (Bột)", BigDecimal.valueOf(300000), 55);
 
-        // SP 15: Trà Sữa Matcha Latte Hòa Tan DalatFarm (Matcha & liên quan)
-        SanPhamEntity sp15 = taoSanPham(dmMatcha.getId(), "Trà Sữa Matcha Latte Hòa Tan DalatFarm", "tra-sua-matcha-latte-hoa-tan",
+        // SP 15: Matcha latte (Matcha và các dòng liên quan)
+        SanPhamEntity sp15 = taoSanPham(dmMatcha.getId(), "Matcha latte", "tra-sua-matcha-latte-hoa-tan",
                 "Matcha non Cầu Đất hòa quyện cùng sữa béo thơm dịu mát, chỉ mất 30 giây để có ly latte chuẩn quán.",
                 "Sử dụng bột matcha vụ xuân nguyên chất kết hợp với bột kem sữa thực vật cao cấp, không chất tạo màu hóa học, vị ngọt êm dịu, dùng nóng hoặc lạnh đều thơm ngon.",
                 "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=600&q=80");
@@ -378,8 +378,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp16.getId(), "Túi zip 250g", "CACAO-250G", "Túi zip tráng bạc 250g", BigDecimal.valueOf(115000), 95);
         taoBienThe(sp16.getId(), "Hũ pet 500g", "CACAO-500G", "Hũ pet nắp nhôm 500g", BigDecimal.valueOf(210000), 60);
 
-        // SP 17: Hồng Chẻ Sấy Dẻo Tự Nhiên DalatFarm (Trái cây sấy & mứt)
-        SanPhamEntity sp17 = taoSanPham(dmSayMut.getId(), "Hồng Chẻ Sấy Dẻo Tự Nhiên DalatFarm", "hong-che-say-deo-tu-nhien",
+        // SP 17: Hồng chẻ sấy dẻo (Trái cây sấy và mứt)
+        SanPhamEntity sp17 = taoSanPham(dmSayMut.getId(), "Hồng chẻ sấy dẻo", "hong-che-say-deo-tu-nhien",
                 "Quả hồng chín cây chẻ múi cau sấy dẻo nhiệt thấp, ngọt thanh tự nhiên, dẻo quánh thơm lừng.",
                 "Được làm từ những quả hồng trứng chín đỏ mọng nước tại Đơn Dương, chẻ múi cau và sấy dẻo chậm trong 48 giờ. Giữ nguyên vị ngọt thanh mật hồng, không gắt, dẻo mềm đầu lưỡi.",
                 "https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=600&q=80");
@@ -396,7 +396,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp18.getId(), "Hộp thiếc 500g sang trọng", "XOAI-500G", "Hộp thiếc 500g", BigDecimal.valueOf(185000), 65);
 
         // SP 19: Mít Sấy Giòn Nguyên Miếng Cầu Đất (Trái cây sấy & mứt)
-        SanPhamEntity sp19 = taoSanPham(dmSayMut.getId(), "Mít Sấy Giòn Nguyên Miếng DalatFarm", "mit-say-gion-nguyen-mieng",
+        SanPhamEntity sp19 = taoSanPham(dmSayMut.getId(), "Mít sấy giòn", "mit-say-gion-nguyen-mieng",
                 "Mít nghệ sấy chân không giòn rụm, vàng tươi, thơm ngát đặc trưng không ngấm dầu mỡ.",
                 "Công nghệ sấy chân không hiện đại giúp từng múi mít vàng óng giữ được độ giòn xốp tự nhiên, vị ngọt đậm đà mà không gây ngấy dầu mỡ.",
                 "https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=600&q=80");
@@ -412,8 +412,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp20.getId(), "Túi hút chân không 250g", "KHOAI-250G", "Túi hút chân không 250g", BigDecimal.valueOf(65000), 110);
         taoBienThe(sp20.getId(), "Túi 500g tiết kiệm", "KHOAI-500G", "Túi hút chân không 500g", BigDecimal.valueOf(120000), 70);
 
-        // SP 21: Mứt Vỏ Bưởi Chanh Dây DalatFarm (Trái cây sấy & mứt)
-        SanPhamEntity sp21 = taoSanPham(dmSayMut.getId(), "Mứt Vỏ Bưởi Chanh Dây DalatFarm", "mut-vo-buoi-chanh-day",
+        // SP 21: Mứt vỏ bưởi chanh dây (Trái cây sấy và mứt)
+        SanPhamEntity sp21 = taoSanPham(dmSayMut.getId(), "Mứt vỏ bưởi chanh dây", "mut-vo-buoi-chanh-day",
                 "Vỏ bưởi sấy dẻo ngâm dịch chanh dây Đà Lạt chua thanh the nhẹ, hỗ trợ giảm ho và giữ dáng.",
                 "Khử vị đắng bằng phương pháp tự nhiên, kết hợp vị chua thơm thanh mát của chanh dây Đơn Dương. Món ăn vặt thơm the dễ chịu, giàu tinh dầu bưởi tốt cho cổ họng.",
                 "https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=600&q=80");
@@ -428,8 +428,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp22.getId(), "Túi zip 250g", "CHUOI-250G", "Túi zip 250g", BigDecimal.valueOf(50000), 130);
         taoBienThe(sp22.getId(), "Hộp 500g", "CHUOI-500G", "Hộp 500g", BigDecimal.valueOf(95000), 90);
 
-        // SP 23: Hạt Bí DalatFarm Rang Củi Tự Nhiên (Hạt dinh dưỡng)
-        SanPhamEntity sp23 = taoSanPham(dmHat.getId(), "Hạt Bí DalatFarm Rang Củi Tự Nhiên", "hat-bi-dalatfarm-rang-cui",
+        // SP 23: Hạt bí rang củi (Hạt dinh dưỡng)
+        SanPhamEntity sp23 = taoSanPham(dmHat.getId(), "Hạt bí rang củi", "hat-bi-dalatfarm-rang-cui",
                 "Hạt bí nếp hạt mẩy đều, rang củi thủ công không tẩm phẩm màu, vị bùi thơm ngậy.",
                 "Hạt bí được thu gom từ các vườn bí đỏ cao nguyên, phơi ráo và rang củi giữ độ bùi thơm giòn tan tự nhiên. Giàu kẽm, magie và chất chống oxy hóa cho sức khỏe gia đình.",
                 "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80");
@@ -483,7 +483,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp29.getId(), "Hũ thủy tinh 80g", "TRA-CUC-80G", "Hũ thủy tinh 80g", BigDecimal.valueOf(95000), 100);
         taoBienThe(sp29.getId(), "Túi zip 200g", "TRA-CUC-200G", "Túi zip 200g", BigDecimal.valueOf(190000), 70);
 
-        // SP 30: Trà Gừng Mật Ong Hòa Tan DalatFarm
+        // SP 30: Trà gừng mật ong hòa tan
         SanPhamEntity sp30 = taoSanPham(dmTra.getId(), "Trà Gừng Sẻ Cao Nguyên Sấy Mộc", "tra-gung-se-cao-nguyen",
                 "Gừng sẻ củ nhỏ cay nồng kết hợp cỏ ngọt tự nhiên, làm ấm cơ thể và hỗ trợ tiêu hóa.",
                 "Gừng sẻ trồng trên đất đồi Lâm Đồng giàu tinh dầu gingerol, thái lát mỏng sấy nhiệt thấp cùng lá cỏ ngọt Stevia giúp vị cay ấm dễ uống, không dùng đường tinh luyện.",
@@ -556,8 +556,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
                 "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=600&q=80");
         taoBienThe(sp38.getId(), "Gói hạt 250g", "ARA-NAT-250H", "Gói van 1 chiều 250g (Hạt)", BigDecimal.valueOf(180000), 60);
 
-        // SP 39: Cà Phê Espresso House Blend DalatFarm
-        SanPhamEntity sp39 = taoSanPham(dmCaPhe.getId(), "Cà Phê Espresso Crema Dày DalatFarm", "ca-phe-espresso-crema-dalatfarm",
+        // SP 39: Cà phê Espresso
+        SanPhamEntity sp39 = taoSanPham(dmCaPhe.getId(), "Cà phê Espresso", "ca-phe-espresso-crema-dalatfarm",
                 "Phối trộn 60% Arabica Cầu Đất & 40% Robusta Honey, lớp crema vàng hổ phách dày mịn.",
                 "Rang chuẩn mức Medium-Dark dành riêng cho máy pha Espresso, cân bằng hoàn hảo giữa hương thơm quyến rũ và độ đậm đà khi kết hợp cùng sữa tươi.",
                 "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80");
@@ -580,8 +580,8 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp41.getId(), "Hộp 5 túi x 25g", "COLD-BREW-5", "Hộp 5 túi ủ lạnh", BigDecimal.valueOf(95000), 90);
         taoBienThe(sp41.getId(), "Hộp 10 túi x 25g", "COLD-BREW-10", "Hộp 10 túi ủ lạnh", BigDecimal.valueOf(180000), 65);
 
-        // SP 42: Cà Phê Muối Hòa Tan Đặc Sản DalatFarm
-        SanPhamEntity sp42 = taoSanPham(dmCaPhe.getId(), "Cà Phê Muối Hòa Tan DalatFarm", "ca-phe-muoi-hoa-tan-dalatfarm",
+        // SP 42: Cà phê muối
+        SanPhamEntity sp42 = taoSanPham(dmCaPhe.getId(), "Cà phê muối", "ca-phe-muoi-hoa-tan-dalatfarm",
                 "Vị mặn nhẹ tinh tế của muối biển hòa quyện cà phê Robusta đậm đà và kem béo mịn màng.",
                 "Công thức cà phê muối chuẩn vị hiện đại trong gói hòa tan tiện lợi, làm nổi bật vị ngọt hậu của cà phê mà không gây ngấy.",
                 "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80");
@@ -589,7 +589,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp42.getId(), "Hộp 24 gói x 18g", "CF-MUOI-24", "Hộp 24 gói", BigDecimal.valueOf(140000), 85);
 
         // SP 43: Cà Phê Sữa Dừa Hòa Tan Cao Nguyên
-        SanPhamEntity sp43 = taoSanPham(dmCaPhe.getId(), "Cà Phê Sữa Dừa Hòa Tan DalatFarm", "ca-phe-sua-dua-hoa-tan",
+        SanPhamEntity sp43 = taoSanPham(dmCaPhe.getId(), "Cà phê sữa dừa", "ca-phe-sua-dua-hoa-tan",
                 "Cốt dừa Bến Tre sấy lạnh béo thơm kết hợp cà phê Lâm Đồng rang đậm, uống đá cực cuốn.",
                 "Hương dừa tự nhiên thơm ngát quyện cùng vị đắng thanh của cà phê nguyên chất, mang lại cảm giác sảng khoái ngay từ ngụm đầu tiên.",
                 "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=600&q=80");
@@ -621,7 +621,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp46.getId(), "Hũ thiếc 100g", "MATCHA-CER-100G", "Hũ thiếc chống sáng 100g", BigDecimal.valueOf(310000), 45);
 
         // SP 47: Bột Matcha Làm Bánh & Pha Chế (Culinary)
-        SanPhamEntity sp47 = taoSanPham(dmMatcha.getId(), "Bột Matcha Pha Chế & Làm Bánh DalatFarm", "bot-matcha-pha-che-lam-banh",
+        SanPhamEntity sp47 = taoSanPham(dmMatcha.getId(), "Matcha pha chế", "bot-matcha-pha-che-lam-banh",
                 "Bột matcha nguyên chất 100% không pha tạp, vị trà đậm rõ nét lý tưởng cho pha chế và làm bánh.",
                 "Giữ màu xanh đẹp mắt khi nướng bánh Tiramisu, Nama Chocolate hoặc pha trà sữa matcha đá xay cho quán cà phê và gia đình.",
                 "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=600&q=80");
@@ -636,7 +636,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp48.getId(), "Túi zip bạc 100g", "HOUJICHA-100G", "Túi bạc 100g", BigDecimal.valueOf(125000), 80);
         taoBienThe(sp48.getId(), "Túi zip bạc 250g", "HOUJICHA-250G", "Túi bạc 250g", BigDecimal.valueOf(280000), 55);
 
-        // SP 49: Cacao Sữa Hạt Nhân Hòa Tan DalatFarm
+        // SP 49: Cacao sữa hạt
         SanPhamEntity sp49 = taoSanPham(dmMatcha.getId(), "Cacao Sữa Óc Chó Hạnh Nhân Hòa Tan", "cacao-sua-oc-cho-hanh-nhan",
                 "Bột cacao nguyên chất kết hợp sữa thực vật từ hạt óc chó và hạnh nhân, bổ dưỡng ít ngọt.",
                 "Thức uống dinh dưỡng giàu Omega-3 và chất chống oxy hóa cho bữa sáng năng lượng hoặc bữa phụ lành mạnh cho cả gia đình.",
@@ -823,7 +823,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp72.getId(), "Hũ pet 500g", "DIEU-TOIOT-500G", "Hũ pet 500g", BigDecimal.valueOf(195000), 70);
 
         // SP 73: Granola Siêu Hạt Yến Mạch Mật Ong
-        SanPhamEntity sp73 = taoSanPham(dmHat.getId(), "Granola Siêu Hạt Nướng Mật Ong DalatFarm", "granola-sieu-hat-nuong-mat-ong",
+        SanPhamEntity sp73 = taoSanPham(dmHat.getId(), "Granola mật ong", "granola-sieu-hat-nuong-mat-ong",
                 "65% các loại hạt cao cấp (macca, óc chó, hạnh nhân, điều, bí xanh) nướng giòn cùng yến mạch và mật ong.",
                 "Không đường tinh luyện, nướng chậm ở nhiệt độ thấp giữ độ giòn rụm thơm lừng, bữa sáng hoàn hảo khi ăn cùng sữa chua hoặc trái cây tươi.",
                 "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=600&q=80");
