@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
   ShoppingBag,
@@ -18,6 +18,10 @@ import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useGioHangStore } from '@/stores/gioHang'
 
+import AnhBaoBi from '@/components/AnhBaoBi.vue'
+import CauChuyenNguonGoc from '@/components/CauChuyenNguonGoc.vue'
+import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom, laAnhMinhHoaAi } from '@/utils/baoBi'
+
 const route = useRoute()
 const router = useRouter()
 const gioHangStore = useGioHangStore()
@@ -28,9 +32,23 @@ const soLuong = ref(1)
 const dangTai = ref(true)
 const thongBaoLoi = ref('')
 const thongBaoThemThanhCong = ref(false)
-const anhChinh = ref('')
-const anhBiLoi = ref(false)
-watch(anhChinh, () => { anhBiLoi.value = false })
+const anhDaChon = ref('')
+const anhLoi = ref(new Set())
+const baoBiNhom = computed(() => baoBiTheoNhom[sanPham.value?.danhMucSlug])
+const anhBaoLoi = ref(false)
+const anhQuyCach = computed(() => anhTheoQuyCach(sanPham.value?.slug, bienTheDuocChon.value?.sku))
+const baoBiQuyCach = computed(() => anhQuyCach.value.find(anh => anh.laAnhDaiDien)?.srcTachNen)
+const danhSachAnh = computed(() => {
+  const thuVien = anhQuyCach.value.filter(anh => !anhLoi.value.has(anh.src))
+  if (thuVien.length) return thuVien
+  return (sanPham.value?.danhSachAnh ?? []).map((anh, i) => ({
+    ...anh, src: anhSanPhamHienCo(anh.duongDanUrl ?? anh.objectKey), tenGoc: 'Ảnh ' + (i + 1),
+  })).filter(anh => anh.src && !anhLoi.value.has(anh.src))
+})
+const anhDaiDien = computed(() => danhSachAnh.value.find(anh => anh.laAnhDaiDien) ?? danhSachAnh.value[0])
+const anhChinh = computed(() =>
+  danhSachAnh.value.find(anh => anh.src === anhDaChon.value)?.src ?? anhDaiDien.value?.src,
+)
 
 let lanTai = 0
 async function taiChiTietSanPham(slug) {
@@ -39,8 +57,9 @@ async function taiChiTietSanPham(slug) {
   sanPham.value = null
   bienTheDuocChon.value = null
   soLuong.value = 1
-  anhChinh.value = ''
-  anhBiLoi.value = false
+  anhBaoLoi.value = false
+  anhDaChon.value = ''
+  anhLoi.value.clear()
   thongBaoLoi.value = ''
   try {
     const res = await goiApi(`/cong-khai/san-pham/${slug}`)
@@ -50,9 +69,6 @@ async function taiChiTietSanPham(slug) {
         // Mặc định chọn biến thể đầu tiên còn hàng hoặc biến thể 0
         const conHang = sanPham.value.bienThes.find((b) => b.conHang)
         bienTheDuocChon.value = conHang || sanPham.value.bienThes[0]
-      }
-      if (sanPham.value.danhSachAnh && sanPham.value.danhSachAnh.length > 0) {
-        anhChinh.value = sanPham.value.danhSachAnh[0].duongDanUrl
       }
     }
   } catch (err) {
@@ -64,6 +80,7 @@ async function taiChiTietSanPham(slug) {
 
 function chonBienThe(bt) {
   bienTheDuocChon.value = bt
+  anhDaChon.value = ''
 }
 
 function tangSoLuong() {
@@ -77,7 +94,7 @@ function giamSoLuong() {
 }
 
 function themVaoGio() {
-  if (!bienTheDuocChon.value) return
+  if (!bienTheDuocChon.value?.conHang) return
   gioHangStore.themBienThe({
     bienTheId: bienTheDuocChon.value.id,
     sanPhamId: sanPham.value.id,
@@ -87,7 +104,7 @@ function themVaoGio() {
     quyCach: bienTheDuocChon.value.quyCach,
     donGiaTamTinh: bienTheDuocChon.value.giaBan,
     soLuong: soLuong.value,
-    anhDaiDien: anhChinh.value,
+    anhDaiDien: anhDaiDien.value?.srcNho ?? anhDaiDien.value?.src ?? '',
   })
 
   thongBaoThemThanhCong.value = true
@@ -123,42 +140,50 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
       </nav>
 
       <!-- Trạng thái tải -->
-      <div v-if="dangTai" class="text-center py-5">
+      <div v-if="dangTai" class="text-center py-5 dang-tai-san-pham">
         <div class="spinner-border text-success" role="status">
           <span class="visually-hidden">Đang tải...</span>
         </div>
       </div>
 
       <!-- Lỗi không tìm thấy -->
-      <div v-else-if="thongBaoLoi" class="alert alert-danger d-flex align-items-center gap-2">
-        <AlertCircle :size="20" />
+      <div v-else-if="thongBaoLoi" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+        <AlertCircle :size="20" aria-hidden="true" />
         <div>{{ thongBaoLoi }}</div>
+        <button type="button" class="btn nut-phu btn-sm" @click="taiChiTietSanPham(route.params.slug)">Thử lại</button>
       </div>
 
       <!-- Nội dung chi tiết sản phẩm -->
       <div v-else-if="sanPham" class="row g-4 g-lg-5">
         <!-- Cột ảnh sản phẩm -->
         <div class="col-12 col-md-6">
-          <figure class="anh-chi-tiet mb-3">
-            <img v-if="anhChinh && !anhBiLoi" :src="anhChinh" :alt="sanPham.ten" @error="anhBiLoi = true" />
-            <Package v-else :size="48" aria-hidden="true" />
+          <AnhBaoBi v-if="!anhChinh && baoBiNhom && !anhBaoLoi" :src="baoBiNhom.src"
+            :ten="'Bao bì NutriDaLat đại diện cho nhóm ' + baoBiNhom.ten" @loi="anhBaoLoi = true" />
+          <figure v-else class="anh-chi-tiet mb-3">
+            <img v-if="anhChinh" :key="anhChinh" :src="anhChinh" :alt="sanPham.ten" width="1600" height="1600"
+              @error="anhLoi.add($event.currentTarget.getAttribute('src'))" />
+            <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Chưa có ảnh sản phẩm</span></div>
           </figure>
 
-          <!-- Thumbnail gallery -->
+          <p v-if="laAnhMinhHoaAi(anhChinh)" class="small text-muted mb-2">Ảnh bao bì minh họa AI</p>
           <div
-            v-if="sanPham.danhSachAnh && sanPham.danhSachAnh.length > 1"
+            v-if="danhSachAnh.length > 1"
             class="d-flex gap-2 overflow-auto"
+            role="group"
+            aria-label="Góc ảnh sản phẩm"
           >
             <button
-              v-for="anh in sanPham.danhSachAnh"
-              :key="anh.id"
+              v-for="anh in danhSachAnh"
+              :key="anh.id ?? anh.src"
               type="button"
               class="btn p-0 border card-bo-goc overflow-hidden"
-              :class="{ 'border-success border-2': anhChinh === anh.duongDanUrl }"
+              :class="{ 'border-success border-2': anhChinh === anh.src }"
               style="width: 70px; height: 70px;"
-              @click="anhChinh = anh.duongDanUrl"
+              :aria-label="anh.tenGoc"
+              :aria-pressed="anhChinh === anh.src"
+              @click="anhDaChon = anh.src"
             >
-              <img :src="anh.duongDanUrl" class="w-100 h-100 object-fit-cover" :alt="sanPham.ten" />
+              <img :src="anh.srcNho || anh.src" class="w-100 h-100 object-fit-cover" alt="" />
             </button>
           </div>
         </div>
@@ -166,7 +191,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
         <!-- Cột thông tin & đặt hàng -->
         <div class="col-12 col-md-6">
           <span class="badge huy-hieu-danh-muc px-3 py-2 text-uppercase mb-2">
-            {{ tenDanhMucNgan(sanPham.slugDanhMuc, sanPham.tenDanhMuc) || 'Đặc sản Đà Lạt' }}
+            {{ tenDanhMucNgan(sanPham.danhMucSlug, sanPham.danhMucTen) || 'Đặc sản Đà Lạt' }}
           </span>
 
           <h1 class="tieu-de-cua-hang mb-3">{{ sanPham.ten }}</h1>
@@ -182,13 +207,15 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
             </div>
           </div>
 
+          <RouterLink v-if="sanPham.danhMucSlug" :to="{ name: 'san-pham', query: { danhMuc: sanPham.danhMucSlug } }" class="ve-danh-muc">Xem thêm trong danh mục {{ tenDanhMucNgan(sanPham.danhMucSlug, sanPham.danhMucTen) }}</RouterLink>
+
           <!-- Mô tả ngắn -->
           <p class="text-muted mb-4">{{ sanPham.moTaNgan }}</p>
 
           <!-- Chọn biến thể (SKU, quy cách) -->
           <div class="mb-4">
             <label class="form-label fw-bold small text-uppercase text-muted">
-              Chọn phân loại quy cách:
+              Chọn quy cách
             </label>
             <div class="danh-sach-bien-the" role="group" aria-label="Phân loại sản phẩm">
               <button
@@ -323,12 +350,13 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
             <div class="card card-bo-goc p-4 border-0 bg-light">
               <h3 class="h5 fw-bold mb-3 text-success">Thông tin nguồn gốc & chất lượng</h3>
               <p style="white-space: pre-line; line-height: 1.8;">
-                {{ sanPham.moTa || sanPham.moTaNgan || 'Sản phẩm được đóng gói tại Đà Lạt, tuân thủ nghiêm ngặt quy trình vệ sinh an toàn thực phẩm.' }}
+                {{ sanPham.moTa || sanPham.moTaNgan || 'Thông tin nguồn gốc đang được cập nhật.' }}
               </p>
             </div>
           </div>
         </div>
       </div>
+      <CauChuyenNguonGoc v-if="baoBiNhom" :nhom="sanPham.danhMucSlug" :anh="baoBiQuyCach" />
     </div>
   </main>
 </template>
@@ -373,4 +401,16 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
 .danh-sach-bien-the { display: flex; flex-wrap: wrap; gap: .6rem; }
 .nut-bien-the { border: 1px solid var(--vien-cua-hang); border-radius: 9px; background: var(--nen-the); color: var(--chu-cua-hang); }
 .nut-bien-the:hover, .nut-bien-the.active-bien-the { border-color: #55715c; background: #e5ecdf; color: var(--chu-cua-hang); box-shadow: none; }
+.ve-danh-muc { display: inline-block; margin: 0 0 .9rem; color: var(--nhan-cua-hang); font-size: .83rem; text-underline-offset: .2em; }
+@media (max-width: 575px) {
+  .chi-tiet-san-pham .tieu-de-cua-hang { font-size: clamp(1.65rem, 7vw, 2rem); }
+  .chi-tiet-san-pham .anh-chi-tiet { max-height: 285px; }
+  .chi-tiet-san-pham .anh-chi-tiet:has(.anh-du-phong) { aspect-ratio: 2 / 1; }
+}
+
+.dang-tai-san-pham { min-height: calc(100svh - 80px); }
+.danh-sach-bien-the { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: stretch; }
+.nut-bien-the { display: grid; gap: .18rem; justify-items: start; align-content: start; min-height: 82px; }
+.nut-bien-the.active-bien-the { box-shadow: inset 0 0 0 1px var(--nhan-cua-hang); }
+.nut-bien-the:focus-visible { outline: 3px solid var(--nhan-cua-hang); outline-offset: 2px; }
 </style>

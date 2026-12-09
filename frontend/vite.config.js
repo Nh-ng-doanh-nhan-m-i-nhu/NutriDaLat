@@ -1,9 +1,35 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+function thuVienAnhSanPham() {
+  const tenModule = 'virtual:thu-vien-anh-san-pham'
+  const moduleNoiBo = '\0' + tenModule
+  const manifest = fileURLToPath(new URL('./public/products/manifest.json', import.meta.url))
+
+  return {
+    name: 'thu-vien-anh-san-pham',
+    resolveId(id) {
+      if (id === tenModule) return moduleNoiBo
+    },
+    load(id) {
+      if (id !== moduleNoiBo) return
+      this.addWatchFile(manifest)
+      const { images } = JSON.parse(readFileSync(manifest, 'utf8'))
+      const anhCongKhai = images
+        .filter(anh => anh.dataStatus === 'existing' && anh.variant.sku && anh.files.webp)
+        .map(({ slug, type, variant, files }) => ({
+          slug, sku: variant.sku, loai: type,
+          src: files.webp, srcNho: files.thumbnail, srcTachNen: files.cutout,
+        }))
+      return 'export default ' + JSON.stringify(anhCongKhai)
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [vue()],
+  plugins: [vue(), thuVienAnhSanPham()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

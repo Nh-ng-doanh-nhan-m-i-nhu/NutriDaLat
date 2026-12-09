@@ -1,7 +1,9 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
+import { anhTheoQuyCach, anhTrungBay, laAnhMinhHoaAi } from '@/utils/baoBi'
+import KeDacSan from '@/components/KeDacSan.vue'
 import { onMounted, onUnmounted, ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import {
   ArrowRight,
   Coffee,
@@ -21,11 +23,8 @@ import {
   Check,
   Flame,
   Clock,
-  Pause,
-  Play,
   ExternalLink,
   Phone,
-  ThumbsUp,
   Heart,
   Award,
   ShieldAlert,
@@ -36,52 +35,22 @@ import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { useGioHangStore } from '@/stores/gioHang'
 
 const gioHangStore = useGioHangStore()
+const router = useRouter()
+
 
 const danhMucDacSan = [
-  { ten: 'Trà', slug: 'tra-da-lat', anh: '/images/tach-tra-cao-nguyen.jpg' },
-  { ten: 'Cà phê', slug: 'ca-phe-cau-dat', anh: '/images/ca-phe-phin-cau-dat.jpg' },
-  { ten: 'Bột matcha', slug: 'bot-matcha', anh: '/images/matcha.jpg' },
-  { ten: 'Trái cây sấy', slug: 'trai-cay-say-mut', anh: '/images/hong-treo-gio-dalatfarm.jpg' },
-  { ten: 'Hạt dinh dưỡng', slug: 'hat-dinh-duong', anh: '/images/hat-macca-dalatfarm.jpg' },
-]
-
-// Phản hồi thực tế từ khách hàng thưởng thức đặc sản NutriDaLat
-const danhGiaKhachHang = [
-  {
-    id: 1,
-    ten: 'Chị Thu Hà',
-    khuVuc: 'Hà Nội',
-    loaiSanPham: 'Hồng chẻ sấy dẻo & Hồng treo gió Đơn Dương',
-    noiDung: 'Hồng treo gió dẻo quánh, mật tươm thơm lừng không bị ngọt gắt của đường. Thích nhất là được mở thùng đồng kiểm trước khi trả tiền cho bưu tá, đóng gói hút chân không rất cẩn thận!',
-    soSao: 5,
-    ngay: 'Đã mua hàng COD',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 2,
-    ten: 'Anh Minh Quân',
-    khuVuc: 'TP. Hồ Chí Minh',
-    loaiSanPham: 'Cà phê Arabica Cầu Đất hảo hạng',
-    noiDung: 'Cà phê rang mộc chuẩn gu, mở gói ra thơm nồng hương hoa quả sương sớm. Vị chua thanh dễ chịu, hậu vị ngọt kéo dài. Hệ thống tính cước theo khoảng cách rất rõ ràng và chuẩn xác.',
-    soSao: 5,
-    ngay: 'Đã mua hàng COD',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 3,
-    ten: 'Cô Mai Lan',
-    khuVuc: 'Đà Nẵng',
-    loaiSanPham: 'Trà Atiso búp sương & Bột Matcha Tencha',
-    noiDung: 'Trà Atiso thanh nhiệt mát gan uống mỗi sáng rất dễ chịu. Đặt hàng COD cực kỳ tiện vì không bắt buộc tạo tài khoản hay thẻ phiền phức, kiểm tra đúng hàng rồi mới đưa tiền.',
-    soSao: 5,
-    ngay: 'Đã mua hàng COD',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80',
-  },
+  { ten: 'Trà', slug: 'tra-da-lat' },
+  { ten: 'Cà phê', slug: 'ca-phe-cau-dat' },
+  { ten: 'Bột matcha', slug: 'bot-matcha' },
+  { ten: 'Trái cây sấy', slug: 'trai-cay-say-mut' },
+  { ten: 'Hạt dinh dưỡng', slug: 'hat-dinh-duong' },
 ]
 
 // Danh sách sản phẩm nổi bật
 const sanPhamNoiBat = ref([])
 const dangTaiSanPham = ref(true)
+const loiTaiSanPham = ref(false)
+const anhSanPhamLoi = ref(new Set())
 const danhMucTab = ref('tat-ca')
 
 const cacDanhMucTab = [
@@ -94,26 +63,41 @@ const cacDanhMucTab = [
 ]
 
 const danhSachHienThi = computed(() => {
+  const coAnh = sanPhamNoiBat.value
+    .map(sp => ({ sp, src: anhTrungBay(sp, anhSanPhamLoi.value) }))
+    .filter(the => the.src)
   if (danhMucTab.value !== 'tat-ca') {
-    return sanPhamNoiBat.value.filter(sp => sp.danhMucSlug === danhMucTab.value).slice(0, 8)
+    return coAnh.filter(the => the.sp.danhMucSlug === danhMucTab.value).slice(0, 8)
   }
   const sanPhamTheoDanhMuc = danhMucDacSan
-    .map(dm => sanPhamNoiBat.value.find(sp => sp.danhMucSlug === dm.slug))
+    .map(dm => coAnh.find(the => the.sp.danhMucSlug === dm.slug))
     .filter(Boolean)
-  const sanPhamConLai = sanPhamNoiBat.value.filter(sp => !sanPhamTheoDanhMuc.includes(sp))
+  const sanPhamConLai = coAnh.filter(the => !sanPhamTheoDanhMuc.includes(the))
   return [...sanPhamTheoDanhMuc, ...sanPhamConLai].slice(0, 8)
 })
 
 
 // Thông báo thêm giỏ hàng
 const thongBaoThem = ref(null)
+const loiThemGio = ref('')
+const sanPhamDangThem = ref(null)
+let henThongBao
 
 async function themNhanhVaoGio(sp) {
+  if (sanPhamDangThem.value) return
+  sanPhamDangThem.value = sp.id
+  loiThemGio.value = ''
   try {
     const res = await goiApi(`/cong-khai/san-pham/${sp.slug}`)
     const chiTiet = res?.duLieu
-    const bienThe = chiTiet?.bienThes?.[0] || chiTiet?.danhSachBienThe?.[0]
+    const bienThes = chiTiet?.bienThes ?? chiTiet?.danhSachBienThe ?? []
+    const bienThe = bienThes[0]
+    if (bienThes.length !== 1 || !bienThe?.conHang) {
+      await router.push({ name: 'chi-tiet-san-pham', params: { slug: sp.slug } })
+      return
+    }
     if (bienThe) {
+      const anhQuyCach = anhTheoQuyCach(sp.slug, bienThe.sku).find(anh => anh.laAnhDaiDien)
       gioHangStore.themBienThe({
         bienTheId: bienThe.id,
         sanPhamId: chiTiet.id,
@@ -122,28 +106,28 @@ async function themNhanhVaoGio(sp) {
         sku: bienThe.sku,
         quyCach: bienThe.quyCach || 'Quy cách chuẩn',
         donGiaTamTinh: Number(bienThe.giaBan),
-        anhDaiDien: sp.anhDaiDien || chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
+        anhDaiDien: anhQuyCach?.srcNho || sp.anhDaiDien ||
+          chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
         soLuong: 1,
       })
       thongBaoThem.value = `Đã thêm "${chiTiet.ten} (${bienThe.tenBienThe})" vào giỏ hàng!`
-      setTimeout(() => {
-        thongBaoThem.value = null
-      }, 3000)
+      window.clearTimeout(henThongBao)
+      henThongBao = window.setTimeout(() => { thongBaoThem.value = null }, 3500)
     }
-  } catch (err) {
-    console.warn('Lỗi thêm nhanh vào giỏ:', err)
+  } catch {
+    loiThemGio.value = 'Chưa thể thêm vào giỏ. Vui lòng thử lại hoặc mở chi tiết sản phẩm.'
+  } finally {
+    sanPhamDangThem.value = null
   }
 }
 
-// Banner sản phẩm hiển thị liên tục thay đổi trên Hero (Auto-cycling Showcase)
+// Nội dung và banner tiếp tục lấy từ cấu hình trang chủ.
 const cauHinhBanner = ref(bannerMacDinh)
 const danhMucDangHien = ref(null)
 const cacAnhBanner = ref([])
 const anhBannerBiLoi = ref(new Set())
 const anhBanner = computed(() => cacAnhBanner.value.find(anh => !anhBannerBiLoi.value.has(anh.id)))
-const mucDangChieu = ref(0)
 const nhomHienThi = computed(() => danhMucDangHien.value ?? danhMucDacSan)
-const nhomDangChieu = computed(() => nhomHienThi.value[mucDangChieu.value] ?? nhomHienThi.value[0])
 
 async function taiNoiDungTrangChu() {
   try {
@@ -154,44 +138,37 @@ async function taiNoiDungTrangChu() {
     })).filter(anh => anh.src)
     if (Array.isArray(duLieu?.danhMucs)) danhMucDangHien.value = duLieu.danhMucs.map(dm => ({
       slug: dm.slug, ten: tenDanhMucNgan(dm.slug, dm.ten),
-      anh: danhMucDacSan.find(muc => muc.slug === dm.slug)?.anh || '/images/tach-tra-cao-nguyen.jpg',
     }))
   } catch {
     // Giữ nội dung mặc định nếu dịch vụ chưa sẵn sàng.
   }
 }
-const tuDongChuyenMuc = ref(false)
-const dangReChuot = ref(false)
-const dangTieuDiem = ref(false)
-let henGioChuyenMuc
-
-onMounted(async () => {
-  tuDongChuyenMuc.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  taiNoiDungTrangChu()
-  henGioChuyenMuc = window.setInterval(() => {
-    if (tuDongChuyenMuc.value && !dangReChuot.value && !dangTieuDiem.value && !document.hidden && nhomHienThi.value.length > 1) {
-      mucDangChieu.value = (mucDangChieu.value + 1) % nhomHienThi.value.length
-    }
-  }, 6500)
+async function taiSanPhamNoiBat() {
+  dangTaiSanPham.value = true
+  loiTaiSanPham.value = false
   try {
-    const res = await goiApi('/cong-khai/san-pham?kichThuoc=48')
-    const list = res?.duLieu?.content || res?.duLieu || []
-    sanPhamNoiBat.value = list
-  } catch (err) {
-    console.warn('Lỗi tải sản phẩm nổi bật:', err)
+    const { duLieu } = await goiApi('/cong-khai/san-pham?kichThuoc=100')
+    sanPhamNoiBat.value = duLieu?.content ?? []
+  } catch {
+    loiTaiSanPham.value = true
   } finally {
     dangTaiSanPham.value = false
   }
+}
+
+onMounted(() => {
+  taiNoiDungTrangChu()
+  taiSanPhamNoiBat()
 })
 
-onUnmounted(() => window.clearInterval(henGioChuyenMuc))
+onUnmounted(() => window.clearTimeout(henThongBao))
 </script>
 
 <template>
   <main class="trang-chu-trinh-chieu">
     <!-- Thanh Thông Báo Giỏ Hàng Nổi (Toast) -->
     <Transition name="fade">
-      <div v-if="thongBaoThem" class="thong-bao-noi-gio-hang shadow-lg">
+      <div v-if="thongBaoThem" class="thong-bao-noi-gio-hang shadow-lg" role="status">
         <div class="d-flex align-items-center gap-2">
           <CheckCircle2 :size="20" class="text-success" />
           <span class="fw-medium text-dark">{{ thongBaoThem }}</span>
@@ -209,7 +186,7 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
           <h1 id="slogan">{{ cauHinhBanner.tieuDe }}<br /><span>{{ cauHinhBanner.tieuDePhu }}</span></h1>
           <p class="mo-ta-bia">{{ cauHinhBanner.moTa }}</p>
           <div class="nut-bia">
-            <RouterLink to="/san-pham" class="btn nut-chinh">Khám phá đặc sản <ArrowRight :size="17" /></RouterLink>
+            <RouterLink to="/san-pham" class="btn nut-chinh">Xem tất cả sản phẩm <ArrowRight :size="17" /></RouterLink>
             <RouterLink to="/gioi-thieu" class="btn nut-phu">Về NutriDaLat</RouterLink>
           </div>
           <ul class="thong-tin-bia list-unstyled mb-0">
@@ -217,39 +194,7 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
             <li><ShoppingBag :size="17" /> Đặt hàng không cần tài khoản</li>
           </ul>
         </div>
-        <div class="anh-bia">
-          <component :is="anhBanner?.link ? 'a' : 'div'" :href="anhBanner?.link || undefined"
-            :aria-label="anhBanner?.link ? anhBanner.ten : undefined" class="khung-anh-rung">
-            <img v-if="anhBanner" :key="anhBanner.id" :src="anhBanner.src" width="1600" height="1066" :alt="anhBanner.altText || anhBanner.ten"
-              fetchpriority="high" @error="anhBannerBiLoi.add(anhBanner.id)" />
-            <img v-else src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="Nắng xuyên qua lối đi trong rừng cao nguyên" fetchpriority="high" />
-          </component>
-          <span class="dau-la-bia" aria-hidden="true"><Leaf :size="30" :stroke-width="1.4" /></span>
-        </div>
-      </div>
-    </section>
-
-    <nav v-if="nhomHienThi.length" class="dieu-huong-dac-san" aria-label="Nhóm đặc sản">
-      <div class="container">
-        <RouterLink v-for="dm in nhomHienThi" :key="dm.slug" :to="{ path: '/san-pham', query: { danhMuc: dm.slug } }">{{ dm.ten }}</RouterLink>
-      </div>
-    </nav>
-    <section v-if="nhomHienThi.length" class="khu-danh-muc py-5" aria-labelledby="tieu-de-danh-muc">
-      <div class="container">
-        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 reveal">
-          <h2 id="tieu-de-danh-muc" class="tieu-de-phan-doan mb-0">Khám phá theo danh mục</h2>
-          <RouterLink to="/san-pham" class="lien-ket-danh-muc">Xem tất cả <ArrowRight :size="16" /></RouterLink>
-        </div>
-        <div class="luoi-danh-muc">
-          <RouterLink
-            v-for="(dm, idx) in nhomHienThi" :key="dm.slug"
-            :to="{ path: '/san-pham', query: { danhMuc: dm.slug } }"
-            class="muc-danh-muc reveal" :style="{ '--d': idx }"
-          >
-            <span class="anh-danh-muc"><img :src="dm.anh" alt="" width="128" height="128" loading="lazy" /></span>
-            <strong>{{ dm.ten }}</strong>
-          </RouterLink>
-        </div>
+        <KeDacSan :danh-muc="nhomHienThi" />
       </div>
     </section>
 
@@ -261,7 +206,7 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
             <h2 class="display-6 fw-bold tieu-de-phan-doan mb-0">
               Đặc sản nổi bật
             </h2>
-            <p class="text-muted small mb-0 mt-1">Tuyển chọn các dòng Trà, Cà phê Cầu Đất, Trái cây sấy & Hạt dinh dưỡng chất lượng cao</p>
+            <p class="text-muted small mb-0 mt-1">Chọn nhóm đặc sản để xem sản phẩm và giá.</p>
           </div>
 
           <div class="d-flex align-items-center gap-2">
@@ -295,24 +240,27 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
         </div>
 
         <!-- Danh sách sản phẩm theo danh mục lọc -->
+        <div v-else-if="loiTaiSanPham" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+          Chưa thể tải sản phẩm.
+          <button type="button" class="btn nut-phu btn-sm" @click="taiSanPhamNoiBat">Thử lại</button>
+        </div>
         <p v-else-if="!danhSachHienThi.length" class="text-muted">Chưa có sản phẩm trong nhóm này.</p>
         <div v-else class="row g-3 g-md-4">
+          <p v-if="loiThemGio" class="alert alert-warning" role="alert">{{ loiThemGio }}</p>
           <div
-            v-for="sp in danhSachHienThi"
+            v-for="{ sp, src } in danhSachHienThi"
             :key="sp.id"
             class="col-6 col-lg-3"
           >
             <div
               class="card h-100 the-san-pham-slide card-bo-goc overflow-hidden card-hover-lift"
             >
-              <div class="position-relative bg-light zoom-anh-hover">
-                <img
-                  :src="sp.anhDaiDien || danhMucDacSan.find(dm => dm.slug === sp.danhMucSlug)?.anh || '/images/tach-tra-cao-nguyen.jpg'"
-                  :alt="sp.ten"
-                  class="card-img-top anh-san-pham-trang-chu"
-                  loading="lazy"
-                  @error="$event.target.src = danhMucDacSan.find(dm => dm.slug === sp.danhMucSlug)?.anh || '/images/tach-tra-cao-nguyen.jpg'"
-                />
+              <div class="position-relative">
+                <RouterLink class="anh-goi-noi-bat" :to="`/san-pham/${sp.slug}`" :aria-label="sp.ten">
+                  <img :src="src" :alt="sp.ten" class="anh-san-pham-trang-chu" loading="lazy"
+                    @error="anhSanPhamLoi.add($event.currentTarget.getAttribute('src'))" />
+                  <small v-if="laAnhMinhHoaAi(src)" class="nhan-anh-ai">Ảnh minh họa AI</small>
+                </RouterLink>
                 <!-- Huy hiệu phân loại -->
                 <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-danh-muc-card">
                   {{ sp.danhMucTen || 'Đặc sản Đà Lạt' }}
@@ -347,10 +295,10 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
                   <div class="d-flex align-items-center gap-1">
                     <button
                       v-if="sp.conHang"
-                      @click="themNhanhVaoGio(sp)"
+                      type="button" :disabled="!!sanPhamDangThem" @click="themNhanhVaoGio(sp)"
                       class="btn btn-sm btn-outline-success p-2 rounded-circle"
-                      title="Thêm nhanh vào giỏ hàng"
-                      aria-label="Thêm nhanh vào giỏ hàng"
+                      title="Chọn mua sản phẩm"
+                      :aria-label="'Chọn mua ' + sp.ten"
                     >
                       <ShoppingBag :size="16" />
                     </button>
@@ -367,89 +315,7 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
     </section>
 
     <!-- MÀN 1: HERO STAGE - BÌNH MINH TRÊN ĐỈNH CAO NGUYÊN 1.500M -->
-    <section id="cau-chuyen-cao-nguyen" class="san-khau-hero position-relative overflow-hidden text-white d-flex align-items-center">
-      <!-- Lớp hình ảnh nền & sương mờ -->
-      <div class="anh-nen-hero" style="background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');"></div>
-      <div class="lop-phu-dien-anh"></div>
 
-      <!-- Hiệu ứng sương mù lơ lửng -->
-      <div class="lop-suong-mu-chuyen-dong"></div>
-
-      <div class="container position-relative py-5 z-2">
-        <div class="row align-items-center g-5 min-vh-75">
-          <div class="col-12 col-lg-7 reveal-left">
-            <!-- Huy hiệu Vàng Dã Quỳ -->
-
-
-            <p class="lead dong-gioi-thieu-hero mb-4 text-light-emerald">
-              Hành trình thưởng thức đặc sản nguyên bản từ đỉnh đồi sương mù Cầu Đất đến thung lũng màu mỡ Đơn Dương.
-              Đóng gói sạch, chuẩn vị cao nguyên, mua sắm COD tiện lợi và được đồng kiểm 100% trước khi thanh toán.
-            </p>
-
-            <div class="d-flex flex-wrap align-items-center gap-3 pt-2 mb-4">
-
-              <RouterLink to="/dai-ly" class="btn nut-kinh-suong py-3 px-4 fw-bold text-white">
-                <span>Chính sách Đại lý & CTV</span>
-                <ArrowRight :size="18" />
-              </RouterLink>
-            </div>
-
-            <!-- 3 Chỉ số tự hào cao nguyên -->
-            <div class="row g-3 pt-4 border-top border-light border-opacity-25">
-              <div class="col-4">
-                <div class="chi-so-cao-nguyen">
-                  <span class="con-so fw-bold display-6">1.500m</span>
-                  <small class="chu-giai d-block text-white-50">Độ cao khí hậu mát lành</small>
-                </div>
-              </div>
-              <div class="col-4">
-                <div class="chi-so-cao-nguyen">
-                  <span class="con-so fw-bold display-6">100%</span>
-                  <small class="chu-giai d-block text-white-50">Đặc sản đóng gói chính gốc</small>
-                </div>
-              </div>
-              <div class="col-4">
-                <div class="chi-so-cao-nguyen">
-                  <span class="con-so fw-bold display-6">0 Đ</span>
-                  <small class="chu-giai d-block text-white-50">Đặt cọc • Đồng kiểm khi nhận</small>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-lg-5 reveal-right">
-            <div class="khung-trinh-dien-hero position-relative">
-              <img src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="" loading="lazy" class="img-fluid rounded-4" />
-              <!-- Thẻ lơ lửng 1: Địa danh -->
-              <div class="the-lo-lung the-dia-danh kinh-suong-mu-toi p-3 rounded-4 shadow-lg hieu-ung-lo-lung">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="bieu-tuong-nho bg-warning text-dark rounded-circle p-2">
-                    <MapPin :size="20" />
-                  </div>
-                  <div>
-                    <strong class="d-block text-white small">Cầu Đất • Đơn Dương</strong>
-                    <small class="text-white-50" style="font-size: 0.72rem;">Nguồn nguyên liệu chính ngạch</small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Thẻ lơ lửng 2: Giao COD -->
-              <div class="the-lo-lung the-giao-hang kinh-suong-mu-toi p-3 rounded-4 shadow-lg" style="animation: lơLửngNhẹ 6s ease-in-out infinite 2s;">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="bieu-tuong-nho bg-success text-white rounded-circle p-2">
-                    <Truck :size="20" />
-                  </div>
-                  <div>
-                    <strong class="d-block text-white small">Giao COD Toàn Quốc</strong>
-                    <small class="text-white-50" style="font-size: 0.72rem;">Đồng kiểm 100% khi nhận</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- DẢI CAM KẾT CHẤT LƯỢNG VÀNG — PHONG CÁCH DALAVI -->
     <section class="dai-cam-ket-vang py-3 bg-white border-bottom shadow-sm position-relative z-2">
@@ -503,29 +369,16 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
       </div>
     </section>
 
-    <section v-if="nhomDangChieu" class="chieu-nhom-dac-san py-4 py-lg-5" aria-label="Khám phá đặc sản">
-      <div class="container">
-        <div class="khung-chieu-dac-san" @pointerenter="dangReChuot = true" @pointerleave="dangReChuot = false"
-          @focusin="dangTieuDiem = true" @focusout="dangTieuDiem = $event.currentTarget.contains($event.relatedTarget)">
-          <Transition name="doi-nhom" mode="out-in">
-            <RouterLink :key="nhomDangChieu.slug" class="nhom-dang-chieu"
-              :to="{ path: '/san-pham', query: { danhMuc: nhomDangChieu.slug } }">
-              <img :src="nhomDangChieu.anh" alt="" loading="lazy" />
-              <span>{{ nhomDangChieu.ten }} <ArrowRight :size="20" /></span>
-            </RouterLink>
-          </Transition>
-          <button v-if="nhomHienThi.length > 1" type="button" class="nut-tam-dung-chieu" @click="tuDongChuyenMuc = !tuDongChuyenMuc"
-            :aria-label="tuDongChuyenMuc ? 'Tạm dừng chuyển danh mục' : 'Tự động chuyển danh mục'">
-            <component :is="tuDongChuyenMuc ? Pause : Play" :size="17" />
-          </button>
-        </div>
-      </div>
-    </section>
     <section class="khoi-thuong-hieu py-5" aria-labelledby="tieu-de-thuong-hieu">
       <div class="container">
         <div class="row align-items-center g-4">
           <div class="col-12 col-md-6 reveal">
-            <div class="vung-logo-gioi-thieu"><LogoNutriDaLat class="logo-gioi-thieu" /></div>
+            <component v-if="anhBanner" :is="anhBanner.link ? 'a' : 'div'" :href="anhBanner.link || undefined"
+              class="banner-thuong-hieu">
+              <img :key="anhBanner.id" :src="anhBanner.src" :alt="anhBanner.altText || anhBanner.ten"
+                loading="lazy" @error="anhBannerBiLoi.add(anhBanner.id)" />
+            </component>
+            <div v-else class="vung-logo-gioi-thieu"><LogoNutriDaLat class="logo-gioi-thieu" /></div>
           </div>
           <div class="col-12 col-md-6 reveal">
             <h2 id="tieu-de-thuong-hieu" class="tieu-de-phan-doan">NutriDaLat</h2>
@@ -698,57 +551,7 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
     </section>
 
     <!-- SECTION ĐÁNH GIÁ TỪ KHÁCH HÀNG THƯỞNG MỘC -->
-    <section class="san-khau-danh-gia py-5 bg-white border-top border-bottom">
-      <div class="container py-lg-4">
-        <div class="text-center mb-5 reveal">
-          <div class="d-inline-flex align-items-center gap-2 text-uppercase fw-bold text-success small mb-2">
-            <Heart :size="16" class="text-danger" />
-            <span>Tiếng Nói Khách Hàng</span>
-          </div>
-          <h2 class="display-6 fw-bold tieu-de-phan-doan mb-2">
-            Cảm Nhận Từ Khách Hàng Yêu Mộc
-          </h2>
-          <p class="text-muted mx-auto" style="max-width: 600px;">
-            Những chia sẻ chân thật từ những người yêu trà, mê cà phê Cầu Đất và thích đặc sản sạch Đà Lạt trên khắp cả nước.
-          </p>
-        </div>
 
-        <div class="row g-4">
-          <div
-            v-for="(dg, idx) in danhGiaKhachHang"
-            :key="dg.id"
-            class="col-12 col-md-4"
-          >
-            <div
-              class="card h-100 p-4 border-0 shadow-sm rounded-4 the-danh-gia-kh card-hover-lift reveal"
-              :style="{ '--d': idx + 1 }"
-            >
-              <div class="d-flex align-items-center gap-1 text-warning mb-3">
-                <Star v-for="s in dg.soSao" :key="s" :size="16" class="fill-warning text-warning" />
-              </div>
-
-              <p class="text-dark small mb-4 flex-grow-1" style="line-height: 1.7;">
-                "{{ dg.noiDung }}"
-              </p>
-
-              <div class="pt-3 border-top d-flex align-items-center gap-3">
-                <img
-                  :src="dg.avatar"
-                  :alt="dg.ten"
-                  class="rounded-circle object-fit-cover shadow-sm"
-                  width="44"
-                  height="44"
-                />
-                <div>
-                  <strong class="d-block text-dark small">{{ dg.ten }}</strong>
-                  <span class="extra-small text-muted">{{ dg.khuVuc }} • {{ dg.ngay }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- MÀN 4.5: HỢP TÁC ĐẠI LÝ & GÓC CẨM NANG NÔNG SẢN CAO NGUYÊN (PHONG CÁCH DALAVI) -->
     <section class="san-khau-dalavi py-5 bg-white border-bottom">
@@ -828,6 +631,82 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
         </div>
       </div>
     </section>
+    <section id="cau-chuyen-cao-nguyen" class="san-khau-hero position-relative overflow-hidden text-white d-flex align-items-center">
+      <div class="container position-relative py-5 z-2">
+        <div class="row align-items-center g-5 min-vh-75">
+          <div class="col-12 col-lg-7 reveal-left">
+            <!-- Huy hiệu Vàng Dã Quỳ -->
+
+
+            <p class="lead dong-gioi-thieu-hero mb-4 text-light-emerald">
+              Hành trình thưởng thức đặc sản nguyên bản từ đỉnh đồi sương mù Cầu Đất đến thung lũng màu mỡ Đơn Dương.
+              Đóng gói sạch, chuẩn vị cao nguyên, mua sắm COD tiện lợi và được đồng kiểm 100% trước khi thanh toán.
+            </p>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 pt-2 mb-4">
+
+              <RouterLink to="/dai-ly" class="btn nut-kinh-suong py-3 px-4 fw-bold text-white">
+                <span>Chính sách Đại lý & CTV</span>
+                <ArrowRight :size="18" />
+              </RouterLink>
+            </div>
+
+            <!-- 3 Chỉ số tự hào cao nguyên -->
+            <div class="row g-3 pt-4 border-top border-light border-opacity-25">
+              <div class="col-4">
+                <div class="chi-so-cao-nguyen">
+                  <span class="con-so fw-bold display-6">1.500m</span>
+                  <small class="chu-giai d-block text-white-50">Độ cao khí hậu mát lành</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="chi-so-cao-nguyen">
+                  <span class="con-so fw-bold display-6">100%</span>
+                  <small class="chu-giai d-block text-white-50">Đặc sản đóng gói chính gốc</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="chi-so-cao-nguyen">
+                  <span class="con-so fw-bold display-6">0 Đ</span>
+                  <small class="chu-giai d-block text-white-50">Đặt cọc • Đồng kiểm khi nhận</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-5 reveal-right">
+            <div class="khung-trinh-dien-hero position-relative">
+              <img src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="" loading="lazy" class="img-fluid rounded-4" />
+              <!-- Thẻ lơ lửng 1: Địa danh -->
+              <div class="the-lo-lung the-dia-danh kinh-suong-mu-toi p-3 rounded-4 shadow-lg">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="bieu-tuong-nho bg-warning text-dark rounded-circle p-2">
+                    <MapPin :size="20" />
+                  </div>
+                  <div>
+                    <strong class="d-block text-white small">Cầu Đất • Đơn Dương</strong>
+                    <small class="text-white-50" style="font-size: 0.72rem;">Nguồn nguyên liệu chính ngạch</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Thẻ lơ lửng 2: Giao COD -->
+              <div class="the-lo-lung the-giao-hang kinh-suong-mu-toi p-3 rounded-4 shadow-lg">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="bieu-tuong-nho bg-success text-white rounded-circle p-2">
+                    <Truck :size="20" />
+                  </div>
+                  <div>
+                    <strong class="d-block text-white small">Giao COD Toàn Quốc</strong>
+                    <small class="text-white-50" style="font-size: 0.72rem;">Đồng kiểm 100% khi nhận</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </template>
 
@@ -855,37 +734,8 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
 
 /* MÀN 1: HERO CINEMATIC STAGE */
 .san-khau-hero {
-  min-height: 85vh;
+  min-height: min(65vh, 660px);
   background-color: #193b29;
-}
-
-.anh-nen-hero {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  transform: scale(1.03);
-  filter: brightness(0.7) contrast(1.1);
-  transition: transform 10s ease;
-}
-
-.lop-phu-dien-anh {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(25, 59, 41, 0.94) 0%,
-    rgba(36, 79, 56, 0.85) 50%,
-    rgba(75, 56, 76, 0.78) 100%
-  );
-}
-
-.lop-suong-mu-chuyen-dong {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.12) 0%, transparent 60%);
-  animation: trôiSươngMù 12s ease-in-out infinite alternate;
-  pointer-events: none;
 }
 
 .huy-hieu-da-quy {
@@ -1177,107 +1027,30 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
 .thong-tin-bia { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; color: #4b6053; font-size: .8rem; }
 .thong-tin-bia li { display: flex; align-items: center; gap: .4rem; }
 
-.anh-bia {
-  position: relative;
-  min-width: 0;
-  margin: 0 26px 0 25px;
-  aspect-ratio: 1.13;
-}
 
-.anh-bia::before {
-  content: '';
-  position: absolute;
-  inset: 12px -14px -12px 14px;
-  border: 1px solid #b08d5b;
-  border-radius: 50% 50% 12px 12px / 44% 44% 12px 12px;
-}
-
-.khung-anh-rung {
-  position: absolute;
-  inset: 0;
-  border-radius: 50% 50% 12px 12px / 44% 44% 12px 12px;
-  overflow: hidden;
-  background: #244f38;
-  box-shadow: 0 14px 35px #193b291c;
-}
-
-.khung-anh-rung img { width: 100%; height: 100%; object-fit: cover; object-position: 44% center; }
-.dau-la-bia {
-  position: absolute;
-  top: 8%;
-  right: -23px;
+.anh-goi-noi-bat {
   display: grid;
   place-items: center;
-  width: clamp(3.2rem, 6.4vw, 5.2rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 5px solid #f8f5ec;
-  background: #e7c487;
-  color: #193b29;
+  overflow: hidden;
+  background: var(--nen-phu);
+  color: var(--chu-phu-cua-hang);
+  aspect-ratio: 5 / 4;
 }
-
-.dieu-huong-dac-san { background: #244f38; }
-.dieu-huong-dac-san .container {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .6rem 1.2rem;
-  padding-block: .8rem;
-  overflow-x: auto;
-}
-
-.dieu-huong-dac-san a { color: #fff7e6; font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.dieu-huong-dac-san a:hover, .dieu-huong-dac-san a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
-.khu-danh-muc { background: var(--mau-kem-sang); }
-.khu-danh-muc h2, .san-khau-san-pham h2 { font: 500 clamp(1.8rem, 3vw, 3rem)/1.12 var(--font-chinh); }
-.lien-ket-danh-muc { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; color: inherit; text-underline-offset: 4px; }
-.luoi-danh-muc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
-.muc-danh-muc { display: grid; justify-items: center; align-content: start; gap: .85rem; color: inherit; text-align: center; text-decoration: none; }
-.muc-danh-muc:hover, .muc-danh-muc:focus-visible { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
-.anh-danh-muc { display: block; width: min(84%, 135px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 1px solid #dfdfd1; background: #eeefe6; }
-.anh-danh-muc img { width: 100%; height: 100%; object-fit: cover; }
-
-.anh-san-pham-trang-chu { aspect-ratio: 5 / 4; object-fit: contain; background: #f5f2e9; }
-.san-khau-san-pham .the-san-pham-slide { border-color: #e3e6dd; border-radius: 8px; }
-
-@media (max-width: 991px) {
-  .bo-cuc-bia { gap: 1.5rem; }
-  .anh-bia { margin-inline: 15px; }
-  .dau-la-bia { right: -12px; }
-}
+.anh-san-pham-trang-chu { width: 100%; height: 100%; object-fit: contain; }
+.san-khau-san-pham .the-san-pham-slide { border-color: var(--vien-cua-hang); border-radius: 13px; }
+.banner-thuong-hieu { display: block; border-radius: var(--bo-cua-hang); overflow: hidden; }
+.banner-thuong-hieu img { width: 100%; height: auto; display: block; }
 
 @media (max-width: 767px) {
-  .bo-cuc-bia { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
-  .anh-bia { width: min(calc(100% - 36px), 420px); margin: 0 auto; }
-  .bia-cao-nguyen h1 { font-size: clamp(2rem, 9.4vw, 3.5rem); }
-  .luoi-danh-muc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem .6rem; }
-  .muc-danh-muc { font-size: .82rem; }
-  .san-khau-san-pham .card-body { padding: .7rem !important; }
+  .bo-cuc-bia { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; padding-block: 1.5rem 1.7rem; }
+  .bia-cao-nguyen h1 { font-size: clamp(2rem, 8.5vw, 3.5rem); margin-block: .55rem .8rem; }
+  .mo-ta-bia { font-size: .9rem; line-height: 1.52; margin-bottom: 0; }
+  .nut-bia { margin-block: .9rem; gap: .4rem; }
+  .nut-bia a { padding: .65rem .7rem; min-height: 44px; font-size: .8rem; }
+  .thong-tin-bia { font-size: .72rem; gap: .45rem .8rem; }
+  .san-khau-san-pham .card-body { padding: .75rem !important; }
   .san-khau-san-pham .card-body > :last-child { flex-wrap: wrap; gap: .4rem; }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .loi-gioi-thieu-bia > *, .anh-bia { animation: hien-khoi 600ms cubic-bezier(.2,.7,.3,1) both; }
-  .loi-gioi-thieu-bia h1 { animation-delay: 70ms; }
-  .mo-ta-bia { animation-delay: 140ms; }
-  .nut-bia { animation-delay: 210ms; }
-  .thong-tin-bia { animation-delay: 280ms; }
-  .anh-bia { animation-delay: 140ms; }
-  .khung-anh-rung img { animation: chuyen-dong-rung 12s ease-in-out both; }
-  .anh-danh-muc img, .anh-san-pham-trang-chu { transition: scale .35s ease; }
-  .muc-danh-muc:is(:hover, :focus-visible) img, .the-san-pham-slide:hover .anh-san-pham-trang-chu { scale: 1.07; }
-}
-
-@keyframes chuyen-dong-rung {
-  from { transform: scale(1.10) translateX(-1%); }
-  to { transform: scale(1); }
-}
-
-@keyframes hien-khoi {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-
 
 .vung-logo-gioi-thieu {
   display: grid;
@@ -1286,13 +1059,5 @@ onUnmounted(() => window.clearInterval(henGioChuyenMuc))
   padding-block: 48px;
   padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
 }
-.khung-chieu-dac-san { position: relative; background: #eaf0e2; border-radius: 14px; }
-.nhom-dang-chieu { min-height: 195px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.25rem; color: var(--chu-cua-hang); }
-.nhom-dang-chieu img { width: 100%; height: 195px; object-fit: contain; border-radius: 14px 0 0 14px; background: var(--nen-the); }
-.nhom-dang-chieu span { display: flex; align-items: center; gap: .55rem; padding-right: 1rem; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 600; }
-.nut-tam-dung-chieu { position: absolute; bottom: .65rem; right: .65rem; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--vien-cua-hang); color: var(--chu-cua-hang); background: var(--nen-the); }
-@media (prefers-reduced-motion: no-preference) {
-  .doi-nhom-enter-active, .doi-nhom-leave-active { transition: opacity .25s ease; }
-  .doi-nhom-enter-from, .doi-nhom-leave-to { opacity: 0; }
-}
+.nhan-anh-ai { position: absolute; bottom: .4rem; left: .4rem; padding: .15rem .35rem; border-radius: .4rem; background: var(--nen-the); color: var(--chu-cua-hang); font-size: .65rem; }
 </style>

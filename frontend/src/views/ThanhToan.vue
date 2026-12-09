@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
+import { anhTrongGio, laAnhMinhHoaAi } from '@/utils/baoBi'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
 const router = useRouter()
@@ -494,7 +495,8 @@ onMounted(() => {
               >
                 <div class="d-flex align-items-center gap-2">
                   <img
-                    :src="item.anhDaiDien || 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=100&q=80'"
+                    v-if="anhTrongGio(item)"
+                    :src="anhTrongGio(item)"
                     class="rounded object-fit-cover"
                     style="width: 44px; height: 44px;"
                     alt=""
@@ -506,6 +508,7 @@ onMounted(() => {
                     <small class="text-muted d-block" style="font-size: 0.72rem;">
                       {{ item.tenBienThe }} &times; {{ item.soLuong }}
                     </small>
+                    <small v-if="laAnhMinhHoaAi(anhTrongGio(item))" class="text-muted d-block">Ảnh minh họa AI</small>
                   </div>
                 </div>
                 <span class="fw-bold small">
