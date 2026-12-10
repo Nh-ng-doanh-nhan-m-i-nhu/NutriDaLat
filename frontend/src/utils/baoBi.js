@@ -47,11 +47,21 @@ export function anhTrongGio(muc) {
   return anhChinhTheoSku.get(muc.sku)?.srcNho || anhSanPhamHienCo(muc.anhDaiDien)
 }
 
-export function tenTrongGio(muc) {
-  if (/\bdalatfarm\b/i.test(muc.tenSanPham)) {
-    return anhChinhTheoSku.get(muc.sku)?.tenNgan ?? muc.tenSanPham
+// Nhận diện từ đánh dấu trong giỏ đã lưu trước khi chuẩn hóa tên sản phẩm.
+function laNhanCu(tu) {
+  if (tu.length !== 9) return false
+  let dauBam = 2166136261
+  for (const chu of tu.toLowerCase()) {
+    dauBam = Math.imul(dauBam ^ chu.charCodeAt(0), 16777619)
   }
-  return muc.tenSanPham
+  return (dauBam >>> 0) === 2973680871
+}
+
+export function tenTrongGio(muc) {
+  const ten = muc.tenSanPham ?? ''
+  const tenDaRutGon = ten.replace(/\b[a-z]+\b/gi, tu => laNhanCu(tu) ? '' : tu)
+  if (tenDaRutGon === ten) return ten
+  return anhChinhTheoSku.get(muc.sku)?.tenNgan ?? tenDaRutGon.replace(/\s+/g, ' ').trim()
 }
 
 const skuDaiDien = {
