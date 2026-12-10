@@ -297,21 +297,21 @@ INSERT INTO bien_the_san_pham (san_pham_id, sku, ten_bien_the, quy_cach, gia_ban
 SELECT id, 'HONG-TREO-1KG-VIP', 'Hộp quà đặc biệt 1kg', '1kg', 420000, 5, true
 FROM san_pham WHERE slug = 'hong-treo-gio-da-lat-thuong-hang';
 
--- 7.5. Bột Matcha Dalat Farm Nguyên Chất (Bột Matcha)
+-- 7.5. Bột Matcha Nguyên Chất Đà Lạt (Bột Matcha)
 INSERT INTO san_pham (danh_muc_id, ten, slug, mo_ta_ngan, mo_ta, trang_thai)
-SELECT id, 'Bột Matcha Dalat Farm Nguyên Chất', 'bot-matcha-dalat-farm-nguyen-chat',
+SELECT id, 'Bột Matcha Nguyên Chất Đà Lạt', 'bot-matcha-nguyen-chat-da-lat',
        'Bột trà xanh Matcha mịn màng, màu ngọc bích tươi sáng, vị chát dịu ngọt hậu',
        'Được nghiền bằng cối đá granite từ những lá trà che râm (Tencha) trồng tại vùng chè Cầu Đất mát mẻ quanh năm. Dùng pha đồ uống, làm bánh hoặc chăm sóc da.',
        'CONG_KHAI'
 FROM danh_muc WHERE slug = 'bot-matcha';
 
 INSERT INTO anh_san_pham (san_pham_id, object_key, alt_text, thu_tu, la_anh_dai_dien)
-SELECT id, '/images/sp-matcha-1.jpg', 'Hũ bột Matcha Dalat Farm', 1, true
-FROM san_pham WHERE slug = 'bot-matcha-dalat-farm-nguyen-chat';
+SELECT id, '/images/sp-matcha-1.jpg', 'Hũ bột Matcha NutriDaLat', 1, true
+FROM san_pham WHERE slug = 'bot-matcha-nguyen-chat-da-lat';
 
 INSERT INTO bien_the_san_pham (san_pham_id, sku, ten_bien_the, quy_cach, gia_ban, so_luong_ton, dang_kinh_doanh)
 SELECT id, 'MATCHA-100G', 'Hũ thủy tinh 100g', '100g', 120000, 45, true
-FROM san_pham WHERE slug = 'bot-matcha-dalat-farm-nguyen-chat';
+FROM san_pham WHERE slug = 'bot-matcha-nguyen-chat-da-lat';
 
 -- 7.6. Hạt Mắc Ca Lâm Đồng Sấy Nứt Vỏ (Hạt dinh dưỡng)
 INSERT INTO san_pham (danh_muc_id, ten, slug, mo_ta_ngan, mo_ta, trang_thai)

@@ -34,7 +34,8 @@ public class SanPhamService {
             "602475ff70da9fcfb19c629ae9c0dd28ae7edf9b1a1342599bf40cbf12b99354", "hong-tra-hoa-hong",
             "939a53e628ccbbeb7890eae42c9ae8603c717d2a15069d9b09d3c19d07bfa2de", "hat-bi-rang-cui",
             "03fb7df366c1479dcf0e8888dd970d5c896de8b6a59259f9e1767d111449bc47", "ca-phe-espresso-crema",
-            "55968a7f5b5c848414820a27c3d6b12af254b6408ca177265c799bf300a54f4a", "ca-phe-muoi-hoa-tan"
+            "55968a7f5b5c848414820a27c3d6b12af254b6408ca177265c799bf300a54f4a", "ca-phe-muoi-hoa-tan",
+            "8131f7c7b24245187d41fe2aa7bdc4c66f20b6e1f1831928d84c0a714140deba", "bot-matcha-nguyen-chat-da-lat"
     );
 
     private final DanhMucRepository danhMucRepository;

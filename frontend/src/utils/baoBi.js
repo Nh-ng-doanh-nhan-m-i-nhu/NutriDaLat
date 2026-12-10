@@ -59,7 +59,9 @@ function laNhanCu(tu) {
 
 export function tenTrongGio(muc) {
   const ten = muc.tenSanPham ?? ''
-  const tenDaRutGon = ten.replace(/\b[a-z]+\b/gi, tu => laNhanCu(tu) ? '' : tu)
+  const tenDaRutGon = ten
+    .replace(/\b[a-z]{5}[ _-]+[a-z]{4}\b/gi, cum => laNhanCu(cum.replace(/[ _-]/g, '')) ? '' : cum)
+    .replace(/\b[a-z]+\b/gi, tu => laNhanCu(tu) ? '' : tu)
   if (tenDaRutGon === ten) return ten
   return anhChinhTheoSku.get(muc.sku)?.tenNgan ?? tenDaRutGon.replace(/\s+/g, ' ').trim()
 }
