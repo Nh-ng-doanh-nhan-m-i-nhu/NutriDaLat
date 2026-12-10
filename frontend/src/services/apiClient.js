@@ -13,7 +13,13 @@ export class LoiApi extends Error {
 
 export async function goiApi(duongDan, tuyChon = {}) {
   const url = `${API_BASE_URL}${duongDan.startsWith('/') ? duongDan : `/${duongDan}`}`
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('nutridalat_token') : null
+  const duongDanApi = duongDan.startsWith('/') ? duongDan : `/${duongDan}`
+  const laLuongKhach = duongDanApi.startsWith('/khach-hang') || duongDanApi.startsWith('/cong-khai')
+  const token = typeof window !== 'undefined'
+    ? (laLuongKhach
+        ? window.sessionStorage.getItem('nutridalat_customer_token')
+        : window.localStorage.getItem('nutridalat_token'))
+    : null
   const headers = {
     Accept: 'application/json',
     ...(tuyChon.body ? { 'Content-Type': 'application/json' } : {}),

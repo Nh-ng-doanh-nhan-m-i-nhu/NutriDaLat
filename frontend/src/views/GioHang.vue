@@ -358,7 +358,7 @@ function chuyenSangThanhToan() {
               <ShieldAlert :size="24" class="text-warning flex-shrink-0" />
               <div style="font-size: 0.78rem; line-height: 1.4;">
                 Hệ thống Backend sẽ kiểm tra tồn kho, cước vận chuyển và voucher chuẩn xác trước khi chốt đơn.
-                Phương thức thanh toán COD toàn quốc — quý khách được đồng kiểm 100% trước khi nhận hàng.
+                Chọn thanh toán khi nhận hàng hoặc thanh toán online qua VietQR ở bước đặt hàng.
               </div>
             </div>
           </div>

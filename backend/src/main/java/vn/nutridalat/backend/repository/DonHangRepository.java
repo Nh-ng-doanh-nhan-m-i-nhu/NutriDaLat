@@ -10,12 +10,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.nutridalat.backend.entity.DonHangEntity;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByMaDonHang(String maDonHang);
+
+    List<DonHangEntity> findTop5BySoDienThoaiInOrderByCreatedAtDescIdDesc(List<String> soDienThoais);
 
     Optional<DonHangEntity> findByKhoaIdempotency(String khoaIdempotency);
 
@@ -27,6 +30,10 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM DonHangEntity d WHERE d.id = :id")
     Optional<DonHangEntity> findByIdWithLock(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonHangEntity d WHERE d.thanhToanMaPhien = :maPhien")
+    Optional<DonHangEntity> findByThanhToanMaPhienWithLock(@Param("maPhien") String maPhien);
 
     @Query("""
         SELECT d FROM DonHangEntity d
@@ -40,6 +47,13 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
             @Param("tuKhoa") String tuKhoa,
             Pageable pageable
     );
+
+    Page<DonHangEntity> findByTaiKhoanKhachHang_IdOrderByCreatedAtDesc(
+            Long taiKhoanKhachHangId,
+            Pageable pageable
+    );
+
+    Optional<DonHangEntity> findByIdAndTaiKhoanKhachHang_Id(Long id, Long taiKhoanKhachHangId);
 
     java.util.List<DonHangEntity> findByCreatedAtBetweenOrderByCreatedAtAsc(
             java.time.OffsetDateTime batDau,

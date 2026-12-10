@@ -31,7 +31,7 @@ public record TaoDonHangRequest(
     @NotBlank(message = "Quote Token cước vận chuyển không được để trống")
     String quoteToken,
 
-    @NotNull(message = "Tổng tiền COD khách hàng đã xác nhận không được để trống")
+    @NotNull(message = "Tổng tiền khách hàng đã xác nhận không được để trống")
     BigDecimal tongCodXacNhan,
 
     String maKhuyenMai,
