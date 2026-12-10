@@ -27218,7 +27218,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27235,9 +27235,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--01-hero-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--01-hero-tem-03.webp",
-        "cutout": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/cutouts/tra-hh-100g--01-hero-tem-03.webp"
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--01-hero-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--01-hero-tem-03.webp",
+        "cutout": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/cutouts/tra-hh-100g--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -27260,9 +27260,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--01-hero-tu-nhien.webp",
-          "cutout": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/cutouts/tra-hh-100g--01-hero-tu-nhien.webp"
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--01-hero-tu-nhien.webp",
+          "cutout": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/cutouts/tra-hh-100g--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -27287,7 +27287,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27304,8 +27304,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--02-angle-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--02-angle-tem-03.webp",
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--02-angle-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27325,8 +27325,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--02-angle-tu-nhien.webp",
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27348,7 +27348,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27365,8 +27365,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--03-detail-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--03-detail-tem-03.webp",
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--03-detail-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27386,8 +27386,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/tra-hh-100g--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-100g/thumbnails/tra-hh-100g--03-detail-tu-nhien.webp",
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/tra-hh-100g--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-100g/thumbnails/tra-hh-100g--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27409,7 +27409,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27426,9 +27426,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--01-hero-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--01-hero-tem-03.webp",
-        "cutout": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/cutouts/tra-hh-200g--01-hero-tem-03.webp"
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--01-hero-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--01-hero-tem-03.webp",
+        "cutout": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/cutouts/tra-hh-200g--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -27451,9 +27451,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--01-hero-tu-nhien.webp",
-          "cutout": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/cutouts/tra-hh-200g--01-hero-tu-nhien.webp"
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--01-hero-tu-nhien.webp",
+          "cutout": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/cutouts/tra-hh-200g--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -27478,7 +27478,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27495,8 +27495,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--02-angle-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--02-angle-tem-03.webp",
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--02-angle-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27516,8 +27516,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--02-angle-tu-nhien.webp",
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27539,7 +27539,7 @@
       "brand": "NutriDaLat",
       "name": "Hồng trà hoa hồng",
       "dataName": "Hồng trà hoa hồng",
-      "slug": "hong-tra-hoa-hong-dalatfarm",
+      "slug": "hong-tra-hoa-hong",
       "group": "tra-da-lat",
       "dataGroup": "tra-da-lat",
       "productIdLocal": 9,
@@ -27556,8 +27556,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--03-detail-tem-03.webp",
-        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--03-detail-tem-03.webp",
+        "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--03-detail-tem-03.webp",
+        "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27577,8 +27577,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/tra-hh-200g--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong-dalatfarm/tra-hh-200g/thumbnails/tra-hh-200g--03-detail-tu-nhien.webp",
+          "webp": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/tra-hh-200g--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/tra-da-lat/hong-tra-hoa-hong/tra-hh-200g/thumbnails/tra-hh-200g--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27791,7 +27791,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -27808,9 +27808,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--01-hero-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--01-hero-tem-03.webp",
-        "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cutouts/cf-muoi-12--01-hero-tem-03.webp"
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--01-hero-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--01-hero-tem-03.webp",
+        "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cutouts/cf-muoi-12--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -27833,9 +27833,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--01-hero-tu-nhien.webp",
-          "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cutouts/cf-muoi-12--01-hero-tu-nhien.webp"
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--01-hero-tu-nhien.webp",
+          "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cutouts/cf-muoi-12--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -27860,7 +27860,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -27877,8 +27877,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--02-angle-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--02-angle-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--02-angle-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27898,8 +27898,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--02-angle-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27921,7 +27921,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -27938,8 +27938,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--03-detail-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--03-detail-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--03-detail-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -27959,8 +27959,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/cf-muoi-12--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-12/thumbnails/cf-muoi-12--03-detail-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/cf-muoi-12--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-12/thumbnails/cf-muoi-12--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -27982,7 +27982,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -27999,9 +27999,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--01-hero-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--01-hero-tem-03.webp",
-        "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cutouts/cf-muoi-24--01-hero-tem-03.webp"
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--01-hero-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--01-hero-tem-03.webp",
+        "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cutouts/cf-muoi-24--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -28024,9 +28024,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--01-hero-tu-nhien.webp",
-          "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cutouts/cf-muoi-24--01-hero-tu-nhien.webp"
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--01-hero-tu-nhien.webp",
+          "cutout": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cutouts/cf-muoi-24--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -28051,7 +28051,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -28068,8 +28068,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--02-angle-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--02-angle-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--02-angle-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28089,8 +28089,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--02-angle-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -28112,7 +28112,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê muối",
       "dataName": "Cà phê muối",
-      "slug": "ca-phe-muoi-hoa-tan-dalatfarm",
+      "slug": "ca-phe-muoi-hoa-tan",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 42,
@@ -28129,8 +28129,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--03-detail-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--03-detail-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--03-detail-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28150,8 +28150,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/cf-muoi-24--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan-dalatfarm/cf-muoi-24/thumbnails/cf-muoi-24--03-detail-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/cf-muoi-24--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-muoi-hoa-tan/cf-muoi-24/thumbnails/cf-muoi-24--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -28173,7 +28173,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28190,9 +28190,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--01-hero-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--01-hero-tem-03.webp",
-        "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/cutouts/esp-blend-500h--01-hero-tem-03.webp"
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--01-hero-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--01-hero-tem-03.webp",
+        "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/cutouts/esp-blend-500h--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -28215,9 +28215,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--01-hero-tu-nhien.webp",
-          "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/cutouts/esp-blend-500h--01-hero-tu-nhien.webp"
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--01-hero-tu-nhien.webp",
+          "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/cutouts/esp-blend-500h--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -28242,7 +28242,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28259,8 +28259,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--02-angle-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--02-angle-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--02-angle-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28280,8 +28280,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--02-angle-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -28303,7 +28303,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28320,8 +28320,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--03-detail-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--03-detail-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--03-detail-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28341,8 +28341,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/esp-blend-500h--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-500h/thumbnails/esp-blend-500h--03-detail-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/esp-blend-500h--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-500h/thumbnails/esp-blend-500h--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -28364,7 +28364,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28381,9 +28381,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--01-hero-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--01-hero-tem-03.webp",
-        "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/cutouts/esp-blend-1000h--01-hero-tem-03.webp"
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--01-hero-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--01-hero-tem-03.webp",
+        "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/cutouts/esp-blend-1000h--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -28406,9 +28406,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--01-hero-tu-nhien.webp",
-          "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/cutouts/esp-blend-1000h--01-hero-tu-nhien.webp"
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--01-hero-tu-nhien.webp",
+          "cutout": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/cutouts/esp-blend-1000h--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -28433,7 +28433,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28450,8 +28450,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--02-angle-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--02-angle-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--02-angle-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28471,8 +28471,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--02-angle-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -28494,7 +28494,7 @@
       "brand": "NutriDaLat",
       "name": "Cà phê Espresso",
       "dataName": "Cà phê Espresso",
-      "slug": "ca-phe-espresso-crema-dalatfarm",
+      "slug": "ca-phe-espresso-crema",
       "group": "ca-phe-cau-dat",
       "dataGroup": "ca-phe-cau-dat",
       "productIdLocal": 39,
@@ -28511,8 +28511,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--03-detail-tem-03.webp",
-        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--03-detail-tem-03.webp",
+        "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--03-detail-tem-03.webp",
+        "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -28532,8 +28532,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/esp-blend-1000h--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema-dalatfarm/esp-blend-1000h/thumbnails/esp-blend-1000h--03-detail-tu-nhien.webp",
+          "webp": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/esp-blend-1000h--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/ca-phe-cau-dat/ca-phe-espresso-crema/esp-blend-1000h/thumbnails/esp-blend-1000h--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -31993,7 +31993,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32010,9 +32010,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--01-hero-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--01-hero-tem-03.webp",
-        "cutout": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/cutouts/hat-bi-200g--01-hero-tem-03.webp"
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--01-hero-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--01-hero-tem-03.webp",
+        "cutout": "/products/hat/hat-bi-rang-cui/hat-bi-200g/cutouts/hat-bi-200g--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -32035,9 +32035,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--01-hero-tu-nhien.webp",
-          "cutout": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/cutouts/hat-bi-200g--01-hero-tu-nhien.webp"
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--01-hero-tu-nhien.webp",
+          "cutout": "/products/hat/hat-bi-rang-cui/hat-bi-200g/cutouts/hat-bi-200g--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -32062,7 +32062,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32079,8 +32079,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--02-angle-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--02-angle-tem-03.webp",
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--02-angle-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -32100,8 +32100,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--02-angle-tu-nhien.webp",
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -32123,7 +32123,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32140,8 +32140,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--03-detail-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--03-detail-tem-03.webp",
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--03-detail-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -32161,8 +32161,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/hat-bi-200g--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--03-detail-tu-nhien.webp",
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-200g/hat-bi-200g--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-200g/thumbnails/hat-bi-200g--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -32184,7 +32184,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32201,9 +32201,9 @@
       },
       "type": "hero",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--01-hero-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--01-hero-tem-03.webp",
-        "cutout": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/cutouts/hat-bi-500g--01-hero-tem-03.webp"
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--01-hero-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--01-hero-tem-03.webp",
+        "cutout": "/products/hat/hat-bi-rang-cui/hat-bi-500g/cutouts/hat-bi-500g--01-hero-tem-03.webp"
       },
       "plannedFile": null,
       "status": "generated",
@@ -32226,9 +32226,9 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--01-hero-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--01-hero-tu-nhien.webp",
-          "cutout": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/cutouts/hat-bi-500g--01-hero-tu-nhien.webp"
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--01-hero-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--01-hero-tu-nhien.webp",
+          "cutout": "/products/hat/hat-bi-rang-cui/hat-bi-500g/cutouts/hat-bi-500g--01-hero-tu-nhien.webp"
         },
         "proof": {
           "webp": {
@@ -32253,7 +32253,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32270,8 +32270,8 @@
       },
       "type": "angle",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--02-angle-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--02-angle-tem-03.webp",
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--02-angle-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--02-angle-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -32291,8 +32291,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--02-angle-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--02-angle-tu-nhien.webp",
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--02-angle-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--02-angle-tu-nhien.webp",
           "cutout": null
         },
         "proof": {
@@ -32314,7 +32314,7 @@
       "brand": "NutriDaLat",
       "name": "Hạt bí rang củi",
       "dataName": "Hạt bí rang củi",
-      "slug": "hat-bi-dalatfarm-rang-cui",
+      "slug": "hat-bi-rang-cui",
       "group": "hat",
       "dataGroup": "hat-dinh-duong",
       "productIdLocal": 23,
@@ -32331,8 +32331,8 @@
       },
       "type": "detail",
       "files": {
-        "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--03-detail-tem-03.webp",
-        "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--03-detail-tem-03.webp",
+        "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--03-detail-tem-03.webp",
+        "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--03-detail-tem-03.webp",
         "cutout": null
       },
       "plannedFile": null,
@@ -32352,8 +32352,8 @@
       },
       "previousLabel": {
         "files": {
-          "webp": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/hat-bi-500g--03-detail-tu-nhien.webp",
-          "thumbnail": "/products/hat/hat-bi-dalatfarm-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--03-detail-tu-nhien.webp",
+          "webp": "/products/hat/hat-bi-rang-cui/hat-bi-500g/hat-bi-500g--03-detail-tu-nhien.webp",
+          "thumbnail": "/products/hat/hat-bi-rang-cui/hat-bi-500g/thumbnails/hat-bi-500g--03-detail-tu-nhien.webp",
           "cutout": null
         },
         "proof": {

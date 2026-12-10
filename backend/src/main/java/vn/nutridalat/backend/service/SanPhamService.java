@@ -25,6 +25,13 @@ public class SanPhamService {
     private static final String CHUOI_CO_DAU = "áàảãạắằẳẵặấầẩẫậèéẻẽẹếềểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵđ";
     private static final String CHUOI_KHONG_DAU = "aaaaaaaaaaaaaaaeeeeeeeeeeiiiiiooooooooooooooouuuuuuuuuuyyyyyd";
 
+    private static final Map<String, String> SLUG_SAN_PHAM_CU = Map.of(
+            "hong-tra-hoa-hong-dalatfarm", "hong-tra-hoa-hong",
+            "hat-bi-dalatfarm-rang-cui", "hat-bi-rang-cui",
+            "ca-phe-espresso-crema-dalatfarm", "ca-phe-espresso-crema",
+            "ca-phe-muoi-hoa-tan-dalatfarm", "ca-phe-muoi-hoa-tan"
+    );
+
     private final DanhMucRepository danhMucRepository;
     private final SanPhamRepository sanPhamRepository;
     private final BienTheSanPhamRepository bienTheRepository;
@@ -96,7 +103,8 @@ public class SanPhamService {
     }
 
     public SanPhamChiTietResponse layChiTietSanPhamCongKhai(String slug) {
-        SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slug, "CONG_KHAI")
+        String slugChinhThuc = SLUG_SAN_PHAM_CU.getOrDefault(slug, slug);
+        SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slugChinhThuc, "CONG_KHAI")
                 .filter(sanPham -> danhMucRepository.findById(sanPham.getDanhMucId())
                         .filter(muc -> Boolean.TRUE.equals(muc.getDangHoatDong()) && muc.getDeletedAt() == null).isPresent())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh"));

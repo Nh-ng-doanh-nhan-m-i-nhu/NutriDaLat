@@ -64,6 +64,15 @@ async function taiChiTietSanPham(slug) {
   try {
     const res = await goiApi(`/cong-khai/san-pham/${slug}`)
     if (lanNay === lanTai && res?.duLieu) {
+      if (res.duLieu.slug !== slug) {
+        await router.replace({
+          name: 'chi-tiet-san-pham',
+          params: { slug: res.duLieu.slug },
+          query: route.query,
+          hash: route.hash,
+        })
+        return
+      }
       sanPham.value = res.duLieu
       if (sanPham.value.bienThes && sanPham.value.bienThes.length > 0) {
         // Mặc định chọn biến thể đầu tiên còn hàng hoặc biến thể 0

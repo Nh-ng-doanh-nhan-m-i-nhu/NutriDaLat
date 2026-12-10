@@ -315,7 +315,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         // =========================================================================
 
         // SP 9: Hồng trà hoa hồng (Trà Đà Lạt)
-        SanPhamEntity sp9 = taoSanPham(dmTra.getId(), "Hồng trà hoa hồng", "hong-tra-hoa-hong-dalatfarm",
+        SanPhamEntity sp9 = taoSanPham(dmTra.getId(), "Hồng trà hoa hồng", "hong-tra-hoa-hong",
                 "Hương thơm nồng nàn từ cánh hoa hồng Pháp Đà Lạt ủ cùng búp trà đen Cầu Đất lên men truyền thống.",
                 "Sự kết hợp tinh tế giữa búp trà đen thu hái tại đồi chè Cầu Đất và những cánh hoa hồng tươi hữu cơ Đà Lạt. Vị chát thanh thoát quyện cùng hương hoa hồng nồng nàn dịu ngọt giúp thư giãn tinh thần và dưỡng da từ bên trong.",
                 "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?auto=format&fit=crop&w=600&q=80");
@@ -429,7 +429,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp22.getId(), "Hộp 500g", "CHUOI-500G", "Hộp 500g", BigDecimal.valueOf(95000), 90);
 
         // SP 23: Hạt bí rang củi (Hạt dinh dưỡng)
-        SanPhamEntity sp23 = taoSanPham(dmHat.getId(), "Hạt bí rang củi", "hat-bi-dalatfarm-rang-cui",
+        SanPhamEntity sp23 = taoSanPham(dmHat.getId(), "Hạt bí rang củi", "hat-bi-rang-cui",
                 "Hạt bí nếp hạt mẩy đều, rang củi thủ công không tẩm phẩm màu, vị bùi thơm ngậy.",
                 "Hạt bí được thu gom từ các vườn bí đỏ cao nguyên, phơi ráo và rang củi giữ độ bùi thơm giòn tan tự nhiên. Giàu kẽm, magie và chất chống oxy hóa cho sức khỏe gia đình.",
                 "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80");
@@ -557,7 +557,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp38.getId(), "Gói hạt 250g", "ARA-NAT-250H", "Gói van 1 chiều 250g (Hạt)", BigDecimal.valueOf(180000), 60);
 
         // SP 39: Cà phê Espresso
-        SanPhamEntity sp39 = taoSanPham(dmCaPhe.getId(), "Cà phê Espresso", "ca-phe-espresso-crema-dalatfarm",
+        SanPhamEntity sp39 = taoSanPham(dmCaPhe.getId(), "Cà phê Espresso", "ca-phe-espresso-crema",
                 "Phối trộn 60% Arabica Cầu Đất & 40% Robusta Honey, lớp crema vàng hổ phách dày mịn.",
                 "Rang chuẩn mức Medium-Dark dành riêng cho máy pha Espresso, cân bằng hoàn hảo giữa hương thơm quyến rũ và độ đậm đà khi kết hợp cùng sữa tươi.",
                 "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80");
@@ -581,7 +581,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         taoBienThe(sp41.getId(), "Hộp 10 túi x 25g", "COLD-BREW-10", "Hộp 10 túi ủ lạnh", BigDecimal.valueOf(180000), 65);
 
         // SP 42: Cà phê muối
-        SanPhamEntity sp42 = taoSanPham(dmCaPhe.getId(), "Cà phê muối", "ca-phe-muoi-hoa-tan-dalatfarm",
+        SanPhamEntity sp42 = taoSanPham(dmCaPhe.getId(), "Cà phê muối", "ca-phe-muoi-hoa-tan",
                 "Vị mặn nhẹ tinh tế của muối biển hòa quyện cà phê Robusta đậm đà và kem béo mịn màng.",
                 "Công thức cà phê muối chuẩn vị hiện đại trong gói hòa tan tiện lợi, làm nổi bật vị ngọt hậu của cà phê mà không gây ngấy.",
                 "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80");

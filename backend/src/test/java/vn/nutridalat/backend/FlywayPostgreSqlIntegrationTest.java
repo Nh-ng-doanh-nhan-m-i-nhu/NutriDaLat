@@ -132,13 +132,14 @@ class FlywayPostgreSqlIntegrationTest {
     }
 
     @Test
-    @DisplayName("Chuẩn hóa đúng tên mẫu cũ và bảo toàn bản ghi khác")
+    @DisplayName("Chuẩn hóa tên và slug cũ mà vẫn giữ sản phẩm và quy cách")
     void chuanHoaTenSanPham() throws SQLException {
         String script = "R__chuan_hoa_ten_san_pham_nutridalat.sql";
         assertEquals(1, docSo("SELECT count(*) FROM flyway_schema_history WHERE script = ? AND success", script));
-        String tenCu = "Granola Siêu Hạt Nướng Mật Ong DalatFarm";
-        String slug = "granola-sieu-hat-nuong-mat-ong";
-        chaySql("UPDATE san_pham SET ten = ?, slug = ? WHERE id = ?", tenCu, slug, sanPham);
+        String slugCu = "hong-tra-hoa-hong-dalatfarm";
+        String slugMoi = "hong-tra-hoa-hong";
+        String tenCu = "Hồng Trà Hoa Hồng DalatFarm";
+        chaySql("UPDATE san_pham SET ten = ?, slug = ? WHERE id = ?", tenCu, slugCu, sanPham);
 
         String themSanPham = """
                 INSERT INTO san_pham (danh_muc_id, ten, slug, trang_thai, deleted_at)
@@ -146,22 +147,26 @@ class FlywayPostgreSqlIntegrationTest {
                 """;
         chaySql(themSanPham, danhMuc, "Cà phê muối phiên bản cửa hàng", "ca-phe-muoi-hoa-tan-dalatfarm", null);
         chaySql(themSanPham, danhMuc, tenCu, maThu + "-ngoai-danh-muc", null);
-        chaySql(themSanPham, danhMuc, "Hồng Trà Hoa Hồng DalatFarm", "hong-tra-hoa-hong-dalatfarm",
+        chaySql(themSanPham, danhMuc, "Hạt Bí DalatFarm Rang Củi Tự Nhiên", "hat-bi-dalatfarm-rang-cui",
                 java.time.OffsetDateTime.now());
+        chaySql(themSanPham, danhMuc, "Granola Siêu Hạt Nướng Mật Ong DalatFarm", "granola-sieu-hat-nuong-mat-ong", null);
 
         ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/" + script));
         ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/" + script));
 
         assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE id = ? AND slug = ? AND ten = ?",
-                sanPham, slug, "Granola mật ong"));
+                sanPham, slugMoi, "Hồng trà hoa hồng"));
+        assertEquals(0, docSo("SELECT count(*) FROM san_pham WHERE slug = ?", slugCu));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                "granola-sieu-hat-nuong-mat-ong", "Granola mật ong"));
         assertEquals(1, docSo("SELECT count(*) FROM bien_the_san_pham WHERE id = ? AND san_pham_id = ?",
                 bienThe, sanPham));
         assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
-                "ca-phe-muoi-hoa-tan-dalatfarm", "Cà phê muối phiên bản cửa hàng"));
+                "ca-phe-muoi-hoa-tan", "Cà phê muối phiên bản cửa hàng"));
         assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
                 maThu + "-ngoai-danh-muc", tenCu));
         assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ? AND deleted_at IS NOT NULL",
-                "hong-tra-hoa-hong-dalatfarm", "Hồng Trà Hoa Hồng DalatFarm"));
+                "hat-bi-dalatfarm-rang-cui", "Hạt Bí DalatFarm Rang Củi Tự Nhiên"));
     }
 
     @Test
