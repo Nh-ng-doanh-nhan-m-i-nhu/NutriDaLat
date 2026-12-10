@@ -61,23 +61,53 @@ public class DonHangEntity {
     @Column(name = "ghi_chu_giao_hang", length = 1000)
     private String ghiChuGiaoHang;
 
-    @Column(name = "bang_phi_van_chuyen_id", nullable = false)
+    @Column(name = "bang_phi_van_chuyen_id")
     private Long bangPhiVanChuyenId;
 
     @Column(name = "loai_quy_tac_phi", nullable = false, length = 16)
-    private String loaiQuyTacPhi; // 'KM_STEP', 'FALLBACK_ZONE'
+    private String loaiQuyTacPhi; // 'KM_STEP', 'FALLBACK_ZONE', 'HANG_VAN_CHUYEN'
 
     @Column(name = "khoang_cach_km", precision = 8, scale = 3)
     private BigDecimal khoangCachKm;
 
     @Column(name = "nguon_khoang_cach", nullable = false, length = 30)
-    private String nguonKhoangCach; // 'GEOAPIFY_PRECISE', 'GEOAPIFY_STREET', 'GEOAPIFY_CENTROID', 'FALLBACK'
+    private String nguonKhoangCach; // 'GEOAPIFY_PRECISE', 'GEOAPIFY_STREET', 'GEOAPIFY_CENTROID', 'FALLBACK', 'API_HANG'
 
     @Column(name = "phuong_thuc_tinh_phi", nullable = false, length = 30)
-    private String phuongThucTinhPhi; // 'GEOAPIFY_KM', 'FALLBACK_ZONE'
+    private String phuongThucTinhPhi; // 'GEOAPIFY_KM', 'FALLBACK_ZONE', 'HANG_VAN_CHUYEN'
 
     @Column(name = "khu_vuc_van_chuyen_snapshot", nullable = false, length = 40)
     private String khuVucVanChuyenSnapshot;
+
+    @Column(name = "ma_hang_van_chuyen", nullable = false, length = 32)
+    private String maHangVanChuyen = "NOI_BO";
+
+    @Column(name = "ten_hang_van_chuyen", length = 120)
+    private String tenHangVanChuyen;
+
+    @Column(name = "ma_dich_vu_van_chuyen", length = 64)
+    private String maDichVuVanChuyen;
+
+    @Column(name = "ten_dich_vu_van_chuyen", length = 120)
+    private String tenDichVuVanChuyen;
+
+    @Column(name = "ma_van_don_doi_tac", length = 80)
+    private String maVanDonDoiTac;
+
+    @Column(name = "trang_thai_van_don_doi_tac", length = 40)
+    private String trangThaiVanDonDoiTac;
+
+    @Column(name = "duong_dan_in_nhan", columnDefinition = "text")
+    private String duongDanInNhan;
+
+    @Column(name = "khoi_luong_gram")
+    private Integer khoiLuongGram;
+
+    @Column(name = "thoi_gian_giao_du_kien")
+    private OffsetDateTime thoiGianGiaoDuKien;
+
+    @Column(name = "phi_van_chuyen_doi_tac", precision = 14, scale = 0)
+    private BigDecimal phiVanChuyenDoiTac;
 
     @Column(name = "tien_hang", nullable = false, precision = 14, scale = 0)
     private BigDecimal tienHang;
@@ -227,6 +257,36 @@ public class DonHangEntity {
 
     public String getKhuVucVanChuyenSnapshot() { return khuVucVanChuyenSnapshot; }
     public void setKhuVucVanChuyenSnapshot(String khuVucVanChuyenSnapshot) { this.khuVucVanChuyenSnapshot = khuVucVanChuyenSnapshot; }
+
+    public String getMaHangVanChuyen() { return maHangVanChuyen; }
+    public void setMaHangVanChuyen(String maHangVanChuyen) { this.maHangVanChuyen = maHangVanChuyen; }
+
+    public String getTenHangVanChuyen() { return tenHangVanChuyen; }
+    public void setTenHangVanChuyen(String tenHangVanChuyen) { this.tenHangVanChuyen = tenHangVanChuyen; }
+
+    public String getMaDichVuVanChuyen() { return maDichVuVanChuyen; }
+    public void setMaDichVuVanChuyen(String maDichVuVanChuyen) { this.maDichVuVanChuyen = maDichVuVanChuyen; }
+
+    public String getTenDichVuVanChuyen() { return tenDichVuVanChuyen; }
+    public void setTenDichVuVanChuyen(String tenDichVuVanChuyen) { this.tenDichVuVanChuyen = tenDichVuVanChuyen; }
+
+    public String getMaVanDonDoiTac() { return maVanDonDoiTac; }
+    public void setMaVanDonDoiTac(String maVanDonDoiTac) { this.maVanDonDoiTac = maVanDonDoiTac; }
+
+    public String getTrangThaiVanDonDoiTac() { return trangThaiVanDonDoiTac; }
+    public void setTrangThaiVanDonDoiTac(String trangThaiVanDonDoiTac) { this.trangThaiVanDonDoiTac = trangThaiVanDonDoiTac; }
+
+    public String getDuongDanInNhan() { return duongDanInNhan; }
+    public void setDuongDanInNhan(String duongDanInNhan) { this.duongDanInNhan = duongDanInNhan; }
+
+    public Integer getKhoiLuongGram() { return khoiLuongGram; }
+    public void setKhoiLuongGram(Integer khoiLuongGram) { this.khoiLuongGram = khoiLuongGram; }
+
+    public OffsetDateTime getThoiGianGiaoDuKien() { return thoiGianGiaoDuKien; }
+    public void setThoiGianGiaoDuKien(OffsetDateTime thoiGianGiaoDuKien) { this.thoiGianGiaoDuKien = thoiGianGiaoDuKien; }
+
+    public BigDecimal getPhiVanChuyenDoiTac() { return phiVanChuyenDoiTac; }
+    public void setPhiVanChuyenDoiTac(BigDecimal phiVanChuyenDoiTac) { this.phiVanChuyenDoiTac = phiVanChuyenDoiTac; }
 
     public BigDecimal getTienHang() { return tienHang; }
     public void setTienHang(BigDecimal tienHang) { this.tienHang = tienHang; }

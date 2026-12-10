@@ -785,3 +785,176 @@ Ví dụ request nhận đơn cũ: `{ "maDonHang": "NDL-...", "tokenBill": "..."
 | `FR-049` | Xử lý giao thất bại | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-that-bai` | `DON_HANG_XU_LY_GIAO_THAT_BAI` |
 | `FR-050` | Tiếp nhận kiểm tra hoàn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/phieu-hoan-hang` | `DON_HANG_XU_LY_HOAN` |
 | `FR-051` | Cấp lại / thu hồi quyền Bill | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/cap-lai-bill` | `BILL_HO_TRO_TRUY_CAP` |
+
+
+---
+
+## Bổ sung Mốc 2 & Mốc 3 — Vận chuyển đa hãng & Hợp đồng bàn giao cho `#40` / `#42` / `#44` (Issue #43)
+
+### 1. Báo giá vận chuyển đa hãng (`POST /api/v1/cong-khai/van-chuyen/bao-gia`)
+- **Request (`BaoGiaVanChuyenRequest`):** Hỗ trợ đầy đủ danh sách dòng hàng (`danhSachDongHang`), phương thức thanh toán (`COD` hoặc `ONLINE`) và hãng/gói dịch vụ ưu tiên (`maHangVanChuyen`, `maDichVuVanChuyen`), đồng thời giữ tương thích ngược nếu chỉ gửi `tinhThanhId`, `phuongXaId`, `diaChiChiTiet`.
+
+```json
+{
+  "tinhThanhId": 1,
+  "phuongXaId": 15,
+  "diaChiChiTiet": "12 Lê Đại Hành",
+  "maHangVanChuyen": "GHN",
+  "maDichVuVanChuyen": "2",
+  "phuongThucThanhToan": "COD",
+  "danhSachDongHang": [
+    { "bienTheId": 101, "soLuong": 1 },
+    { "bienTheId": 102, "soLuong": 1 }
+  ]
+}
+```
+
+- **Response thành công — Phương án `COD` (HTTP `200 OK`, `BaoGiaVanChuyenResponse`):**
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Thành công",
+  "duLieu": {
+    "phiVanChuyen": 32000,
+    "phuongThucTinhPhi": "HANG_VAN_CHUYEN",
+    "khoangCachKm": null,
+    "nguonKhoangCach": "API_HANG",
+    "soNgayMin": 1,
+    "soNgayMax": 2,
+    "quoteToken": "eyJ0aW5oVGhhbmhJZCI6MSwicGh1b25nWGFJZCI6MTV9.hmac_sha256_signature",
+    "thongBaoGeoapify": "Cước tính trực tiếp từ API Giao Hàng Nhanh (Sandbox)",
+    "maHangVanChuyen": "GHN",
+    "tenHangVanChuyen": "Giao Hàng Nhanh (GHN)",
+    "maDichVuVanChuyen": "2",
+    "tenDichVuVanChuyen": "Hàng nhẹ (Chuẩn GHN)",
+    "khoiLuongGram": 1000,
+    "thoiGianGiaoDuKien": "2026-12-06T10:00:00+07:00",
+    "danhSachLuaChon": [
+      {
+        "maHangVanChuyen": "NOI_BO",
+        "tenHangVanChuyen": "Giao hàng nội bộ NutriDaLat",
+        "maDichVuVanChuyen": "TIEU_CHUAN",
+        "tenDichVuVanChuyen": "Giao hàng tiêu chuẩn NutriDaLat",
+        "phiVanChuyen": 25000,
+        "phuongThucTinhPhi": "FALLBACK_ZONE",
+        "khoangCachKm": null,
+        "nguonKhoangCach": "FALLBACK",
+        "soNgayMin": 1,
+        "soNgayMax": 2,
+        "thoiGianGiaoDuKien": "2026-12-06T09:00:00+07:00",
+        "quoteToken": "eyJtYUhhbmdWYW5DaHV5ZW4iOiJOT0lfQk8ifQ.hmac_sha256_signature",
+        "moTaDichVu": "Áp dụng biểu phí phân vùng dự phòng"
+      },
+      {
+        "maHangVanChuyen": "GHN",
+        "tenHangVanChuyen": "Giao Hàng Nhanh (GHN)",
+        "maDichVuVanChuyen": "2",
+        "tenDichVuVanChuyen": "Hàng nhẹ (Chuẩn GHN)",
+        "phiVanChuyen": 32000,
+        "phuongThucTinhPhi": "HANG_VAN_CHUYEN",
+        "khoangCachKm": null,
+        "nguonKhoangCach": "API_HANG",
+        "soNgayMin": 1,
+        "soNgayMax": 2,
+        "thoiGianGiaoDuKien": "2026-12-06T10:00:00+07:00",
+        "quoteToken": "eyJtYUhhbmdWYW5DaHV5ZW4iOiJHSE4ifQ.hmac_sha256_signature",
+        "moTaDichVu": "Cước tính trực tiếp từ API Giao Hàng Nhanh (Sandbox)"
+      }
+    ],
+    "hangKhongKhaDung": [
+      {
+        "maHang": "GHTK",
+        "tenHang": "Giao Hàng Tiết Kiệm (GHTK)",
+        "maLyDo": "CHUA_CAU_HINH_KHOA",
+        "lyDo": "Hãng GHTK chưa được bật trong cấu hình môi trường máy chủ (NUTRIDALAT_GHTK_ENABLED=false)."
+      }
+    ]
+  },
+  "thoiGian": "2026-12-04T12:00:00Z"
+}
+```
+
+- **Quy tắc đổi giỏ hàng hoặc đổi phương thức thanh toán (`COD` <-> `ONLINE`):**
+  - Khi thay đổi `danhSachDongHang` (SKU hoặc số lượng), `QuyDoiKienHangService` tính lại `khoiLuongGram`, kích thước và `giaTriKhaiGia` → `phiVanChuyen` và `quoteToken` thay đổi tương ứng (ví dụ kiện nặng hơn 1.000g phí GHN tăng từ `32000` lên `42000`).
+  - Khi đổi `phuongThucThanhToan` từ `"COD"` sang `"ONLINE"`:
+    - `GhnCongVanChuyen` truyền `cod_value = 0` thay vì `giaTriKhaiGia`, nên phí và `quoteToken` thay đổi (ví dụ `32000` → `29000`).
+    - Các hãng cấu hình `hoTroCod = false` sẽ bị loại khỏi `danhSachLuaChon` ở chế độ `COD` (xuất hiện trong `hangKhongKhaDung` với `maLyDo = "KHONG_HO_TRO_COD"`), nhưng khả dụng khi chọn `ONLINE`.
+- **Mã lý do hãng không khả dụng (`hangKhongKhaDung[].maLyDo`):**
+  - `DA_TAT_TRONG_QUAN_TRI`: Hãng đang tắt trong bảng `cau_hinh_hang_van_chuyen` (`dang_bat = false`).
+  - `KHONG_HO_TRO_COD`: Hãng không bật thu hộ COD (`ho_tro_cod = false`) khi đơn chọn `COD`.
+  - `CHUA_CAU_HINH_KHOA`: Biến môi trường kết nối của hãng chưa bật hoặc thiếu token/shopId/partnerCode.
+  - `KHONG_CO_DIA_GIOI_ANH_XA`: Chưa ánh xạ được phường/xã sang mã địa bàn của đối tác.
+  - `NGOAI_TUYEN_HO_TRO`: Tuyến giao ngoài phạm vi hỗ trợ của hãng hoặc thiếu biểu phí dự phòng.
+  - `TIMEOUT_HANG` / `LOI_KET_NOI_HANG`: Quá thời gian chờ hoặc lỗi kết nối API đối tác.
+
+### 2. Đặt hàng với `quoteToken` hết hạn (`POST /api/v1/cong-khai/don-hang`)
+- Nếu `quoteToken` quá TTL 15 phút: trả về HTTP **`400 Bad Request`** để Frontend tự động gọi lại API báo giá:
+```json
+{
+  "thanhCong": false,
+  "maLoi": "QUOTE_TOKEN_HET_HAN",
+  "thongDiep": "Báo giá cước vận chuyển đã hết hạn (quá 15 phút). Vui lòng báo giá lại trước khi đặt đơn.",
+  "duLieu": {
+    "yeuCauBaoGiaLai": true
+  },
+  "thoiGian": "2026-12-04T12:16:00Z"
+}
+```
+- Lưu ý tương thích checkout hiện có: `POST /api/v1/cong-khai/don-hang` giữ nguyên kiểm tra `COD` (`phuongThucThanhToan` khác `COD` trả HTTP `400`).
+
+### 3. Tương thích ngược đơn cũ (`NOI_BO` / `VIETQR`) chưa có mã vận đơn & ETA
+- Khi đọc đơn từ `GET /api/v1/quan-tri/don-hang/{id}` (`DonHangQuanTriDto`) hoặc `GET /api/v1/cong-khai/don-hang/tra-cuu?token=...` (`TraCuuBillResponse`), các trường `maVanDonDoiTac`, `trangThaiVanDonDoiTac`, `thoiGianGiaoDuKien` cho phép `null` (bị lược bỏ hoặc `null` trong JSON nhờ `@JsonInclude` / DTO nullable) mà không gây lỗi:
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Thành công",
+  "duLieu": {
+    "maDonHang": "NDL-OLD-123456",
+    "hoTenNguoiNhan": "Trần Thị B",
+    "soDienThoaiMasked": "091***5678",
+    "diaChiDayDu": "45 Phan Đình Phùng, Phường Xuân Hương - Đà Lạt, Lâm Đồng",
+    "trangThai": "CHO_XAC_NHAN",
+    "tienHang": 200000,
+    "tienGiamGia": 0,
+    "phiVanChuyen": 0,
+    "tongCod": 0,
+    "phuongThucThanhToan": "VIETQR",
+    "trangThaiThanhToan": "CHUA_THANH_TOAN",
+    "soNgayGiaoMin": 1,
+    "soNgayGiaoMax": 2,
+    "maHangVanChuyen": "NOI_BO"
+  },
+  "thoiGian": "2026-12-04T12:00:00Z"
+}
+```
+
+### 4. Quản trị cấu hình hãng vận chuyển, Đổi hãng theo đơn & Webhook bảo mật
+| Nhóm | Chức năng | Method & Endpoint | Quyền / Xác thực |
+|---|---|---|---|
+| Quản trị | Danh sách cấu hình hãng vận chuyển | `GET /api/v1/quan-tri/van-chuyen/hang` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bật/tắt hãng, chọn dịch vụ mặc định | `PUT /api/v1/quan-tri/van-chuyen/hang/{maHang}` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Xem bảng ánh xạ địa giới vận chuyển | `GET /api/v1/quan-tri/van-chuyen/anh-xa-dia-gioi` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đổi hãng/dịch vụ trên đơn trước bàn giao | `PUT /api/v1/quan-tri/don-hang/{id}/doi-hang-van-chuyen` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bàn giao vận chuyển (tùy chọn chỉ định hãng/dịch vụ) | `PUT /api/v1/quan-tri/don-hang/{id}/ban-giao` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đồng bộ trạng thái vận đơn từ hãng (chống lùi trạng thái) | `POST /api/v1/quan-tri/don-hang/{id}/dong-bo-van-don` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Webhook | Nhận cập nhật trạng thái từ hãng (idempotent, chống lùi) | `POST /api/v1/cong-khai/van-chuyen/webhook/{maHang}` | Header `X-Webhook-Secret` / `X-Webhook-Token` / `Token` / `Authorization: Bearer` hoặc HMAC `X-Webhook-Signature` / `X-Hub-Signature-256` |
+
+- **Phản hồi mẫu Webhook hợp lệ (`200 OK`):**
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Đã tiếp nhận webhook vận chuyển",
+  "duLieu": {
+    "daXuLyMoi": true,
+    "daCapNhatTrangThai": true,
+    "ketQuaXuLy": "DA_CAP_NHAT",
+    "trangThaiHienTai": "delivered",
+    "maVanDonDoiTac": "GHN-MOCK-999"
+  },
+  "thoiGian": "2026-12-04T12:05:00Z"
+}
+```
+- Khi thiếu hoặc sai token/chữ ký webhook: trả **`401 Unauthorized`** (`THIEU_XAC_THUC_WEBHOOK` hoặc `XAC_THUC_WEBHOOK_KHONG_HOP_LE`). Khi hãng chưa cấu hình secret ENV: trả **`403 Forbidden`** (`WEBHOOK_CHUA_CAU_HINH_SECRET`). Khi gửi trùng `maSuKien`: trả `200 OK` với `daXuLyMoi: false`, `ketQuaXuLy: "TRUNG_LAP"`. Khi sự kiện trễ kéo lùi trạng thái: trả `200 OK` với `daCapNhatTrangThai: false`, `ketQuaXuLy: "BO_QUA_LUI_TRANG_THAI"`.

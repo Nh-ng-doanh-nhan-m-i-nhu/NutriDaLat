@@ -10,6 +10,8 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -36,6 +38,7 @@ public class TaiKhoanKhachHangService {
     private final JwtService jwtService;
     private final GioiHanTanSuatService gioiHanTanSuatService;
     private final boolean kenhThuNghiemBat;
+    private final GuiMaEmailKhachHang guiMaEmail;
     private final String maBiMat;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -45,6 +48,8 @@ public class TaiKhoanKhachHangService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GioiHanTanSuatService gioiHanTanSuatService,
+            GuiMaEmailKhachHang guiMaEmail,
+            Environment environment,
             @Value("${nutridalat.khach-hang.test-channel.enabled:false}") boolean kenhThuNghiemBat,
             @Value("${nutridalat.khach-hang.code-secret:${nutridalat.jwt.secret}}") String maBiMat
     ) {
@@ -53,13 +58,14 @@ public class TaiKhoanKhachHangService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.gioiHanTanSuatService = gioiHanTanSuatService;
-        this.kenhThuNghiemBat = kenhThuNghiemBat;
+        this.guiMaEmail = guiMaEmail;
+        this.kenhThuNghiemBat = kenhThuNghiemBat && !guiMaEmail.khaDung()
+                && environment.acceptsProfiles(Profiles.of("local", "test"));
         this.maBiMat = maBiMat;
     }
 
     @Transactional
     public KetQuaGuiMaKhachResponse dangKy(DangKyTaiKhoanKhachRequest request) {
-        batBuocKenhThuNghiem();
         String email = chuanHoaEmail(request.email());
         String soDienThoai = chuanHoaSoDienThoai(request.soDienThoai());
         gioiHanTanSuatService.kiemTraVaGhiNhan("khach:dang-ky:" + sha256(String.valueOf(email) + ":" + String.valueOf(soDienThoai)),
@@ -69,6 +75,7 @@ public class TaiKhoanKhachHangService {
         if (email == null && soDienThoai == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần cung cấp email hoặc số điện thoại");
         }
+        kiemTraKenhGui(email != null);
         if (email != null && taiKhoanRepository.existsByEmailIgnoreCase(email)
                 || soDienThoai != null && taiKhoanRepository.existsBySoDienThoai(soDienThoai)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email hoặc số điện thoại đã được sử dụng");
@@ -86,9 +93,9 @@ public class TaiKhoanKhachHangService {
 
         String kenh = email != null ? "EMAIL" : "SO_DIEN_THOAI";
         String mucDich = email != null ? XAC_MINH_EMAIL : XAC_MINH_SDT;
-        String ma = taoMa(taiKhoan, mucDich, 15);
+        String ma = guiMaXacThuc(taiKhoan, mucDich, email != null);
         return new KetQuaGuiMaKhachResponse(
-                "Đã tạo tài khoản thử nghiệm. Hãy xác minh trước khi đăng nhập.",
+                "Hãy nhập mã xác minh để hoàn tất đăng ký.",
                 kenh,
                 cheDiemDen(email != null ? email : soDienThoai, email != null),
                 ma
@@ -148,6 +155,11 @@ public class TaiKhoanKhachHangService {
         taiKhoan.setHoTen(request.hoTen().trim());
         if (doiEmail) taiKhoan.setEmailDaXacMinhAt(null);
         if (doiSo) taiKhoan.setSoDienThoaiDaXacMinhAt(null);
+        if (doiEmail || doiSo) {
+            OffsetDateTime now = OffsetDateTime.now();
+            xacThucRepository.findAllByTaiKhoanKhachHang_IdAndConsumedAtIsNull(taiKhoan.getId())
+                    .forEach(ma -> ma.setConsumedAt(now));
+        }
         taiKhoan.setUpdatedAt(mocCapNhatMoi(taiKhoan));
         TaiKhoanKhachHangEntity saved = taiKhoanRepository.save(taiKhoan);
         return new CapNhatHoSoKhachResponse(thongTin(saved),
@@ -163,10 +175,10 @@ public class TaiKhoanKhachHangService {
 
     @Transactional
     public KetQuaGuiMaKhachResponse guiLaiMaXacMinh(TaiKhoanKhachHangPrincipal principal, String kenh) {
-        batBuocKenhThuNghiem();
         if (!"EMAIL".equals(kenh) && !"SO_DIEN_THOAI".equals(kenh)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kênh xác minh không hợp lệ");
         }
+        kiemTraKenhGui("EMAIL".equals(kenh));
         gioiHanTanSuatService.kiemTraVaGhiNhan("khach:gui-lai:" + principal.getId(),
                 3, 3600, "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.");
         TaiKhoanKhachHangEntity taiKhoan = layTaiKhoan(principal.getId());
@@ -174,17 +186,17 @@ public class TaiKhoanKhachHangService {
         String diemDen = guiEmail ? taiKhoan.getEmail() : taiKhoan.getSoDienThoai();
         if (diemDen == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản chưa có kênh liên hệ này");
         String mucDich = guiEmail ? XAC_MINH_EMAIL : XAC_MINH_SDT;
-        String ma = taoMa(taiKhoan, mucDich, 15);
-        return new KetQuaGuiMaKhachResponse("Mã xác minh đã được tạo cho kênh thử nghiệm.", kenh,
+        String ma = guiMaXacThuc(taiKhoan, mucDich, guiEmail);
+        return new KetQuaGuiMaKhachResponse("Mã xác minh đã được gửi.", kenh,
                 cheDiemDen(diemDen, guiEmail), ma);
     }
 
     @Transactional
     public KetQuaGuiMaKhachResponse yeuCauGuiLaiMaXacMinh(String dinhDanh, String kenh) {
-        batBuocKenhThuNghiem();
         if (!"EMAIL".equals(kenh) && !"SO_DIEN_THOAI".equals(kenh)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kênh xác minh không hợp lệ");
         }
+        kiemTraKenhGui("EMAIL".equals(kenh));
         String khoa = chuanHoaDinhDanh(dinhDanh);
         gioiHanTanSuatService.kiemTraVaGhiNhan("khach:yeu-cau-xac-minh:" + sha256(khoa),
                 3, 3600, "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.");
@@ -196,7 +208,8 @@ public class TaiKhoanKhachHangService {
         boolean daXacMinh = guiEmail ? taiKhoan.getEmailDaXacMinhAt() != null
                 : taiKhoan.getSoDienThoaiDaXacMinhAt() != null;
         if (diemDen == null || daXacMinh) return phanHoiYeuCauMaChung();
-        String ma = taoMa(taiKhoan, guiEmail ? XAC_MINH_EMAIL : XAC_MINH_SDT, 15);
+        String ma = guiMaXacThuc(taiKhoan, guiEmail ? XAC_MINH_EMAIL : XAC_MINH_SDT, guiEmail);
+        if (!kenhThuNghiemBat) return phanHoiYeuCauMaChung();
         return new KetQuaGuiMaKhachResponse("Nếu tài khoản hợp lệ, mã xác minh đã được gửi.", kenh,
                 cheDiemDen(diemDen, guiEmail), ma);
     }
@@ -222,7 +235,6 @@ public class TaiKhoanKhachHangService {
 
     @Transactional
     public KetQuaGuiMaKhachResponse yeuCauKhoiPhuc(String dinhDanh) {
-        batBuocKenhThuNghiem();
         gioiHanTanSuatService.kiemTraVaGhiNhan("khach:yeu-cau-khoi-phuc:" + sha256(chuanHoaDinhDanh(dinhDanh)),
                 3, 3600, "Bạn đã yêu cầu quá nhiều mã khôi phục. Vui lòng thử lại sau.");
         Optional<TaiKhoanKhachHangEntity> timThay = timTaiKhoanKhongBatBuoc(dinhDanh);
@@ -232,17 +244,19 @@ public class TaiKhoanKhachHangService {
         TaiKhoanKhachHangEntity taiKhoan = timThay.get();
         boolean guiEmail = taiKhoan.getEmailDaXacMinhAt() != null;
         String diemDen = guiEmail ? taiKhoan.getEmail() : taiKhoan.getSoDienThoai();
-        if (diemDen == null || !guiEmail && taiKhoan.getSoDienThoaiDaXacMinhAt() == null) {
+        if (diemDen == null || !guiEmail && (!kenhThuNghiemBat || taiKhoan.getSoDienThoaiDaXacMinhAt() == null)) {
             return new KetQuaGuiMaKhachResponse("Nếu tài khoản hợp lệ, mã khôi phục sẽ được gửi.", null, null, null);
         }
-        String ma = taoMa(taiKhoan, KHOI_PHUC, 15);
+        String ma = guiMaXacThuc(taiKhoan, KHOI_PHUC, guiEmail);
+        if (!kenhThuNghiemBat) {
+            return new KetQuaGuiMaKhachResponse("Nếu tài khoản hợp lệ, mã khôi phục đã được gửi.", null, null, null);
+        }
         return new KetQuaGuiMaKhachResponse("Nếu tài khoản hợp lệ, mã khôi phục sẽ được gửi.",
                 guiEmail ? "EMAIL" : "SO_DIEN_THOAI", cheDiemDen(diemDen, guiEmail), ma);
     }
 
     @Transactional
     public void datLaiMatKhau(KhoiPhucMatKhauKhachRequest request) {
-        batBuocKenhThuNghiem();
         gioiHanTanSuatService.kiemTraVaGhiNhan("khach:khoi-phuc:" + sha256(chuanHoaDinhDanh(request.dinhDanh())),
                 5, 900, "Bạn đã thử quá nhiều lần. Vui lòng yêu cầu mã khôi phục mới sau.");
         TaiKhoanKhachHangEntity taiKhoan = timTaiKhoan(request.dinhDanh());
@@ -259,8 +273,8 @@ public class TaiKhoanKhachHangService {
         taiKhoanRepository.save(taiKhoan);
     }
 
-    private String taoMa(TaiKhoanKhachHangEntity taiKhoan, String mucDich, long hetHanPhut) {
-        if (!kenhThuNghiemBat) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Kênh gửi email/SMS chưa được cấu hình");
+    private String guiMaXacThuc(TaiKhoanKhachHangEntity taiKhoan, String mucDich, boolean guiEmail) {
+        kiemTraKenhGui(guiEmail);
         OffsetDateTime now = OffsetDateTime.now();
         xacThucRepository.findAllByTaiKhoanKhachHang_IdAndMucDichAndConsumedAtIsNull(taiKhoan.getId(), mucDich)
                 .forEach(old -> old.setConsumedAt(now));
@@ -272,9 +286,11 @@ public class TaiKhoanKhachHangService {
             row.setTaiKhoanKhachHang(taiKhoan);
             row.setMucDich(mucDich);
             row.setTokenHash(hash);
-            row.setExpiresAt(now.plusMinutes(hetHanPhut));
+            row.setExpiresAt(now.plusMinutes(15));
             xacThucRepository.save(row);
-            return code;
+            if (kenhThuNghiemBat) return code;
+            guiMaEmail.gui(taiKhoan.getEmail(), code, mucDich, hash);
+            return null;
         }
         throw new IllegalStateException("Không thể tạo mã xác minh, vui lòng thử lại");
     }
@@ -314,8 +330,14 @@ public class TaiKhoanKhachHangService {
                 tk.getEmailDaXacMinhAt() != null, tk.getSoDienThoaiDaXacMinhAt() != null, tk.getCreatedAt());
     }
 
-    private void batBuocKenhThuNghiem() {
-        if (!kenhThuNghiemBat) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Kênh xác minh email/SMS chưa được cấu hình");
+    private void kiemTraKenhGui(boolean guiEmail) {
+        if (kenhThuNghiemBat) return;
+        if (!guiEmail) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng dùng email để nhận mã xác minh.");
+        }
+        if (!guiMaEmail.khaDung()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Kênh gửi email xác minh chưa được cấu hình.");
+        }
     }
 
     private void kiemTraDinhDanh(String email, String soDienThoai) {

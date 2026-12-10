@@ -304,11 +304,11 @@ onMounted(async () => {
           </template>
           <template v-else>
             <h2 class="h5 fw-bold mb-1 text-success">
-              Đặt hàng thành công — Giao hàng & Đồng kiểm tận nơi (COD)!
+              Đặt hàng thành công · Thanh toán khi nhận hàng
             </h2>
             <p class="mb-0 small text-muted">
               Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống,
-              NutriDaLat sẽ đóng gói cẩn thận từ nông trại Đà Lạt và giao hàng tận nơi. Quý khách hoàn toàn được kiểm tra hàng trước khi thanh toán.
+              NutriDaLat sẽ chuẩn bị hàng. Bạn có thể theo dõi tiến trình giao bên dưới.
             </p>
           </template>
         </div>

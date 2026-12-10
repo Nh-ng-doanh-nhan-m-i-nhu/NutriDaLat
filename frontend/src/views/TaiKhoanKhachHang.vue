@@ -20,6 +20,8 @@ const khoiPhucForm = ref({ dinhDanh: '', maXacMinh: '', matKhauMoi: '' })
 const hoSoForm = ref({ hoTen: '', email: '', soDienThoai: '' })
 const donCuForm = ref({ maDonHang: '', tokenBill: '' })
 const laDangNhap = computed(() => Boolean(store.token && store.taiKhoan))
+const xacMinhHoSo = ref(false)
+const choPhepSmsThu = import.meta.env.DEV
 
 function dienHoSo(hoSo) {
   if (!hoSo) return
@@ -70,6 +72,8 @@ async function xacMinh() {
     await goiApi('/khach-hang/xac-minh', {
       method: 'POST', body: JSON.stringify({ ...xacMinhForm.value, kenh: kenh.value }),
     })
+    if (xacMinhHoSo.value) store.xoaPhien()
+    xacMinhHoSo.value = false
     thongBao.value = 'Xác minh thành công. Bạn có thể đăng nhập.'
     ketQuaMa.value = null
     cheDo.value = 'dang-nhap'
@@ -118,14 +122,21 @@ async function datLaiMatKhau() {
   } catch (error) { thongBaoLoi(error) } finally { dangXuLy.value = false }
 }
 
-async function guiLaiMa() {
+async function guiLaiMa(kenhGui) {
   loi.value = ''
   thongBao.value = ''
+  dangXuLy.value = true
   try {
-    const res = await goiApi(`/khach-hang/xac-minh/gui-lai?kenh=${encodeURIComponent(kenh.value)}`, { method: 'POST' })
+    const res = await goiApi(`/khach-hang/xac-minh/gui-lai?kenh=${encodeURIComponent(kenhGui)}`, { method: 'POST' })
+    kenh.value = kenhGui
+    xacMinhForm.value = {
+      dinhDanh: kenhGui === 'EMAIL' ? store.taiKhoan.email : store.taiKhoan.soDienThoai,
+      maXacMinh: '',
+    }
+    xacMinhHoSo.value = true
     ketQuaMa.value = res?.duLieu
     thongBao.value = res?.duLieu?.thongBao || ''
-  } catch (error) { thongBaoLoi(error) }
+  } catch (error) { thongBaoLoi(error) } finally { dangXuLy.value = false }
 }
 
 async function capNhatHoSo() {
@@ -176,12 +187,18 @@ async function dangXuat() {
               <div class="col-md-6"><label class="form-label" for="phone">Số điện thoại</label><input id="phone" v-model="hoSoForm.soDienThoai" class="form-control" inputmode="tel" maxlength="30"><small class="text-muted">{{ store.taiKhoan?.soDienThoaiDaXacMinh ? 'Đã xác minh' : 'Chưa xác minh' }}</small></div>
               <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-success" :disabled="dangXuLy">Lưu hồ sơ</button>
-                <button v-if="!store.taiKhoan?.emailDaXacMinh && store.taiKhoan?.email" type="button" class="btn btn-outline-success" @click="kenh = 'EMAIL'; guiLaiMa">Gửi mã email</button>
-                <button v-if="!store.taiKhoan?.soDienThoaiDaXacMinh && store.taiKhoan?.soDienThoai" type="button" class="btn btn-outline-success" @click="kenh = 'SO_DIEN_THOAI'; guiLaiMa">Gửi mã SMS thử</button>
+                <button v-if="!store.taiKhoan?.emailDaXacMinh && store.taiKhoan?.email" type="button" class="btn btn-outline-success" :disabled="dangXuLy" @click="guiLaiMa('EMAIL')">Gửi mã email</button>
+                <button v-if="choPhepSmsThu && !store.taiKhoan?.soDienThoaiDaXacMinh && store.taiKhoan?.soDienThoai" type="button" class="btn btn-outline-success" :disabled="dangXuLy" @click="guiLaiMa('SO_DIEN_THOAI')">Gửi mã SMS thử</button>
                 <button type="button" class="btn btn-outline-secondary ms-auto" @click="dangXuat">Đăng xuất</button>
               </div>
             </form>
-            <section class="border-top mt-4 pt-4" aria-labelledby="nhan-don-cu-tieu-de">
+            <form v-if="xacMinhHoSo" class="row gx-3 gy-2 align-items-end mt-3" @submit.prevent="xacMinh">
+              <div class="col"><label class="form-label" for="ma-ho-so">Mã xác minh</label>
+                <input id="ma-ho-so" v-model.trim="xacMinhForm.maXacMinh" class="form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+              </div>
+              <div class="col-auto"><button class="btn btn-success" :disabled="dangXuLy">Xác minh</button></div>
+            </form>
+            <section v-if="choPhepSmsThu || store.taiKhoan?.soDienThoaiDaXacMinh" class="border-top mt-4 pt-4" aria-labelledby="nhan-don-cu-tieu-de">
               <h2 id="nhan-don-cu-tieu-de" class="h5">Thêm đơn đã mua trước đây</h2>
               <p class="small text-muted">Cần xác minh số điện thoại trùng với đơn và cung cấp mã đơn cùng token trên Bill. Đơn chỉ được thêm sau khi máy chủ xác minh.</p>
               <form class="row g-3" @submit.prevent="nhanDonCu">
@@ -209,23 +226,23 @@ async function dangXuat() {
             </form>
             <form v-else-if="cheDo === 'dang-ky'" class="vstack gap-3" @submit.prevent="dangKy">
               <div><label class="form-label" for="ten-dang-ky">Họ và tên</label><input id="ten-dang-ky" v-model.trim="dangKyForm.hoTen" class="form-control" required maxlength="180"></div>
-              <div><label class="form-label" for="email-dang-ky">Email (có thể bỏ trống nếu có số điện thoại)</label><input id="email-dang-ky" v-model.trim="dangKyForm.email" class="form-control" type="email" maxlength="254"></div>
-              <div><label class="form-label" for="sdt-dang-ky">Số điện thoại</label><input id="sdt-dang-ky" v-model.trim="dangKyForm.soDienThoai" class="form-control" inputmode="tel" maxlength="30"></div>
+              <div><label class="form-label" for="email-dang-ky">Email nhận mã xác minh</label><input id="email-dang-ky" v-model.trim="dangKyForm.email" class="form-control" type="email" maxlength="254" autocomplete="email" required></div>
+              <div><label class="form-label" for="sdt-dang-ky">Số điện thoại (tùy chọn)</label><input id="sdt-dang-ky" v-model.trim="dangKyForm.soDienThoai" class="form-control" inputmode="tel" maxlength="30"></div>
               <div><label class="form-label" for="mat-khau-dang-ky">Mật khẩu (ít nhất 12 ký tự, tối đa 72 byte UTF-8)</label><input id="mat-khau-dang-ky" v-model="dangKyForm.matKhau" class="form-control" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></div>
               <button class="btn btn-success" :disabled="dangXuLy">{{ dangXuLy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản' }}</button>
               <button class="btn btn-link" type="button" @click="cheDo = 'dang-nhap'">Đã có tài khoản? Đăng nhập</button>
             </form>
             <form v-else-if="cheDo === 'xac-minh'" class="vstack gap-3" @submit.prevent="xacMinh">
-              <p>Nhập mã 6 chữ số gửi tới {{ ketQuaMa?.diemDenDaChe }}.</p>
+              <p>Nhập mã xác minh 6 chữ số<span v-if="ketQuaMa?.diemDenDaChe"> gửi tới {{ ketQuaMa.diemDenDaChe }}</span>.</p>
               <div><label class="form-label" for="ma-xac-minh">Mã xác minh</label><input id="ma-xac-minh" v-model.trim="xacMinhForm.maXacMinh" class="form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
               <button class="btn btn-success" :disabled="dangXuLy">Xác minh</button>
               <button class="btn btn-link" type="button" @click="cheDo = 'dang-nhap'">Quay lại đăng nhập</button>
             </form>
             <form v-else class="vstack gap-3" @submit.prevent="khoiPhucForm.maXacMinh ? datLaiMatKhau() : yeuCauKhoiPhuc()">
               <div><label class="form-label" for="dinh-danh-khoi-phuc">Email hoặc số điện thoại</label><input id="dinh-danh-khoi-phuc" v-model.trim="khoiPhucForm.dinhDanh" class="form-control" required></div>
-              <button v-if="!ketQuaMa?.maThuNghiem" class="btn btn-outline-success" :disabled="dangXuLy" type="button" @click="yeuCauKhoiPhuc">Gửi mã khôi phục</button>
-              <template v-if="ketQuaMa?.maThuNghiem">
-                <p class="small text-muted">Mã gửi tới {{ ketQuaMa.diemDenDaChe }}.</p>
+              <button v-if="!ketQuaMa" class="btn btn-outline-success" :disabled="dangXuLy" type="button" @click="yeuCauKhoiPhuc">Gửi mã khôi phục</button>
+              <template v-if="ketQuaMa">
+                <p v-if="ketQuaMa.diemDenDaChe" class="small text-muted">Mã gửi tới {{ ketQuaMa.diemDenDaChe }}.</p>
                 <div><label class="form-label" for="ma-khoi-phuc">Mã khôi phục</label><input id="ma-khoi-phuc" v-model.trim="khoiPhucForm.maXacMinh" class="form-control" inputmode="numeric" maxlength="6" required></div>
                 <div><label class="form-label" for="mat-khau-moi">Mật khẩu mới (ít nhất 12 ký tự, tối đa 72 byte UTF-8)</label><input id="mat-khau-moi" v-model="khoiPhucForm.matKhauMoi" class="form-control" type="password" minlength="12" maxlength="72" required></div>
                 <button class="btn btn-success" :disabled="dangXuLy">Đặt lại mật khẩu</button>

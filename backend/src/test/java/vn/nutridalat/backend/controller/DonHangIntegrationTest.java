@@ -637,11 +637,17 @@ class DonHangIntegrationTest {
     }
 
     @Test
-    void baoGiaQuaThoiHanKhongTheSuDung() {
-        var dichVu = new VanChuyenService(bangPhiRepository, phuongXaRepository, objectMapper,
-                UUID.randomUUID().toString(), -1, "", 3000, 0, 0);
+    void baoGiaQuaThoiHanKhongTheSuDung(
+            @Autowired vn.nutridalat.backend.repository.CauHinhHangVanChuyenRepository cauHinhRepo,
+            @Autowired vn.nutridalat.backend.service.vanchuyen.QuyDoiKienHangService quyDoiService,
+            @Autowired vn.nutridalat.backend.service.vanchuyen.NoiBoCongVanChuyen noiBoCong
+    ) {
+        var dichVu = new VanChuyenService(phuongXaRepository, cauHinhRepo, quyDoiService,
+                noiBoCong, List.of(noiBoCong), objectMapper,
+                UUID.randomUUID().toString(), -1);
         String token = dichVu.tinhPhiVanChuyen(testTinh.getId(), testPhuongXa.getId(), "12 Lê Đại Hành").quoteToken();
-        var loi = assertThrows(IllegalArgumentException.class, () -> dichVu.giaiMaVaKiemTraQuoteToken(token));
+        var loi = assertThrows(vn.nutridalat.backend.common.QuoteTokenHetHanException.class,
+                () -> dichVu.giaiMaVaKiemTraQuoteToken(token));
         assertTrue(loi.getMessage().contains("hết hạn"));
     }
 

@@ -1,51 +1,44 @@
 package vn.nutridalat.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.nutridalat.backend.common.QuoteTokenHetHanException;
 import vn.nutridalat.backend.dto.donhang.BaoGiaVanChuyenRequest;
 import vn.nutridalat.backend.dto.donhang.BaoGiaVanChuyenResponse;
-import vn.nutridalat.backend.entity.BangPhiVanChuyenEntity;
+import vn.nutridalat.backend.dto.donhang.HangKhongKhaDungDto;
+import vn.nutridalat.backend.dto.donhang.LuaChonDichVuVanChuyenDto;
+import vn.nutridalat.backend.entity.CauHinhHangVanChuyenEntity;
 import vn.nutridalat.backend.entity.PhuongXaEntity;
-import vn.nutridalat.backend.repository.BangPhiVanChuyenRepository;
+import vn.nutridalat.backend.repository.CauHinhHangVanChuyenRepository;
 import vn.nutridalat.backend.repository.PhuongXaRepository;
+import vn.nutridalat.backend.service.vanchuyen.CongVanChuyen;
+import vn.nutridalat.backend.service.vanchuyen.NoiBoCongVanChuyen;
+import vn.nutridalat.backend.service.vanchuyen.QuyDoiKienHangService;
+import vn.nutridalat.backend.service.vanchuyen.ThongSoKienHang;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.Map;
-import java.util.Optional;
+import java.time.OffsetDateTime;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
 public class VanChuyenService {
 
-    private static final Logger log = LoggerFactory.getLogger(VanChuyenService.class);
-
-    private final BangPhiVanChuyenRepository bangPhiRepository;
     private final PhuongXaRepository phuongXaRepository;
+    private final CauHinhHangVanChuyenRepository hangVanChuyenRepository;
+    private final QuyDoiKienHangService quyDoiKienHangService;
+    private final NoiBoCongVanChuyen noiBoCongVanChuyen;
+    private final Map<String, CongVanChuyen> mapCongVanChuyen;
     private final ObjectMapper objectMapper;
-
     private final String quoteSecret;
     private final long quoteTtlMinutes;
-    private final String geoapifyApiKey;
-    private final long geoapifyTimeoutMs;
-    private final double warehouseLat;
-    private final double warehouseLon;
-
-    private final HttpClient httpClient;
 
     public record KetQuaTinhPhi(
             BigDecimal phiVanChuyen,
@@ -56,8 +49,25 @@ public class VanChuyenService {
             Long bangPhiVanChuyenId,
             Short soNgayMin,
             Short soNgayMax,
-            String quoteToken
-    ) {}
+            String quoteToken,
+            String maHangVanChuyen,
+            String tenHangVanChuyen,
+            String maDichVuVanChuyen,
+            String tenDichVuVanChuyen,
+            Integer khoiLuongGram,
+            OffsetDateTime thoiGianGiaoDuKien
+    ) {
+        public KetQuaTinhPhi(
+                BigDecimal phiVanChuyen, String phuongThucTinhPhi, String loaiQuyTacPhi,
+                BigDecimal khoangCachKm, String nguonKhoangCach, Long bangPhiVanChuyenId,
+                Short soNgayMin, Short soNgayMax, String quoteToken
+        ) {
+            this(phiVanChuyen, phuongThucTinhPhi, loaiQuyTacPhi, khoangCachKm, nguonKhoangCach,
+                    bangPhiVanChuyenId, soNgayMin, soNgayMax, quoteToken,
+                    NoiBoCongVanChuyen.MA_HANG, "Giao hàng nội bộ NutriDaLat",
+                    "TIEU_CHUAN", "Giao hàng tiêu chuẩn NutriDaLat", 300, null);
+        }
+    }
 
     public record PayloadBaoGia(
             Long tinhThanhId,
@@ -70,152 +80,239 @@ public class VanChuyenService {
             Long bangPhiVanChuyenId,
             Short soNgayMin,
             Short soNgayMax,
-            long exp
+            long exp,
+            String maHangVanChuyen,
+            String tenHangVanChuyen,
+            String maDichVuVanChuyen,
+            String tenDichVuVanChuyen,
+            Integer khoiLuongGram,
+            OffsetDateTime thoiGianGiaoDuKien,
+            String phuongThucThanhToan
     ) {}
 
     public VanChuyenService(
-            BangPhiVanChuyenRepository bangPhiRepository,
             PhuongXaRepository phuongXaRepository,
+            CauHinhHangVanChuyenRepository hangVanChuyenRepository,
+            QuyDoiKienHangService quyDoiKienHangService,
+            NoiBoCongVanChuyen noiBoCongVanChuyen,
+            List<CongVanChuyen> danhSachCong,
             ObjectMapper objectMapper,
             @Value("${nutridalat.quote.secret:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}") String quoteSecret,
-            @Value("${nutridalat.quote.ttl-minutes:15}") long quoteTtlMinutes,
-            @Value("${nutridalat.geoapify.api-key:}") String geoapifyApiKey,
-            @Value("${nutridalat.geoapify.timeout-ms:3000}") long geoapifyTimeoutMs,
-            @Value("${nutridalat.geoapify.warehouse-lat:11.940419}") double warehouseLat,
-            @Value("${nutridalat.geoapify.warehouse-lon:108.458313}") double warehouseLon
+            @Value("${nutridalat.quote.ttl-minutes:15}") long quoteTtlMinutes
     ) {
-        this.bangPhiRepository = bangPhiRepository;
         this.phuongXaRepository = phuongXaRepository;
+        this.hangVanChuyenRepository = hangVanChuyenRepository;
+        this.quyDoiKienHangService = quyDoiKienHangService;
+        this.noiBoCongVanChuyen = noiBoCongVanChuyen;
         this.objectMapper = objectMapper;
         this.quoteSecret = quoteSecret;
         this.quoteTtlMinutes = quoteTtlMinutes;
-        this.geoapifyApiKey = geoapifyApiKey;
-        this.geoapifyTimeoutMs = geoapifyTimeoutMs;
-        this.warehouseLat = warehouseLat;
-        this.warehouseLon = warehouseLon;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofMillis(geoapifyTimeoutMs))
-                .build();
+
+        Map<String, CongVanChuyen> map = new LinkedHashMap<>();
+        for (CongVanChuyen cong : danhSachCong) {
+            map.put(cong.maHang().toUpperCase(Locale.ROOT), cong);
+        }
+        this.mapCongVanChuyen = Collections.unmodifiableMap(map);
+    }
+
+    public Optional<CongVanChuyen> timCongVanChuyen(String maHang) {
+        if (maHang == null || maHang.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(mapCongVanChuyen.get(maHang.trim().toUpperCase(Locale.ROOT)));
     }
 
     /**
-     * Báo giá cước vận chuyển từ request DTO
+     * Báo giá vận chuyển đa hãng cho Checkout
      */
     public BaoGiaVanChuyenResponse tinhPhiVanChuyen(BaoGiaVanChuyenRequest request) {
-        KetQuaTinhPhi kq = tinhPhiVanChuyen(request.tinhThanhId(), request.phuongXaId(), request.diaChiChiTiet());
+        PhuongXaEntity px = phuongXaRepository.findByIdAndTinhThanhId(request.phuongXaId(), request.tinhThanhId())
+                .orElseThrow(() -> new IllegalArgumentException("Địa giới hành chính (phường/xã, tỉnh/thành) không hợp lệ"));
+
+        ThongSoKienHang kienHang = quyDoiKienHangService.quyDoiTuYeuCauDatHang(request.danhSachDongHang());
+        String pttt = request.phuongThucThanhToan() != null && !request.phuongThucThanhToan().isBlank()
+                ? request.phuongThucThanhToan().trim().toUpperCase(Locale.ROOT)
+                : "COD";
+
+        List<CauHinhHangVanChuyenEntity> danhSachCauHinh = layDanhSachCauHinhHieuLuc();
+        List<LuaChonDichVuVanChuyenDto> danhSachLuaChon = new ArrayList<>();
+        List<HangKhongKhaDungDto> hangKhongKhaDung = new ArrayList<>();
+        Map<String, CongVanChuyen.LuaChonCong> mapLuaChon = new LinkedHashMap<>();
+
+        String maHangMacDinh = null;
+        for (CauHinhHangVanChuyenEntity ch : danhSachCauHinh) {
+            if (Boolean.TRUE.equals(ch.getMacDinh())) {
+                maHangMacDinh = ch.getMaHang();
+            }
+            CongVanChuyen cong = mapCongVanChuyen.get(ch.getMaHang().toUpperCase(Locale.ROOT));
+            if (cong == null) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(ch.getDangBat())) {
+                hangKhongKhaDung.add(new HangKhongKhaDungDto(
+                        ch.getMaHang(), ch.getTenHang(),
+                        "DA_TAT_TRONG_QUAN_TRI",
+                        "Hãng " + ch.getTenHang() + " đang tắt trong cấu hình quản trị."
+                ));
+                continue;
+            }
+            if ("COD".equals(pttt) && !Boolean.TRUE.equals(ch.getHoTroCod())) {
+                hangKhongKhaDung.add(new HangKhongKhaDungDto(
+                        ch.getMaHang(), ch.getTenHang(),
+                        "KHONG_HO_TRO_COD",
+                        "Hãng " + ch.getTenHang() + " hiện không bật thu hộ COD."
+                ));
+                continue;
+            }
+
+            String maDichVuUuTien = ch.getMaHang().equalsIgnoreCase(request.maHangVanChuyen())
+                    ? request.maDichVuVanChuyen()
+                    : ch.getMaDichVuMacDinh();
+
+            CongVanChuyen.KetQuaBaoGiaCong kqCong = cong.baoGia(
+                    new CongVanChuyen.YeuCauBaoGiaCong(px, request.diaChiChiTiet(), pttt, kienHang, maDichVuUuTien),
+                    ch
+            );
+            if (kqCong.lyDoKhongKhaDung() != null) {
+                hangKhongKhaDung.add(new HangKhongKhaDungDto(
+                        ch.getMaHang(), ch.getTenHang(),
+                        kqCong.lyDoKhongKhaDung().maLyDo(),
+                        kqCong.lyDoKhongKhaDung().lyDo()
+                ));
+                continue;
+            }
+
+            for (CongVanChuyen.LuaChonCong lc : kqCong.luaChons()) {
+                String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(), pttt);
+                LuaChonDichVuVanChuyenDto dto = new LuaChonDichVuVanChuyenDto(
+                        lc.maHangVanChuyen(),
+                        lc.tenHangVanChuyen(),
+                        lc.maDichVuVanChuyen(),
+                        lc.tenDichVuVanChuyen(),
+                        lc.phiVanChuyen(),
+                        lc.phuongThucTinhPhi(),
+                        lc.khoangCachKm(),
+                        lc.nguonKhoangCach(),
+                        lc.soNgayMin(),
+                        lc.soNgayMax(),
+                        lc.thoiGianGiaoDuKien(),
+                        token,
+                        lc.moTaDichVu()
+                );
+                danhSachLuaChon.add(dto);
+                mapLuaChon.put(lc.maHangVanChuyen() + ":" + lc.maDichVuVanChuyen(), lc);
+            }
+        }
+
+        if (danhSachLuaChon.isEmpty()) {
+            throw new IllegalStateException("Không có đơn vị vận chuyển nào khả dụng cho địa bàn đã chọn.");
+        }
+
+        LuaChonDichVuVanChuyenDto luaChonChinh = chonPhuongAnChinh(
+                danhSachLuaChon, request.maHangVanChuyen(), request.maDichVuVanChuyen(), maHangMacDinh);
+
         return new BaoGiaVanChuyenResponse(
-                kq.phiVanChuyen(),
-                kq.phuongThucTinhPhi(),
-                kq.khoangCachKm(),
-                kq.nguonKhoangCach(),
-                kq.soNgayMin(),
-                kq.soNgayMax(),
-                kq.quoteToken(),
-                "GEOAPIFY_KM".equals(kq.phuongThucTinhPhi()) ? "Đã tính theo cước km Geoapify" : "Áp dụng biểu phí phân vùng dự phòng"
+                luaChonChinh.phiVanChuyen(),
+                luaChonChinh.phuongThucTinhPhi(),
+                luaChonChinh.khoangCachKm(),
+                luaChonChinh.nguonKhoangCach(),
+                luaChonChinh.soNgayMin(),
+                luaChonChinh.soNgayMax(),
+                luaChonChinh.quoteToken(),
+                luaChonChinh.moTaDichVu(),
+                luaChonChinh.maHangVanChuyen(),
+                luaChonChinh.tenHangVanChuyen(),
+                luaChonChinh.maDichVuVanChuyen(),
+                luaChonChinh.tenDichVuVanChuyen(),
+                kienHang.tongKhoiLuongGram(),
+                luaChonChinh.thoiGianGiaoDuKien(),
+                danhSachLuaChon,
+                hangKhongKhaDung
         );
     }
 
     /**
-     * Báo giá cước vận chuyển Hybrid: ưu tiên tính theo bước km Geoapify, tự động fallback phân vùng
+     * Tính phí nội bộ tương thích ngược cho các caller cũ
      */
     public KetQuaTinhPhi tinhPhiVanChuyen(Long tinhThanhId, Long phuongXaId, String diaChiChiTiet) {
+        return tinhPhiChoHang(tinhThanhId, phuongXaId, diaChiChiTiet,
+                NoiBoCongVanChuyen.MA_HANG, null, "COD", quyDoiKienHangService.kienHangMacDinh());
+    }
+
+    /**
+     * Tính phí chính xác cho một hãng & gói dịch vụ cụ thể (dùng khi tạo đơn hoặc đổi hãng)
+     */
+    public KetQuaTinhPhi tinhPhiChoHang(
+            Long tinhThanhId,
+            Long phuongXaId,
+            String diaChiChiTiet,
+            String maHangVanChuyen,
+            String maDichVuVanChuyen,
+            String phuongThucThanhToan,
+            ThongSoKienHang kienHang
+    ) {
         PhuongXaEntity px = phuongXaRepository.findByIdAndTinhThanhId(phuongXaId, tinhThanhId)
                 .orElseThrow(() -> new IllegalArgumentException("Địa giới hành chính (phường/xã, tỉnh/thành) không hợp lệ"));
 
-        // Bước 1: Thử gọi Geoapify Routing API để tính cước km
-        String tenTinh = px.getTinhThanh() != null ? px.getTinhThanh().getTen() : "";
-        Optional<KetQuaRouting> routingOpt = goiGeoapifyRouting(px.getTen(), tenTinh, diaChiChiTiet);
-        Optional<BangPhiVanChuyenEntity> kmRuleOpt = bangPhiRepository.timQuyTacKmStepHieuLuc();
+        String maHang = maHangVanChuyen != null && !maHangVanChuyen.isBlank()
+                ? maHangVanChuyen.trim().toUpperCase(Locale.ROOT)
+                : NoiBoCongVanChuyen.MA_HANG;
 
-        if (routingOpt.isPresent() && kmRuleOpt.isPresent()) {
-            KetQuaRouting routing = routingOpt.get();
-            BangPhiVanChuyenEntity rule = kmRuleOpt.get();
-
-            BigDecimal fee = tinhCuocPhanBacKm(
-                    routing.khoangCachKm,
-                    rule.getCucLyCoSoKm(),
-                    rule.getBuocNhayKm(),
-                    rule.getPhiCoSo(),
-                    rule.getPhiBuocNhay(),
-                    rule.getPhiTran()
-            );
-
-            long exp = Instant.now().plus(Duration.ofMinutes(quoteTtlMinutes)).toEpochMilli();
-            PayloadBaoGia payload = new PayloadBaoGia(
-                    tinhThanhId, phuongXaId, fee,
-                    "GEOAPIFY_KM", "KM_STEP",
-                    routing.khoangCachKm, routing.nguonKhoangCach,
-                    rule.getId(), rule.getSoNgayMin(), rule.getSoNgayMax(), exp
-            );
-            String token = kyQuoteToken(payload);
-
-            return new KetQuaTinhPhi(
-                    fee, "GEOAPIFY_KM", "KM_STEP",
-                    routing.khoangCachKm, routing.nguonKhoangCach,
-                    rule.getId(), rule.getSoNgayMin(), rule.getSoNgayMax(), token
-            );
+        CauHinhHangVanChuyenEntity cauHinh = layHoacKhoiTaoCauHinhHang(maHang);
+        CongVanChuyen cong = timCongVanChuyen(maHang)
+                .orElseThrow(() -> new IllegalStateException("Hãng vận chuyển này chưa được hỗ trợ."));
+        if (!Boolean.TRUE.equals(cauHinh.getDangBat()) || !cong.daCauHinhKhoaEnv()
+                || ("COD".equals(phuongThucThanhToan) && !Boolean.TRUE.equals(cauHinh.getHoTroCod()))) {
+            throw new IllegalStateException("Hãng vận chuyển này hiện không khả dụng cho đơn hàng.");
         }
 
-        // Bước 2: Fallback phân vùng dự phòng 3 cấp (PHUONG_XA > TINH > VUNG)
-        return tinhPhiFallback(px);
-    }
-
-    /**
-     * Công thức cước phân bậc theo bước km D-13/M-04, DB-D13:
-     * FeeRaw = P_base + ceil(max(0, Distance - d_base) / Delta_d) * P_step
-     * FeeFinal = min(ceil(FeeRaw / 1000) * 1000, P_cap)
-     */
-    public BigDecimal tinhCuocPhanBacKm(
-            BigDecimal distanceKm,
-            BigDecimal dBase,
-            BigDecimal deltaD,
-            BigDecimal pBase,
-            BigDecimal pStep,
-            BigDecimal pCap
-    ) {
-        BigDecimal extraDist = distanceKm.subtract(dBase).max(BigDecimal.ZERO);
-        BigDecimal steps = extraDist.divide(deltaD, 0, RoundingMode.CEILING);
-        BigDecimal feeRaw = pBase.add(steps.multiply(pStep));
-
-        // Làm tròn lên 1.000đ: ceil(feeRaw / 1000) * 1000
-        BigDecimal feeRounded = feeRaw.divide(BigDecimal.valueOf(1000), 0, RoundingMode.CEILING)
-                .multiply(BigDecimal.valueOf(1000));
-
-        // Áp mức trần pCap
-        return feeRounded.min(pCap);
-    }
-
-    private KetQuaTinhPhi tinhPhiFallback(PhuongXaEntity px) {
-        // Cấp 1: Phường/xã
-        Optional<BangPhiVanChuyenEntity> ruleOpt = bangPhiRepository.timFallbackPhuongXa(px.getId());
-
-        // Cấp 2: Tỉnh/thành
-        if (ruleOpt.isEmpty()) {
-            ruleOpt = bangPhiRepository.timFallbackTinh(px.getTinhThanhId());
-        }
-
-        // Cấp 3: Vùng
-        if (ruleOpt.isEmpty()) {
-            ruleOpt = bangPhiRepository.timFallbackVung(px.getKhuVucVanChuyenId());
-        }
-
-        BangPhiVanChuyenEntity rule = ruleOpt.orElseThrow(() ->
-                new IllegalStateException("Không tìm thấy quy tắc cước dự phòng áp dụng cho địa bàn"));
-
-        long exp = Instant.now().plus(Duration.ofMinutes(quoteTtlMinutes)).toEpochMilli();
-        PayloadBaoGia payload = new PayloadBaoGia(
-                px.getTinhThanhId(), px.getId(), rule.getPhi(),
-                "FALLBACK_ZONE", "FALLBACK_ZONE",
-                null, "FALLBACK",
-                rule.getId(), rule.getSoNgayMin(), rule.getSoNgayMax(), exp
+        CongVanChuyen.KetQuaBaoGiaCong kq = cong.baoGia(
+                new CongVanChuyen.YeuCauBaoGiaCong(px, diaChiChiTiet, phuongThucThanhToan, kienHang, maDichVuVanChuyen),
+                cauHinh
         );
-        String token = kyQuoteToken(payload);
+        if (kq.lyDoKhongKhaDung() != null || kq.luaChons().isEmpty()) {
+            String lyDo = kq.lyDoKhongKhaDung() != null
+                    ? kq.lyDoKhongKhaDung().lyDo()
+                    : "Hãng vận chuyển không khả dụng cho tuyến đã chọn.";
+            throw new IllegalStateException(lyDo);
+        }
 
+        CongVanChuyen.LuaChonCong lc = kq.luaChons().getFirst();
+        if (maDichVuVanChuyen != null && !maDichVuVanChuyen.isBlank()) {
+            lc = kq.luaChons().stream()
+                    .filter(item -> maDichVuVanChuyen.equalsIgnoreCase(item.maDichVuVanChuyen()))
+                    .findFirst()
+                    .orElse(lc);
+        }
+
+        String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(),
+                phuongThucThanhToan != null && !phuongThucThanhToan.isBlank()
+                        ? phuongThucThanhToan.trim().toUpperCase(Locale.ROOT)
+                        : "COD");
         return new KetQuaTinhPhi(
-                rule.getPhi(), "FALLBACK_ZONE", "FALLBACK_ZONE",
-                null, "FALLBACK",
-                rule.getId(), rule.getSoNgayMin(), rule.getSoNgayMax(), token
+                lc.phiVanChuyen(),
+                lc.phuongThucTinhPhi(),
+                lc.loaiQuyTacPhi(),
+                lc.khoangCachKm(),
+                lc.nguonKhoangCach(),
+                lc.bangPhiVanChuyenId(),
+                lc.soNgayMin(),
+                lc.soNgayMax(),
+                token,
+                lc.maHangVanChuyen(),
+                lc.tenHangVanChuyen(),
+                lc.maDichVuVanChuyen(),
+                lc.tenDichVuVanChuyen(),
+                kienHang.tongKhoiLuongGram(),
+                lc.thoiGianGiaoDuKien()
         );
+    }
+
+    public BigDecimal tinhCuocPhanBacKm(
+            BigDecimal distanceKm, BigDecimal dBase, BigDecimal deltaD,
+            BigDecimal pBase, BigDecimal pStep, BigDecimal pCap
+    ) {
+        return noiBoCongVanChuyen.tinhCuocPhanBacKm(distanceKm, dBase, deltaD, pBase, pStep, pCap);
     }
 
     public PayloadBaoGia giaiMaVaKiemTraQuoteToken(String token) {
@@ -236,15 +333,110 @@ public class VanChuyenService {
             PayloadBaoGia payload = objectMapper.readValue(payloadJson, PayloadBaoGia.class);
 
             if (Instant.now().toEpochMilli() >= payload.exp()) {
-                throw new IllegalArgumentException("Báo giá cước vận chuyển đã hết hạn (quá 15 phút). Vui lòng tính lại cước.");
+                throw new QuoteTokenHetHanException(
+                        "Báo giá cước vận chuyển đã hết hạn (quá " + quoteTtlMinutes + " phút). Vui lòng báo giá lại trước khi đặt đơn."
+                );
             }
 
             return payload;
-        } catch (IllegalArgumentException e) {
+        } catch (QuoteTokenHetHanException | IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
             throw new IllegalArgumentException("Không thể xác thực Quote Token: " + e.getMessage());
         }
+    }
+
+    public CauHinhHangVanChuyenEntity layHoacKhoiTaoCauHinhHang(String maHang) {
+        String chuan = maHang != null && !maHang.isBlank()
+                ? maHang.trim().toUpperCase(Locale.ROOT)
+                : NoiBoCongVanChuyen.MA_HANG;
+        return hangVanChuyenRepository.findByMaHang(chuan)
+                .orElseGet(() -> {
+                    if (NoiBoCongVanChuyen.MA_HANG.equals(chuan)) {
+                        return taoVaLuuNoiBoMacDinh();
+                    }
+                    throw new IllegalArgumentException("Không tìm thấy cấu hình hãng vận chuyển: " + chuan);
+                });
+    }
+
+    private CauHinhHangVanChuyenEntity taoVaLuuNoiBoMacDinh() {
+        CauHinhHangVanChuyenEntity noiBo = new CauHinhHangVanChuyenEntity();
+        noiBo.setMaHang(NoiBoCongVanChuyen.MA_HANG);
+        noiBo.setTenHang(noiBoCongVanChuyen.tenHang());
+        noiBo.setDangBat(true);
+        noiBo.setMacDinh(true);
+        noiBo.setCheDoSandbox(false);
+        noiBo.setHoTroCod(true);
+        noiBo.setMaDichVuMacDinh("TIEU_CHUAN");
+        noiBo.setTenDichVuMacDinh("Giao hàng tiêu chuẩn NutriDaLat");
+        noiBo.setThuTu(1);
+        noiBo.setGhiChuCauHinh("Sử dụng công thức bước km Geoapify và biểu phí vùng dự phòng.");
+        return hangVanChuyenRepository.save(noiBo);
+    }
+
+    private List<CauHinhHangVanChuyenEntity> layDanhSachCauHinhHieuLuc() {
+        List<CauHinhHangVanChuyenEntity> ds = hangVanChuyenRepository.findAllByOrderByThuTuAscIdAsc();
+        if (!ds.isEmpty()) {
+            return ds;
+        }
+        return List.of(taoVaLuuNoiBoMacDinh());
+    }
+
+    private LuaChonDichVuVanChuyenDto chonPhuongAnChinh(
+            List<LuaChonDichVuVanChuyenDto> ds,
+            String maHangUuTien,
+            String maDichVuUuTien,
+            String maHangMacDinh
+    ) {
+        if (maHangUuTien != null && !maHangUuTien.isBlank()) {
+            Optional<LuaChonDichVuVanChuyenDto> theoHang = ds.stream()
+                    .filter(d -> d.maHangVanChuyen().equalsIgnoreCase(maHangUuTien.trim())
+                            && (maDichVuUuTien == null || maDichVuUuTien.isBlank()
+                            || d.maDichVuVanChuyen().equalsIgnoreCase(maDichVuUuTien.trim())))
+                    .findFirst();
+            if (theoHang.isPresent()) {
+                return theoHang.get();
+            }
+        }
+        if (maHangMacDinh != null && !maHangMacDinh.isBlank()) {
+            Optional<LuaChonDichVuVanChuyenDto> theoMacDinh = ds.stream()
+                    .filter(d -> d.maHangVanChuyen().equalsIgnoreCase(maHangMacDinh))
+                    .findFirst();
+            if (theoMacDinh.isPresent()) {
+                return theoMacDinh.get();
+            }
+        }
+        return ds.getFirst();
+    }
+
+    private String taoQuoteToken(
+            PhuongXaEntity px,
+            CongVanChuyen.LuaChonCong lc,
+            int khoiLuongGram,
+            String phuongThucThanhToan
+    ) {
+        long exp = Instant.now().plus(Duration.ofMinutes(quoteTtlMinutes)).toEpochMilli();
+        PayloadBaoGia payload = new PayloadBaoGia(
+                px.getTinhThanhId(),
+                px.getId(),
+                lc.phiVanChuyen(),
+                lc.phuongThucTinhPhi(),
+                lc.loaiQuyTacPhi(),
+                lc.khoangCachKm(),
+                lc.nguonKhoangCach(),
+                lc.bangPhiVanChuyenId(),
+                lc.soNgayMin(),
+                lc.soNgayMax(),
+                exp,
+                lc.maHangVanChuyen(),
+                lc.tenHangVanChuyen(),
+                lc.maDichVuVanChuyen(),
+                lc.tenDichVuVanChuyen(),
+                khoiLuongGram,
+                lc.thoiGianGiaoDuKien(),
+                phuongThucThanhToan
+        );
+        return kyQuoteToken(payload);
     }
 
     private String kyQuoteToken(PayloadBaoGia payload) {
@@ -267,80 +459,6 @@ public class VanChuyenService {
             return Base64.getUrlEncoder().withoutPadding().encodeToString(rawHmac);
         } catch (Exception e) {
             throw new RuntimeException("Lỗi tính HMAC: " + e.getMessage(), e);
-        }
-    }
-
-    private record KetQuaRouting(BigDecimal khoangCachKm, String nguonKhoangCach) {}
-
-    private Optional<KetQuaRouting> goiGeoapifyRouting(String tenPhuong, String tenTinh, String diaChiChiTiet) {
-        if (geoapifyApiKey == null || geoapifyApiKey.isBlank()) {
-            return Optional.empty(); // Chưa cấu hình key, tự động chuyển sang fallback
-        }
-        try {
-            // Tối thiểu hóa dữ liệu (SEC-014): chỉ gửi địa chỉ tối thiểu, không gửi họ tên hay SĐT
-            String addressText = (diaChiChiTiet != null ? diaChiChiTiet + ", " : "") + tenPhuong + ", " + tenTinh + ", Vietnam";
-            String url = "https://api.geoapify.com/v1/geocode/search?text="
-                    + java.net.URLEncoder.encode(addressText, StandardCharsets.UTF_8)
-                    + "&apiKey=" + geoapifyApiKey;
-
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofMillis(geoapifyTimeoutMs))
-                    .GET()
-                    .build();
-
-            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200) {
-                return Optional.empty();
-            }
-
-            var root = objectMapper.readTree(resp.body());
-            var features = root.path("features");
-            if (features.isEmpty()) {
-                return Optional.empty();
-            }
-
-            var firstFeature = features.get(0);
-            var properties = firstFeature.path("properties");
-            double destLon = properties.path("lon").asDouble();
-            double destLat = properties.path("lat").asDouble();
-            String resultType = properties.path("result_type").asText();
-
-            String nguon = switch (resultType) {
-                case "building" -> "GEOAPIFY_PRECISE";
-                case "street" -> "GEOAPIFY_STREET";
-                default -> "GEOAPIFY_CENTROID";
-            };
-
-            // Gọi Routing API tính khoảng cách đường bộ từ Kho Đà Lạt
-            String routingUrl = "https://api.geoapify.com/v1/routing?waypoints="
-                    + warehouseLat + "," + warehouseLon + "|" + destLat + "," + destLon
-                    + "&mode=truck&apiKey=" + geoapifyApiKey;
-
-            HttpRequest routingReq = HttpRequest.newBuilder()
-                    .uri(URI.create(routingUrl))
-                    .timeout(Duration.ofMillis(geoapifyTimeoutMs))
-                    .GET()
-                    .build();
-
-            HttpResponse<String> routingResp = httpClient.send(routingReq, HttpResponse.BodyHandlers.ofString());
-            if (routingResp.statusCode() != 200) {
-                return Optional.empty();
-            }
-
-            var routingRoot = objectMapper.readTree(routingResp.body());
-            var routingFeatures = routingRoot.path("features");
-            if (routingFeatures.isEmpty()) {
-                return Optional.empty();
-            }
-
-            double distanceMeters = routingFeatures.get(0).path("properties").path("distance").asDouble();
-            BigDecimal distKm = BigDecimal.valueOf(distanceMeters / 1000.0).setScale(3, RoundingMode.HALF_UP);
-
-            return Optional.of(new KetQuaRouting(distKm, nguon));
-        } catch (Exception e) {
-            log.warn("Geoapify API failed or timed out, transparently falling back: {}", e.getMessage());
-            return Optional.empty();
         }
     }
 }

@@ -18,10 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FlywayNangCapThanhToanPostgreSqlTest {
 
     @Test
-    void nangCapQuaV7DenV9GiuNguyenDonCuVaQuyenXemBill() throws SQLException {
+    void nangCapQuaV7DenV20GiuNguyenDonCuVaQuyenXemBill() throws SQLException {
         String schema = "thu_nang_cap_" + UUID.randomUUID().toString().replace("-", "");
         Flyway flyway = flyway(schema, "4");
-        assertEquals(4, flyway.migrate().migrationsExecuted);
+        assertEquals(5, flyway.migrate().migrationsExecuted);
+        assertEquals("4", flyway.info().current().getVersion().getVersion());
 
         try (Connection ketNoi = ketNoi(schema)) {
             taoDonMau(ketNoi, "THU-COD");
@@ -76,6 +77,11 @@ class FlywayNangCapThanhToanPostgreSqlTest {
                         .map(m -> m.getVersion().getVersion()).toList());
         assertEquals(0, banMoi.migrate().migrationsExecuted);
 
+        Flyway banVanChuyen = flyway(schema, "20");
+        assertEquals(1, banVanChuyen.migrate().migrationsExecuted);
+        banVanChuyen.validate();
+        assertEquals("20", banVanChuyen.info().current().getVersion().getVersion());
+
         try (Connection ketNoi = ketNoi(schema)) {
             assertEquals(donCu, docDonCu(ketNoi));
             assertEquals(dongHangCu, docMotGiaTri(ketNoi,
@@ -86,6 +92,7 @@ class FlywayNangCapThanhToanPostgreSqlTest {
                 WHERE thanh_toan_ma_phien IS NULL AND thanh_toan_lien_ket IS NULL
                   AND thanh_toan_trang_thai IS NULL AND thanh_toan_ma_giao_dich IS NULL
                   AND thanh_toan_xac_nhan_at IS NULL AND tai_khoan_khach_hang_id IS NULL
+                  AND ma_hang_van_chuyen = 'NOI_BO' AND ma_van_don_doi_tac IS NULL
                 """));
             assertEquals("0", docMotGiaTri(ketNoi, "SELECT count(*) FROM tai_khoan_khach_hang"));
             assertEquals("0", docMotGiaTri(ketNoi, "SELECT count(*) FROM xac_thuc_tai_khoan_khach"));
@@ -160,7 +167,10 @@ class FlywayNangCapThanhToanPostgreSqlTest {
         return docMotGiaTri(ketNoi, """
             SELECT jsonb_agg(to_jsonb(d) - ARRAY['thanh_toan_ma_phien', 'thanh_toan_lien_ket',
                 'thanh_toan_trang_thai', 'thanh_toan_ma_giao_dich', 'thanh_toan_xac_nhan_at',
-                'tai_khoan_khach_hang_id'] ORDER BY d.id)::text
+                'tai_khoan_khach_hang_id', 'ma_hang_van_chuyen', 'ten_hang_van_chuyen',
+                'ma_dich_vu_van_chuyen', 'ten_dich_vu_van_chuyen', 'ma_van_don_doi_tac',
+                'trang_thai_van_don_doi_tac', 'duong_dan_in_nhan', 'khoi_luong_gram',
+                'thoi_gian_giao_du_kien', 'phi_van_chuyen_doi_tac'] ORDER BY d.id)::text
             FROM don_hang d
             """);
     }

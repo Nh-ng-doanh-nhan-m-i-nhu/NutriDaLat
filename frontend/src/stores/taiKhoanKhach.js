@@ -46,8 +46,7 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
       taiKhoan.value = res?.duLieu || null
       return taiKhoan.value
     } catch (error) {
-      luuToken('')
-      taiKhoan.value = null
+      xoaPhien()
       throw error
     }
   }
@@ -63,10 +62,14 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
     try {
       if (token.value) await goiApi('/khach-hang/dang-xuat', { method: 'POST' })
     } finally {
-      luuToken('')
-      taiKhoan.value = null
+      xoaPhien()
     }
   }
 
-  return { token, taiKhoan, dangTai, daDangNhap, dangKy, dangNhap, taiHoSo, capNhatHoSo, dangXuat }
+  function xoaPhien() {
+    luuToken('')
+    taiKhoan.value = null
+  }
+
+  return { token, taiKhoan, xoaPhien, dangTai, daDangNhap, dangKy, dangNhap, taiHoSo, capNhatHoSo, dangXuat }
 })
