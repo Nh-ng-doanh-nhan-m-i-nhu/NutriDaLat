@@ -1,6 +1,6 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import { anhTrungBay, anhSanPhamHienCo } from '@/utils/baoBi'
+import { anhTheoQuyCach, anhTrungBay } from '@/utils/baoBi'
 import KeDacSan from '@/components/KeDacSan.vue'
 import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -30,7 +30,7 @@ import {
   ShieldAlert,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
-import { bannerMacDinh, duongDanNoiDung, anhNoiDungHienCo } from '@/utils/noiDungWebsite'
+import { bannerMacDinh, duongDanNoiDung } from '@/utils/noiDungWebsite'
 import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { useGioHangStore } from '@/stores/gioHang'
 
@@ -63,15 +63,16 @@ const cacDanhMucTab = [
 ]
 
 const danhSachHienThi = computed(() => {
-  const cacThe = sanPhamNoiBat.value
+  const coAnh = sanPhamNoiBat.value
     .map(sp => ({ sp, src: anhTrungBay(sp, anhSanPhamLoi.value) }))
+    .filter(the => the.src)
   if (danhMucTab.value !== 'tat-ca') {
-    return cacThe.filter(the => the.sp.danhMucSlug === danhMucTab.value).slice(0, 8)
+    return coAnh.filter(the => the.sp.danhMucSlug === danhMucTab.value).slice(0, 8)
   }
   const sanPhamTheoDanhMuc = danhMucDacSan
-    .map(dm => cacThe.find(the => the.sp.danhMucSlug === dm.slug))
+    .map(dm => coAnh.find(the => the.sp.danhMucSlug === dm.slug))
     .filter(Boolean)
-  const sanPhamConLai = cacThe.filter(the => !sanPhamTheoDanhMuc.includes(the))
+  const sanPhamConLai = coAnh.filter(the => !sanPhamTheoDanhMuc.includes(the))
   return [...sanPhamTheoDanhMuc, ...sanPhamConLai].slice(0, 8)
 })
 
@@ -96,6 +97,7 @@ async function themNhanhVaoGio(sp) {
       return
     }
     if (bienThe) {
+      const anhQuyCach = anhTheoQuyCach(sp.slug, bienThe.sku).find(anh => anh.laAnhDaiDien)
       gioHangStore.themBienThe({
         bienTheId: bienThe.id,
         sanPhamId: chiTiet.id,
@@ -104,7 +106,8 @@ async function themNhanhVaoGio(sp) {
         sku: bienThe.sku,
         quyCach: bienThe.quyCach || 'Quy cách chuẩn',
         donGiaTamTinh: Number(bienThe.giaBan),
-        anhDaiDien: anhSanPhamHienCo(sp.anhDaiDien) || '',
+        anhDaiDien: anhQuyCach?.srcNho || sp.anhDaiDien ||
+          chiTiet.danhSachAnh?.[0]?.duongDanUrl || chiTiet.danhSachAnh?.[0]?.objectKey || '',
         soLuong: 1,
       })
       thongBaoThem.value = `Đã thêm "${chiTiet.ten} (${bienThe.tenBienThe})" vào giỏ hàng!`
@@ -131,7 +134,7 @@ async function taiNoiDungTrangChu() {
     const { duLieu } = await goiApi('/cong-khai/trang-chu')
     if (duLieu?.cauHinhGiaoDien?.bannerChinh) cauHinhBanner.value = { ...bannerMacDinh, ...duLieu.cauHinhGiaoDien.bannerChinh }
     if (Array.isArray(duLieu?.banners)) cacAnhBanner.value = duLieu.banners.map(anh => ({
-      ...anh, src: anhNoiDungHienCo(anh.imageKey), link: duongDanNoiDung(anh.linkUrl),
+      ...anh, src: duongDanNoiDung(anh.imageKey), link: duongDanNoiDung(anh.linkUrl),
     })).filter(anh => anh.src)
     if (Array.isArray(duLieu?.danhMucs)) danhMucDangHien.value = duLieu.danhMucs.map(dm => ({
       slug: dm.slug, ten: tenDanhMucNgan(dm.slug, dm.ten),
@@ -252,11 +255,10 @@ onUnmounted(() => window.clearTimeout(henThongBao))
             <div
               class="card h-100 the-san-pham-slide card-bo-goc overflow-hidden card-hover-lift"
             >
-              <div v-if="src" class="position-relative">
+              <div class="position-relative">
                 <RouterLink class="anh-goi-noi-bat" :to="`/san-pham/${sp.slug}`" :aria-label="sp.ten">
                   <img :src="src" :alt="sp.ten" class="anh-san-pham-trang-chu" loading="lazy"
                     @error="anhSanPhamLoi.add($event.currentTarget.getAttribute('src'))" />
-
                 </RouterLink>
                 <!-- Huy hiệu phân loại -->
                 <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-danh-muc-card">
@@ -273,10 +275,6 @@ onUnmounted(() => window.clearTimeout(henThongBao))
               </div>
 
               <div class="card-body d-flex flex-column p-3">
-                <div v-if="!src" class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
-                  <span class="text-muted">{{ sp.danhMucTen }}</span>
-                  <span v-if="!sp.conHang" class="badge bg-warning text-dark">Tạm hết</span>
-                </div>
                 <h3 class="card-title h6 fw-bold mb-2 dong-tieu-de-sp">
                   <RouterLink :to="`/san-pham/${sp.slug}`" class="text-dark text-decoration-none">
                     {{ sp.ten }}
@@ -450,7 +448,12 @@ onUnmounted(() => window.clearTimeout(henThongBao))
           <div class="col-12 col-lg-6 reveal-right">
             <div class="position-relative">
               <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="canh-doi-css" aria-hidden="true"></div>
+                <img
+                  src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=900&q=80"
+                  alt="Nông trại trà Đà Lạt 1.500m"
+                  class="w-100 object-fit-cover"
+                  style="height: 420px;"
+                />
                 <div class="position-absolute bottom-0 start-0 end-0 p-4 bg-dark bg-opacity-75 text-white">
                   <div class="d-flex align-items-center gap-2 text-warning mb-2">
                     <MapPin :size="18" />
@@ -601,14 +604,14 @@ onUnmounted(() => window.clearTimeout(henThongBao))
                 </p>
                 <div class="d-flex flex-column gap-3 mb-4">
                   <RouterLink to="/blog" class="d-flex align-items-start gap-3 text-decoration-none text-dark group-item-hover">
-
+                    <img src="https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=120&q=80" alt="Hồng treo gió" class="rounded-3 object-fit-cover flex-shrink-0" width="70" height="50" />
                     <div>
                       <strong class="d-block small text-dark tieu-de-blog-hover">Cách nhận biết hồng treo gió công nghệ Nhật Bản chính gốc</strong>
                       <small class="text-muted extra-small">Cẩm nang đặc sản • 5 phút đọc</small>
                     </div>
                   </RouterLink>
                   <RouterLink to="/blog" class="d-flex align-items-start gap-3 text-decoration-none text-dark group-item-hover">
-
+                    <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=120&q=80" alt="Arabica Cầu Đất" class="rounded-3 object-fit-cover flex-shrink-0" width="70" height="50" />
                     <div>
                       <strong class="d-block small text-dark tieu-de-blog-hover">Vì sao Arabica Cầu Đất 1.650m là nữ hoàng cà phê Việt Nam?</strong>
                       <small class="text-muted extra-small">Văn hóa cà phê • 4 phút đọc</small>
@@ -672,7 +675,7 @@ onUnmounted(() => window.clearTimeout(henThongBao))
 
           <div class="col-12 col-lg-5 reveal-right">
             <div class="khung-trinh-dien-hero position-relative">
-              <div class="canh-doi-css canh-doi-lien-he" aria-hidden="true"></div>
+              <img src="/images/rung-cao-nguyen.jpg" width="1600" height="1066" alt="" loading="lazy" class="img-fluid rounded-4" />
               <!-- Thẻ lơ lửng 1: Địa danh -->
               <div class="the-lo-lung the-dia-danh kinh-suong-mu-toi p-3 rounded-4 shadow-lg">
                 <div class="d-flex align-items-center gap-3">
@@ -1055,12 +1058,4 @@ onUnmounted(() => window.clearTimeout(henThongBao))
   padding-block: 48px;
   padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
 }
-.nhan-anh-ai { position: absolute; bottom: .4rem; left: .4rem; padding: .15rem .35rem; border-radius: .4rem; background: var(--nen-the); color: var(--chu-cua-hang); font-size: .65rem; }
-.canh-doi-css {
-  min-height: 350px;
-  background: radial-gradient(circle at 70% 23%, #d9b670 0 8%, transparent 8.5%),
-    radial-gradient(ellipse at 96% 106%, #386750 0 59%, transparent 59.4%),
-    radial-gradient(ellipse at 9% 117%, #679472 0 64%, transparent 64.4%), #17382c;
-}
-.canh-doi-lien-he { min-height: 305px; border-radius: 1.5rem; }
 </style>

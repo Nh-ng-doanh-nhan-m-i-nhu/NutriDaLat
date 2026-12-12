@@ -44,6 +44,7 @@ const danhSachDieuHuong = [
   { ten: 'Đại lý', duongDan: '/dai-ly' },
   { ten: 'Cẩm nang', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
+  { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
 ]
 
 function dangXuat() {
@@ -55,13 +56,13 @@ function dangXuat() {
 <template>
   <header class="dau-trang border-bottom sticky-top">
     <div class="container py-2 py-lg-3">
-      <div class="d-flex align-items-center justify-content-between gap-3">
+      <div class="hang-dau-trang">
         <RouterLink to="/" class="thuong-hieu thuong-hieu-chuan text-decoration-none flex-shrink-0" aria-label="NutriDaLat – Trang chủ">
           <LogoNutriDaLat bien-the="dau-trang" an-mo-ta />
         </RouterLink>
 
         <!-- Menu Điều Hướng Desktop -->
-        <nav class="d-none d-xl-flex align-items-center gap-2 gap-xxl-3" aria-label="Điều hướng chính">
+        <nav class="d-none d-xl-flex align-items-center dieu-huong-desktop" aria-label="Điều hướng chính">
           <RouterLink
             v-for="muc in danhSachDieuHuong"
             :key="muc.duongDan"
@@ -72,9 +73,27 @@ function dangXuat() {
           </RouterLink>
         </nav>
 
-        <div class="d-flex align-items-center gap-2">
+        <div class="tien-ich-cua-hang" aria-label="Tiện ích cửa hàng">
+          <form class="khung-tim-kiem" role="search" @submit.prevent="xuLyTimKiem">
+            <div class="input-group input-group-sm">
+              <input v-model="tuKhoaTimKiem" type="search" class="form-control o-nhap-tim-kiem"
+                placeholder="Tìm sản phẩm…" aria-label="Tìm sản phẩm" />
+              <button class="btn nut-tim-kiem" type="submit" aria-label="Tìm kiếm"><Search :size="16" /></button>
+            </div>
+          </form>
+          <RouterLink :to="lienKetTaiKhoan" class="btn nut-tai-khoan"
+            :aria-label="khach.daDangNhap ? 'Tài khoản' : 'Đăng nhập hoặc đăng ký'"
+            :title="khach.daDangNhap ? 'Tài khoản' : 'Đăng nhập hoặc đăng ký'">
+            <User :size="19" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink to="/gio-hang" class="btn nut-gio-hang"
+            :aria-label="gioHangStore.tongSoLuong ? 'Giỏ hàng, ' + gioHangStore.tongSoLuong + ' sản phẩm' : 'Giỏ hàng'">
+            <ShoppingBag :size="18" aria-hidden="true" />
+            <span class="d-none d-xxl-inline">Giỏ hàng</span>
+            <span v-if="gioHangStore.tongSoLuong" class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
+          </RouterLink>
           <!-- Nút điều hướng nội bộ nếu người dùng đã đăng nhập (ẩn hoàn toàn với khách bình thường) -->
-          <div v-if="xacThucStore.daDangNhap" class="d-none d-xl-flex align-items-center gap-2">
+          <div v-if="xacThucStore.daDangNhap" class="d-none d-xxl-flex align-items-center gap-2">
             <RouterLink
               v-if="xacThucStore.laAdmin"
               to="/admin"
@@ -104,7 +123,7 @@ function dangXuat() {
           <!-- Nút mở menu Mobile -->
           <button
             type="button"
-            class="btn nut-menu-mobile d-xl-none p-2"
+            :class="{ 'd-xl-none': !xacThucStore.daDangNhap }" class="btn nut-menu-mobile d-xxl-none p-2"
             :aria-expanded="moMenuDiDong"
             :aria-label="moMenuDiDong ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'"
             @click="moMenuDiDong = !moMenuDiDong"
@@ -114,52 +133,15 @@ function dangXuat() {
           </button>
         </div>
       </div>
-      <div class="tien-ich-cua-hang" aria-label="Tiện ích cửa hàng">
-        <form @submit.prevent="xuLyTimKiem" class="d-flex align-items-center khung-tim-kiem">
-          <div class="input-group input-group-sm">
-              <input
-                v-model="tuKhoaTimKiem"
-                type="text"
-                class="form-control o-nhap-tim-kiem"
-                placeholder="Tìm sản phẩm..."
-                aria-label="Tìm sản phẩm"
-              />
-              <button class="btn nut-tim-kiem" type="submit" aria-label="Tìm kiếm">
-                <Search :size="16" />
-              </button>
-            </div>
-          </form>
-
-        <div class="lien-ket-khach">
-        <RouterLink :to="lienKetTaiKhoan" class="btn tien-ich-khach">
-            <User :size="17" aria-hidden="true" />
-            <span>{{ khach.daDangNhap ? 'Tài khoản' : 'Đăng nhập / Đăng ký' }}</span>
-        </RouterLink>
-        <RouterLink :to="khach.daDangNhap ? '/don-hang-cua-toi' : '/tra-cuu-don-hang'" class="btn tien-ich-khach">
-            {{ khach.daDangNhap ? 'Lịch sử mua' : 'Tra cứu đơn hàng' }}
-        </RouterLink>
-        </div>
-        <!-- Giỏ hàng -->
-        <RouterLink
-            to="/gio-hang"
-            class="btn nut-gio-hang d-inline-flex align-items-center gap-2 py-2 px-3 position-relative"
-            :aria-label="gioHangStore.tongSoLuong ? 'Giỏ hàng, ' + gioHangStore.tongSoLuong + ' sản phẩm' : 'Giỏ hàng'"
-          >
-            <ShoppingBag :size="18" />
-            <span class="d-none d-sm-inline">Giỏ hàng</span>
-            <span v-if="gioHangStore.tongSoLuong" class="badge rounded-pill huy-hieu-gio">{{ gioHangStore.tongSoLuong }}</span>
-        </RouterLink>
-
-      </div>
 
       <!-- Menu Mobile -->
-      <div v-if="moMenuDiDong" class="d-xl-none pt-3 pb-2 border-top mt-2">
-        <nav class="d-flex flex-column gap-2" aria-label="Menu di động">
+      <div v-if="moMenuDiDong" class="d-xxl-none pt-3 pb-2 border-top mt-2">
+        <nav class="d-flex flex-column gap-2" aria-label="Menu thu gọn">
           <RouterLink
             v-for="muc in danhSachDieuHuong"
             :key="muc.duongDan"
             :to="muc.duongDan"
-            class="lien-ket-menu-mobile py-2 px-3 rounded text-decoration-none"
+            class="d-xl-none lien-ket-menu-mobile py-2 px-3 rounded text-decoration-none"
             @click="moMenuDiDong = false"
           >
             {{ muc.ten }}
@@ -223,15 +205,6 @@ function dangXuat() {
 }
 
 /* Thanh tìm kiếm */
-.khung-tim-kiem {
-  width: 200px;
-  transition: width 0.3s ease;
-}
-
-.khung-tim-kiem:focus-within {
-  width: 240px;
-}
-
 .o-nhap-tim-kiem {
   border-radius: 20px 0 0 20px !important;
   border-color: #d1d5db;
@@ -305,23 +278,22 @@ function dangXuat() {
   color: var(--mau-xanh-thong);
 }
 
-@media (min-width: 1200px) { .khung-tim-kiem { max-width: 136px; } }
-
-.thuong-hieu-chuan { display: block; padding: 9px; }
-@media (min-width: 1400px) { .thuong-hieu-chuan { padding: 19.5px; } }
-@media (min-width: 576px) and (max-width: 1199px) {
-  .dau-trang .khung-tim-kiem { max-width: 132px; }
-  .dau-trang nav { gap: .7rem !important; }
+.hang-dau-trang { display: flex; align-items: center; justify-content: space-between; gap: clamp(.25rem, 1.1vw, 1rem); }
+.dieu-huong-desktop { gap: clamp(.28rem, .65vw, .8rem); white-space: nowrap; font-size: .9rem; }
+.thuong-hieu-chuan { display: block; }
+.thuong-hieu-chuan :deep(.logo-dau-trang) { width: clamp(88px, 12vw, 175px); }
+.tien-ich-cua-hang { display: flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: clamp(.25rem, .65vw, .65rem); }
+.khung-tim-kiem { width: clamp(78px, 14vw, 208px); min-width: 0; flex-shrink: 1; }
+.nut-tai-khoan, .nut-gio-hang { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 0 0 auto; min-height: 36px; min-width: 36px; padding: .35rem .5rem; }
+.nut-tai-khoan { color: var(--mau-chu-chinh); border: 1px solid rgba(36, 79, 56, .2); border-radius: 50%; }
+.nut-tai-khoan:hover, .nut-tai-khoan.router-link-exact-active { background: var(--nen-the); color: var(--bs-emphasis-color); }
+.nut-tai-khoan:focus-visible, .nut-gio-hang:focus-visible { outline: 2px solid #b89154; outline-offset: 2px; }
+.nut-menu-mobile { flex-shrink: 0; }
+@media (max-width: 575.98px) {
+  .tien-ich-cua-hang { flex: 1 1 auto; justify-content: flex-end; }
+  .khung-tim-kiem { flex: 1 1 auto; width: auto; max-width: 9rem; }
+  .o-nhap-tim-kiem { padding-inline: .45rem; }
+  .nut-tim-kiem { padding-inline: .38rem; }
+  .huy-hieu-gio { position: absolute; top: -5px; right: -6px; }
 }
-@media (max-width: 375px) {
-  .dau-trang .container > div { gap: .5rem !important; }
-  .thuong-hieu-chuan { padding-inline: 5px; }
-}
-.tien-ich-cua-hang { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .75rem; padding-top: .48rem; }
-.tien-ich-cua-hang .khung-tim-kiem { max-width: 15rem; flex: 1 1 13rem; }
-.lien-ket-khach { display: flex; align-items: center; gap: .25rem; }
-.tien-ich-khach { display: inline-flex; align-items: center; gap: .34rem; color: var(--mau-xanh-dam); font-size: .84rem; border-radius: 999px; padding: .48rem .62rem; }
-.tien-ich-khach:hover, .tien-ich-khach.router-link-exact-active { background: var(--nen-the); color: var(--bs-emphasis-color); }
-.tien-ich-khach:focus-visible { outline: 2px solid #b89154; outline-offset: 2px; }
-@media (max-width: 575.98px) { .tien-ich-cua-hang { gap: .3rem .35rem; } .tien-ich-cua-hang .khung-tim-kiem { flex-basis: 100%; max-width: none; } }
 </style>

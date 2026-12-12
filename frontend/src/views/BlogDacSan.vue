@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { goiApi } from '@/services/apiClient'
-import { anhNoiDungHienCo } from '@/utils/noiDungWebsite'
+import { duongDanNoiDung } from '@/utils/noiDungWebsite'
 import { RouterLink } from 'vue-router'
 import { Calendar, User, ArrowRight, Tag, BookOpen, Clock } from 'lucide-vue-next'
 
@@ -102,7 +102,7 @@ onMounted(taiBaiViet)
       <section v-if="baiDaXuatBan.length" class="row g-4 mb-4" aria-label="Bài viết mới">
         <div v-for="bv in baiDaXuatBan" :key="bv.id" class="col-12 col-md-6 col-lg-4">
           <article class="card h-100 overflow-hidden">
-            <img v-if="anhNoiDungHienCo(bv.anhDaiDienKey)" :src="anhNoiDungHienCo(bv.anhDaiDienKey)" alt="" class="anh-bai-da-xuat-ban" loading="lazy" />
+            <img v-if="duongDanNoiDung(bv.anhDaiDienKey)" :src="duongDanNoiDung(bv.anhDaiDienKey)" alt="" class="anh-bai-da-xuat-ban" loading="lazy" />
             <div class="card-body p-4">
               <h2 class="h5">{{ bv.tieuDe }}</h2>
               <p v-if="bv.moTaNgan" class="text-muted small">{{ bv.moTaNgan }}</p>

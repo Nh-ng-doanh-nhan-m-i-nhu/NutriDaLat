@@ -1,8 +1,15 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { baoBiTheoNhom } from '@/utils/baoBi'
 
-const props = defineProps({ nhom: { type: String, required: true } })
-const tenNhom = { 'tra-da-lat': 'Trà Đà Lạt', 'ca-phe-cau-dat': 'Cà phê Cầu Đất' }
+const props = defineProps({
+  nhom: { type: String, required: true },
+  anh: { type: String, default: '' },
+})
+const baoBi = computed(() => baoBiTheoNhom[props.nhom])
+const src = computed(() => props.anh || baoBi.value?.src)
+const anhLoi = ref(false)
+watch(src, () => { anhLoi.value = false })
 
 const canh = computed(() => props.nhom === 'ca-phe-cau-dat'
   ? [
@@ -20,10 +27,10 @@ const canh = computed(() => props.nhom === 'ca-phe-cau-dat'
 </script>
 
 <template>
-  <section v-if="tenNhom[nhom]" class="chuyen-nguon-goc" aria-labelledby="ten-chuyen">
+  <section v-if="baoBi" class="chuyen-nguon-goc" aria-labelledby="ten-chuyen">
     <header>
       <h2 id="ten-chuyen">Câu chuyện nguồn gốc</h2>
-      <p>{{ tenNhom[nhom] }}</p>
+      <p>{{ baoBi.ten }}</p>
     </header>
     <ol>
       <li v-for="muc in canh" :key="muc.ten" class="canh">
@@ -41,6 +48,8 @@ const canh = computed(() => props.nhom === 'ca-phe-cau-dat'
           <p>{{ muc.nhan }}</p>
           <h3>{{ muc.ten }}</h3>
         </div>
+        <img v-if="!anhLoi" :src="src" alt="" class="bao-canh"
+          width="340" height="490" loading="lazy" decoding="async" @error="anhLoi = true" />
       </li>
     </ol>
   </section>
@@ -89,7 +98,13 @@ ol { padding: 0; margin: 0; display: grid; gap: clamp(.75rem, 1.8vw, 1.35rem); l
 .chu-canh { z-index: 1; }
 .chu-canh p { color: #e6d4a8; font-weight: 600; font-size: .8rem; margin: 0 0 .45rem; }
 h3 { max-width: 11ch; margin: 0; font: 500 clamp(1.8rem, 5.2vw, 4.8rem)/.99 Georgia, 'Times New Roman', serif; text-wrap: balance; }
-
+.bao-canh {
+  width: 100%;
+  height: clamp(112px, 25vw, 310px);
+  align-self: center;
+  object-fit: contain;
+  filter: drop-shadow(0 9px 12px #0b2319b3);
+}
 @media (max-width: 575px) {
   .canh { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); gap: .6rem; }
   .doi { width: 100%; }

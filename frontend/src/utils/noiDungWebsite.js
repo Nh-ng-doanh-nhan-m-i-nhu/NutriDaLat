@@ -9,11 +9,3 @@ export function duongDanNoiDung(giaTri) {
   if (/^\/(?![/\\])/.test(giaTri) || /^https:\/\//i.test(giaTri)) return giaTri
   return ''
 }
-
-export function anhNoiDungHienCo(giaTri) {
-  const src = duongDanNoiDung(giaTri)
-  if (!src || !URL.canParse(src, 'https://nutridalat.invalid')) return ''
-  const { pathname } = new URL(src, 'https://nutridalat.invalid')
-  if (/^\/(products\/|images\/(bao-(tra|ca-phe)-nutridalat|rung-cao-nguyen|dac-san-cao-nguyen|tach-tra-cao-nguyen))/i.test(pathname)) return ''
-  return src
-}
