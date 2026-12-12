@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AlertCircle, ArrowLeft, ArrowRight, Search } from 'lucide-vue-next'
-import { anhTrungBay, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { anhTrungBay } from '@/utils/baoBi'
 import { taoSlug, tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
@@ -206,7 +206,6 @@ watch(() => route.fullPath, () => {
         </nav>
         <h1 class="tieu-de-cua-hang mb-2">Đặc sản Đà Lạt</h1>
         <p class="mo-ta-cua-hang">Khám phá trà, cà phê Cầu Đất, matcha, trái cây sấy và hạt dinh dưỡng từ NutriDaLat.</p>
-        <p v-if="theSanPham.some(the => laAnhMinhHoaAi(the.src))" class="small text-muted mb-0 mt-2">Ảnh bao bì minh họa AI</p>
       </div>
 
       <div class="bo-cuc-danh-muc">

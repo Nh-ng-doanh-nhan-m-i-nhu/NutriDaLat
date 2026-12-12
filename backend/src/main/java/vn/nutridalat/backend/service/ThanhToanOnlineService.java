@@ -29,8 +29,11 @@ public class ThanhToanOnlineService {
 
     public List<LuaChon> danhSach() {
         var ketQua = new java.util.ArrayList<>(cacCong.stream().filter(CongThanhToan::khaDung)
-                .map(c -> new LuaChon(c.ma(), c.ten())).toList());
-        if (vietQr.cheDoMoPhong()) ketQua.add(new LuaChon("VIETQR", "VietQR thử nghiệm"));
+                .map(c -> new LuaChon(c.ma(), c.ten(), false)).toList());
+        if (vietQr.khaDung()) {
+            boolean demo = vietQr.cheDoMoPhong();
+            ketQua.addFirst(new LuaChon("VIETQR", demo ? "VietQR thử nghiệm" : "Chuyển khoản qua VietQR", demo));
+        }
         return ketQua;
     }
 
@@ -103,5 +106,5 @@ public class ThanhToanOnlineService {
                 "DOI_SOAT_THANH_TOAN", don.getPhuongThucThanhToan() + " " + don.getTrangThaiThanhToan(), null, "HE_THONG");
     }
 
-    public record LuaChon(String ma, String ten) {}
+    public record LuaChon(String ma, String ten, boolean moPhong) {}
 }

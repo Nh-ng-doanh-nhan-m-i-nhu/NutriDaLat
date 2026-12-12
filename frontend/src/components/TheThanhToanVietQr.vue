@@ -84,6 +84,7 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
       <img :src="vietQr.anhQr" width="240" height="240" class="img-fluid border rounded-3"
         :alt="vietQr.moPhong ? 'Mã QR thử nghiệm' : 'Mã VietQR thanh toán đơn hàng'" />
       <dl class="mb-0 small">
+        <dt>Cửa hàng</dt><dd>{{ vietQr.thuongHieu }}</dd>
         <template v-if="!vietQr.moPhong">
           <dt>Ngân hàng</dt><dd>{{ vietQr.nganHang }}</dd>
           <dt>Chủ tài khoản</dt><dd>{{ vietQr.tenChuTaiKhoan }}</dd>

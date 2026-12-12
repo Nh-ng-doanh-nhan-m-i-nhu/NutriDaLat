@@ -14,7 +14,7 @@ import {
   XCircle,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
-import { anhTrongGio, laAnhMinhHoaAi, tenTrongGio } from '@/utils/baoBi'
+import { anhTrongGio, tenTrongGio } from '@/utils/baoBi'
 import { dinhDangTienVnd, goiApi } from '@/services/apiClient'
 
 const router = useRouter()
@@ -180,7 +180,6 @@ function chuyenSangThanhToan() {
                 />
                 <div>
                   <h3 class="h6 fw-bold mb-1">{{ tenTrongGio(muc) }}</h3>
-                  <small v-if="laAnhMinhHoaAi(anhTrongGio(muc))" class="text-muted d-block">Ảnh minh họa AI</small>
                   <div class="small text-muted mb-1">
                     Phân loại: <span class="fw-semibold text-dark">{{ muc.tenBienThe }}</span>
                   </div>

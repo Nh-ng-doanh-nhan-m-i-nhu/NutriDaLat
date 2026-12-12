@@ -23,6 +23,7 @@ import java.util.Locale;
 @Service
 public class VietQrService {
 
+    private static final String THUONG_HIEU = "Quà tặng và đặc sản NutriDaLat";
     private static final String TCB_BIN = "970407";
     private static final BigDecimal GIOI_HAN_CHUYEN_NHANH = BigDecimal.valueOf(500_000_000);
 
@@ -72,13 +73,13 @@ public class VietQrService {
         if (laDonMoPhong(don)) {
             // Dữ liệu văn bản cho demo, không chứa thông tin định tuyến ngân hàng.
             String anh = "data:image/png;base64," + veQr("NUTRIDALAT-DEMO:" + noiDung);
-            return new VietQrResponse("NutriDaLat", null, null, null, don.getTongCod(), noiDung, anh, true);
+            return new VietQrResponse(THUONG_HIEU, null, null, null, don.getTongCod(), noiDung, anh, true);
         }
 
         String soTien = don.getTongCod().toBigIntegerExact().toString();
         String taiKhoan = don.getVietqrSoTaiKhoan();
         String duLieu = taoPayload(taiKhoan, soTien, noiDung);
-        return new VietQrResponse("NutriDaLat", "Techcombank", taiKhoan, don.getVietqrTenTaiKhoan(),
+        return new VietQrResponse(THUONG_HIEU, "Techcombank", taiKhoan, don.getVietqrTenTaiKhoan(),
                 don.getTongCod(), noiDung, "data:image/png;base64," + veQr(duLieu), false);
     }
 

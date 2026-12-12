@@ -12,6 +12,7 @@ import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.Base64;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,6 +28,27 @@ class VietQrServiceTest {
         assertEquals(VietQrService.crc16(payload.substring(0, payload.length() - 4)),
                 payload.substring(payload.length() - 4));
         assertEquals("29B1", VietQrService.crc16("123456789"));
+    }
+
+    @Test
+    void checkoutChiHienVietQrKhiCoCauHinhHopLe() {
+        var env = new MockEnvironment();
+        env.setActiveProfiles("prod");
+        var thieuCauHinh = new VietQrService("", "", true, env);
+        assertTrue(new ThanhToanOnlineService(null, null, thieuCauHinh, null, List.of()).danhSach().isEmpty());
+
+        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", false, env);
+        var cacKenh = new ThanhToanOnlineService(null, null, vietQr, null, List.of()).danhSach();
+        assertEquals(List.of(new ThanhToanOnlineService.LuaChon("VIETQR", "Chuyển khoản qua VietQR", false)), cacKenh);
+
+        var don = new DonHangEntity();
+        don.setMaDonHang("NDL-TEST-002");
+        don.setPhuongThucThanhToan("VIETQR");
+        don.setTongCod(BigDecimal.valueOf(79_000));
+        vietQr.ganTaiKhoanNhan(don, don.getTongCod());
+        var qr = vietQr.taoQr(don);
+        assertEquals("Quà tặng và đặc sản NutriDaLat", qr.thuongHieu());
+        assertEquals("CHU TAI KHOAN THU", qr.tenChuTaiKhoan());
     }
 
     @Test

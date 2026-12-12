@@ -1,6 +1,9 @@
 # Thanh toán online theo cấu hình
 
-Checkout luôn có COD. Danh sách cổng đến từ máy chủ. VietQR thử nghiệm có thể bật ở profile `local`. Đơn VietQR và VNPay cũ giữ cách đọc trạng thái và dữ liệu đối soát cũ.
+Checkout luôn có COD. Danh sách cổng đến từ máy chủ. VietQR xuất hiện khi cấu hình Techcombank hợp lệ hoặc bật chế độ thử trong profile `local`. Đơn VietQR và VNPay cũ giữ cách đọc trạng thái và dữ liệu đối soát cũ.
+
+
+Với VietQR thật, cấu hình NUTRIDALAT_VIETQR_ACCOUNT_NO bằng tài khoản Techcombank đuôi 6789 được chủ dự án cung cấp riêng. Cấu hình NUTRIDALAT_VIETQR_ACCOUNT_NAME theo tên thụ hưởng đã đối chiếu với ngân hàng. Khung thanh toán hiển thị riêng nhãn cửa hàng Quà tặng và đặc sản NutriDaLat. Mã QR được tạo tại backend theo số tiền và mã đơn. Khách mở Bill sau khi nhận mã, còn trạng thái thanh toán được cập nhật sau đối soát.
 
 ## Hợp đồng
 

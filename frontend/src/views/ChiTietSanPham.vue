@@ -18,9 +18,8 @@ import { tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import { useGioHangStore } from '@/stores/gioHang'
 
-import AnhBaoBi from '@/components/AnhBaoBi.vue'
 import CauChuyenNguonGoc from '@/components/CauChuyenNguonGoc.vue'
-import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { anhSanPhamHienCo } from '@/utils/baoBi'
 
 const route = useRoute()
 const router = useRouter()
@@ -34,13 +33,7 @@ const thongBaoLoi = ref('')
 const thongBaoThemThanhCong = ref(false)
 const anhDaChon = ref('')
 const anhLoi = ref(new Set())
-const baoBiNhom = computed(() => baoBiTheoNhom[sanPham.value?.danhMucSlug])
-const anhBaoLoi = ref(false)
-const anhQuyCach = computed(() => anhTheoQuyCach(sanPham.value?.slug, bienTheDuocChon.value?.sku))
-const baoBiQuyCach = computed(() => anhQuyCach.value.find(anh => anh.laAnhDaiDien)?.srcTachNen)
 const danhSachAnh = computed(() => {
-  const thuVien = anhQuyCach.value.filter(anh => !anhLoi.value.has(anh.src))
-  if (thuVien.length) return thuVien
   return (sanPham.value?.danhSachAnh ?? []).map((anh, i) => ({
     ...anh, src: anhSanPhamHienCo(anh.duongDanUrl ?? anh.objectKey), tenGoc: 'Ảnh ' + (i + 1),
   })).filter(anh => anh.src && !anhLoi.value.has(anh.src))
@@ -57,7 +50,6 @@ async function taiChiTietSanPham(slug) {
   sanPham.value = null
   bienTheDuocChon.value = null
   soLuong.value = 1
-  anhBaoLoi.value = false
   anhDaChon.value = ''
   anhLoi.value.clear()
   thongBaoLoi.value = ''
@@ -166,15 +158,12 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
       <div v-else-if="sanPham" class="row g-4 g-lg-5">
         <!-- Cột ảnh sản phẩm -->
         <div class="col-12 col-md-6">
-          <AnhBaoBi v-if="!anhChinh && baoBiNhom && !anhBaoLoi" :src="baoBiNhom.src"
-            :ten="'Bao bì NutriDaLat đại diện cho nhóm ' + baoBiNhom.ten" @loi="anhBaoLoi = true" />
-          <figure v-else class="anh-chi-tiet mb-3">
+          <figure class="anh-chi-tiet mb-3">
             <img v-if="anhChinh" :key="anhChinh" :src="anhChinh" :alt="sanPham.ten" width="1600" height="1600"
               @error="anhLoi.add($event.currentTarget.getAttribute('src'))" />
             <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Chưa có ảnh sản phẩm</span></div>
           </figure>
 
-          <p v-if="laAnhMinhHoaAi(anhChinh)" class="small text-muted mb-2">Ảnh bao bì minh họa AI</p>
           <div
             v-if="danhSachAnh.length > 1"
             class="d-flex gap-2 overflow-auto"
@@ -365,7 +354,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
           </div>
         </div>
       </div>
-      <CauChuyenNguonGoc v-if="baoBiNhom" :nhom="sanPham.danhMucSlug" :anh="baoBiQuyCach" />
+      <CauChuyenNguonGoc v-if="sanPham" :nhom="sanPham.danhMucSlug" />
     </div>
   </main>
 </template>

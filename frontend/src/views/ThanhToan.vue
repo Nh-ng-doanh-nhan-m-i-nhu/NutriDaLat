@@ -18,7 +18,7 @@ import {
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
 import { useTaiKhoanKhachStore } from '@/stores/taiKhoanKhach'
-import { anhTrongGio, laAnhMinhHoaAi, tenTrongGio } from '@/utils/baoBi'
+import { anhTrongGio, tenTrongGio } from '@/utils/baoBi'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
 const router = useRouter()
@@ -517,19 +517,23 @@ onMounted(() => {
                 </label>
               </div>
             </div>
-            <div v-for="cong in cacCongThanhToan" :key="cong.ma" class="mt-3 p-3 border rounded-3 bg-white">
+            <fieldset v-if="cacCongThanhToan.length" class="mt-4">
+              <legend class="h6 fw-semibold mb-2">Thanh toán online</legend>
+              <div v-for="cong in cacCongThanhToan" :key="cong.ma" class="p-3 mb-2 border rounded-3 bg-white">
               <div class="d-flex align-items-start gap-3">
                 <input :id="cong.ma.toLowerCase()" v-model="phuongThucThanhToan" type="radio"
                   name="pttt" :value="cong.ma" class="form-check-input mt-1" />
                 <label :for="cong.ma.toLowerCase()" class="form-check-label w-100 cursor-pointer">
-                  <span class="fw-bold text-success fs-6">Thanh toán online · {{ cong.ten }}</span>
+                  <span class="fw-bold text-success fs-6">{{ cong.ten }}</span>
                   <span class="d-block small text-muted mt-1">
-                    {{ cong.ma === 'VIETQR' ? 'Quét mã thử nghiệm của đơn để trình diễn luồng đặt hàng.'
-                      : 'Hoàn tất giao dịch trên trang thanh toán của nhà cung cấp.' }}
+                    {{ cong.moPhong ? 'Quét mã thử nghiệm của đơn để trình diễn luồng đặt hàng.'
+                      : cong.ma === 'VIETQR' ? 'Dùng ứng dụng ngân hàng để chuyển khoản theo số tiền và mã đơn.'
+                      : 'Hoàn tất giao dịch trên cổng thanh toán đã chọn.' }}
                   </span>
                 </label>
               </div>
-            </div>
+              </div>
+            </fieldset>
           </div>
         </div>
 
@@ -569,7 +573,6 @@ onMounted(() => {
                     <small class="text-muted d-block" style="font-size: 0.72rem;">
                       {{ item.tenBienThe }} &times; {{ item.soLuong }}
                     </small>
-                    <small v-if="laAnhMinhHoaAi(anhTrongGio(item))" class="text-muted d-block">Ảnh minh họa AI</small>
                   </div>
                 </div>
                 <span class="fw-bold small">
