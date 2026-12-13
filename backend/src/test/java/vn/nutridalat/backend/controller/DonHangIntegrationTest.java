@@ -323,9 +323,9 @@ assertNotNull(
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.duLieu[0].maDonHang").value("**" + maDonHang.substring(maDonHang.length() - 3)))
-                .andExpect(jsonPath("$.duLieu[0].hoTenNguoiNhan").value("**"))
-                .andExpect(jsonPath("$.duLieu[0].soDienThoai").value("**"))
-                .andExpect(jsonPath("$.duLieu[0].diaChi").value("**"))
+                .andExpect(jsonPath("$.duLieu[0].hoTenNguoiNhan").value("*** *** An"))
+                .andExpect(jsonPath("$.duLieu[0].soDienThoai").value("***4321"))
+                .andExpect(jsonPath("$.duLieu[0].diaChi").value("Lâm Đồng"))
                 .andExpect(jsonPath("$.duLieu[0].tongCod").doesNotExist())
                 .andExpect(jsonPath("$.duLieu[0].billToken").doesNotExist())
                 .andExpect(jsonPath("$.duLieu[0].danhSachDongHang").doesNotExist());
@@ -336,8 +336,12 @@ assertNotNull(
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.thanhCong").value(true))
                 .andExpect(jsonPath("$.duLieu.maDonHang").value(maDonHang))
-                .andExpect(jsonPath("$.duLieu.soDienThoaiMasked").value("098***4321")) // Che bảo mật
+                .andExpect(jsonPath("$.duLieu.hoTenNguoiNhan").value("*** *** An"))
+                .andExpect(jsonPath("$.duLieu.soDienThoaiMasked").value("***4321"))
+                .andExpect(jsonPath("$.duLieu.diaChiDayDu").value("Lâm Đồng"))
+                .andExpect(jsonPath("$.duLieu.ghiChuGiaoHang").doesNotExist())
                 .andExpect(jsonPath("$.duLieu.trangThai").value("CHO_XAC_NHAN"))
+                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").doesNotExist())
                 .andExpect(jsonPath("$.duLieu.danhSachDongHang", hasSize(1)));
 
         // BƯỚC 4: Nhân viên gọi điện xác nhận và trừ tồn kho (DB-T01, DB-T02)
