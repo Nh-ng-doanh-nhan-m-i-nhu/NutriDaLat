@@ -177,7 +177,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
         "moTaNgan": "100% bông atiso nguyên chất Đà Lạt, thanh nhiệt giải độc",
         "danhMucId": 1,
         "tenDanhMuc": "Trà Đà Lạt",
-        "anhDaiDien": "/images/tra-sua-matcha-latte-dalatfarm.jpg",
+        "anhDaiDien": "/products/matcha/tra-sua-matcha-latte-hoa-tan/matcha-latte-10/matcha-latte-10--01-hero-tem-03.webp",
         "giaThapNhat": 85000,
         "giaCaoNhat": 160000,
         "conHang": true,
@@ -213,7 +213,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
     "danhSachAnh": [
       {
         "id": 1,
-        "url": "/images/tra-sua-matcha-latte-dalatfarm.jpg",
+        "url": "/products/matcha/tra-sua-matcha-latte-hoa-tan/matcha-latte-10/matcha-latte-10--01-hero-tem-03.webp",
         "altText": "Hộp trà Atiso túi lọc NutriDaLat",
         "laAnhDaiDien": true
       }

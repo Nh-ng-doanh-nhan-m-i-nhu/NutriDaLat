@@ -1,0 +1,536 @@
+{
+  "tea": {
+    "group": "tra-da-lat",
+    "slug": "tra-atiso-tui-loc-thuong-hang",
+    "label": "Trà atisô túi lọc",
+    "source": "tra-da-lat.png",
+    "palette": "#203F32",
+    "templates": [
+      {
+        "kind": "hero",
+        "bounds": [
+          0,
+          320
+        ],
+        "quad": [
+          [
+            60,
+            68
+          ],
+          [
+            255,
+            68
+          ],
+          [
+            255,
+            244
+          ],
+          [
+            60,
+            244
+          ]
+        ]
+      },
+      {
+        "kind": "angle",
+        "bounds": [
+          320,
+          640
+        ],
+        "quad": [
+          [
+            363,
+            68
+          ],
+          [
+            540,
+            66
+          ],
+          [
+            540,
+            248
+          ],
+          [
+            363,
+            238
+          ]
+        ]
+      },
+      {
+        "kind": "detail",
+        "bounds": [
+          640,
+          960
+        ],
+        "quad": [
+          [
+            696,
+            64
+          ],
+          [
+            884,
+            64
+          ],
+          [
+            884,
+            221
+          ],
+          [
+            696,
+            221
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "sku": "TRA-ATISO-20TL",
+        "key": "hop-40g",
+        "format": "Hộp",
+        "weight": "40 g",
+        "note": "20 túi × 2 g",
+        "shape": [
+          0.91,
+          0.84
+        ]
+      },
+      {
+        "sku": "TRA-ATISO-50TL",
+        "key": "hop-100g",
+        "format": "Hộp",
+        "weight": "100 g",
+        "note": "50 túi × 2 g",
+        "shape": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "coffee": {
+    "group": "ca-phe-cau-dat",
+    "slug": "ca-phe-arabica-cau-dat-rang-moc",
+    "label": "Arabica rang mộc",
+    "source": "ca-phe-cau-dat.png",
+    "palette": "#92502E",
+    "templates": [
+      {
+        "kind": "hero",
+        "bounds": [
+          0,
+          320
+        ],
+        "quad": [
+          [
+            85,
+            101
+          ],
+          [
+            244,
+            101
+          ],
+          [
+            244,
+            255
+          ],
+          [
+            85,
+            255
+          ]
+        ]
+      },
+      {
+        "kind": "angle",
+        "bounds": [
+          320,
+          640
+        ],
+        "quad": [
+          [
+            393,
+            102
+          ],
+          [
+            526,
+            101
+          ],
+          [
+            525,
+            257
+          ],
+          [
+            392,
+            254
+          ]
+        ]
+      },
+      {
+        "kind": "detail",
+        "bounds": [
+          640,
+          960
+        ],
+        "quad": [
+          [
+            716,
+            100
+          ],
+          [
+            873,
+            100
+          ],
+          [
+            873,
+            255
+          ],
+          [
+            716,
+            255
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "sku": "CF-ARA-250H",
+        "key": "tui-250g-hat",
+        "format": "Gói zip có van",
+        "weight": "250 g",
+        "note": "Hạt",
+        "shape": [
+          0.88,
+          0.87
+        ]
+      },
+      {
+        "sku": "CF-ARA-500B",
+        "key": "tui-500g-bot",
+        "format": "Gói zip có van",
+        "weight": "500 g",
+        "note": "Bột",
+        "shape": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "matcha": {
+    "group": "matcha",
+    "slug": "bot-matcha-nguyen-chat-da-lat",
+    "label": "Matcha nguyên chất",
+    "source": "matcha.png",
+    "palette": "#55715C",
+    "templates": [
+      {
+        "kind": "hero",
+        "bounds": [
+          0,
+          320
+        ],
+        "quad": [
+          [
+            66,
+            121
+          ],
+          [
+            251,
+            121
+          ],
+          [
+            251,
+            247
+          ],
+          [
+            66,
+            247
+          ]
+        ]
+      },
+      {
+        "kind": "angle",
+        "bounds": [
+          320,
+          640
+        ],
+        "quad": [
+          [
+            386,
+            142
+          ],
+          [
+            555,
+            136
+          ],
+          [
+            554,
+            248
+          ],
+          [
+            386,
+            252
+          ]
+        ]
+      },
+      {
+        "kind": "detail",
+        "bounds": [
+          640,
+          960
+        ],
+        "quad": [
+          [
+            690,
+            121
+          ],
+          [
+            853,
+            121
+          ],
+          [
+            853,
+            244
+          ],
+          [
+            690,
+            244
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "sku": "MATCHA-100G",
+        "key": "hu-100g",
+        "format": "Hũ thủy tinh",
+        "weight": "100 g",
+        "shape": [
+          0.84,
+          0.82
+        ]
+      },
+      {
+        "sku": "MATCHA-250G",
+        "key": "hu-250g",
+        "format": "Hũ thủy tinh",
+        "weight": "250 g",
+        "shape": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "fruit": {
+    "group": "trai-cay-say-mut",
+    "slug": "hong-treo-gio-cong-nghe-nhat",
+    "label": "Hồng treo gió",
+    "source": "trai-cay-say-mut.png",
+    "palette": "#92502E",
+    "templates": [
+      {
+        "kind": "hero",
+        "bounds": [
+          0,
+          320
+        ],
+        "quad": [
+          [
+            63,
+            58
+          ],
+          [
+            241,
+            58
+          ],
+          [
+            241,
+            248
+          ],
+          [
+            63,
+            248
+          ]
+        ]
+      },
+      {
+        "kind": "angle",
+        "bounds": [
+          320,
+          640
+        ],
+        "quad": [
+          [
+            370,
+            59
+          ],
+          [
+            514,
+            56
+          ],
+          [
+            516,
+            254
+          ],
+          [
+            368,
+            246
+          ]
+        ]
+      },
+      {
+        "kind": "detail",
+        "bounds": [
+          640,
+          960
+        ],
+        "quad": [
+          [
+            655,
+            53
+          ],
+          [
+            811,
+            53
+          ],
+          [
+            811,
+            184
+          ],
+          [
+            655,
+            184
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "sku": "HONG-TREO-250G",
+        "key": "hop-250g",
+        "format": "Hộp",
+        "weight": "250 g",
+        "shape": [
+          0.9,
+          0.85
+        ]
+      },
+      {
+        "sku": "HONG-TREO-500G",
+        "key": "hop-500g",
+        "format": "Hộp",
+        "weight": "500 g",
+        "shape": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "nuts": {
+    "group": "hat",
+    "slug": "nhan-hat-macca-tach-vo",
+    "label": "Nhân mắc ca sấy mộc",
+    "source": "hat.png",
+    "palette": "#BA7A48",
+    "templates": [
+      {
+        "kind": "hero",
+        "bounds": [
+          0,
+          320
+        ],
+        "quad": [
+          [
+            57,
+            132
+          ],
+          [
+            261,
+            132
+          ],
+          [
+            261,
+            236
+          ],
+          [
+            57,
+            236
+          ]
+        ]
+      },
+      {
+        "kind": "angle",
+        "bounds": [
+          320,
+          640
+        ],
+        "quad": [
+          [
+            384,
+            153
+          ],
+          [
+            571,
+            150
+          ],
+          [
+            573,
+            244
+          ],
+          [
+            384,
+            246
+          ]
+        ]
+      },
+      {
+        "kind": "detail",
+        "bounds": [
+          640,
+          960
+        ],
+        "quad": [
+          [
+            691,
+            133
+          ],
+          [
+            898,
+            133
+          ],
+          [
+            898,
+            235
+          ],
+          [
+            691,
+            235
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "sku": "NHAN-MACCA-200G",
+        "key": "hu-200g",
+        "format": "Hũ PET",
+        "weight": "200 g",
+        "shape": [
+          0.87,
+          0.84
+        ]
+      },
+      {
+        "sku": "NHAN-MACCA-400G",
+        "key": "hu-400g",
+        "format": "Hũ PET",
+        "weight": "400 g",
+        "shape": [
+          1,
+          1
+        ]
+      }
+    ]
+  }
+}

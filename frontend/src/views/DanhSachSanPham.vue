@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { AlertCircle, ArrowRight, Package, Search } from 'lucide-vue-next'
-import { tenDanhMucNgan } from '@/utils/danhMuc'
+import { AlertCircle, ArrowLeft, ArrowRight, Search } from 'lucide-vue-next'
+import { anhTrungBay, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { taoSlug, tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
 const route = useRoute()
@@ -30,6 +31,78 @@ const sanPhamHienThi = computed(() => {
   return sanPham
 })
 
+
+const daySanPham = ref(null)
+const viTriDangXem = ref(0)
+const cheDoDay = ref(false)
+const theSanPham = computed(() => sanPhamHienThi.value.map(sp => ({
+  sp, src: anhTrungBay(sp, anhLoi.value),
+})))
+const sanPhamTrongDay = computed(() => cheDoDay.value ? theSanPham.value.filter(the => the.src) : [])
+watch(() => sanPhamTrongDay.value.length, soThe => {
+  viTriDangXem.value = Math.min(viTriDangXem.value, Math.max(0, soThe - 1))
+  khiCuon()
+}, { flush: 'post' })
+
+let manHinh
+let kichThuocDay
+let khungCuon
+
+function dongBoCheDo() {
+  cheDoDay.value = manHinh.matches && CSS.supports('scroll-snap-type', 'x mandatory')
+}
+function timTheGanGiua() {
+  const day = daySanPham.value
+  if (!day || !cheDoDay.value) return
+  const tam = day.scrollLeft + day.clientWidth / 2
+  let ganNhat = Infinity
+  for (const [i, the] of Array.from(day.children).entries()) {
+    const cachTam = Math.abs(the.offsetLeft + the.offsetWidth / 2 - tam)
+    if (cachTam < ganNhat) {
+      ganNhat = cachTam
+      viTriDangXem.value = i
+    }
+  }
+}
+function khiCuon() {
+  cancelAnimationFrame(khungCuon)
+  khungCuon = requestAnimationFrame(timTheGanGiua)
+}
+function xemThe(viTri, chuyenFocus = false) {
+  const day = daySanPham.value
+  const i = Math.max(0, Math.min(viTri, (day?.children.length ?? 0) - 1))
+  const the = day?.children[i]
+  if (!the) return
+  viTriDangXem.value = i
+  if (chuyenFocus) the.querySelector('h3 a')?.focus({ preventScroll: true })
+  day.scrollTo({ left: the.offsetLeft + the.offsetWidth / 2 - day.clientWidth / 2, behavior: 'smooth' })
+}
+function dieuKhienDay(e) {
+  if (!cheDoDay.value || e.altKey || e.ctrlKey || e.metaKey) return
+  const dich = { ArrowLeft: viTriDangXem.value - 1, ArrowRight: viTriDangXem.value + 1,
+    Home: 0, End: sanPhamTrongDay.value.length - 1 }[e.key]
+  if (dich === undefined) return
+  e.preventDefault()
+  xemThe(dich, true)
+}
+onMounted(() => {
+  manHinh = matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)')
+  dongBoCheDo()
+  manHinh.addEventListener('change', dongBoCheDo)
+  if (window.ResizeObserver) kichThuocDay = new ResizeObserver(khiCuon)
+  if (daySanPham.value) kichThuocDay?.observe(daySanPham.value)
+})
+watch(daySanPham, (day, cu) => {
+  if (cu) kichThuocDay?.unobserve(cu)
+  viTriDangXem.value = 0
+  if (day) kichThuocDay?.observe(day)
+}, { flush: 'post' })
+onUnmounted(() => {
+  manHinh?.removeEventListener('change', dongBoCheDo)
+  kichThuocDay?.disconnect()
+  cancelAnimationFrame(khungCuon)
+})
+
 let lanTai = 0
 async function taiSanPham(trang = 0) {
   const lanNay = ++lanTai
@@ -47,16 +120,46 @@ async function taiSanPham(trang = 0) {
     const params = new URLSearchParams({ trang, kichThuoc: 24 })
     if (danhMucHienTai.value) params.set('danhMucId', danhMucHienTai.value.id)
     const tuKhoaDaApDung = route.query.timKiem ?? route.query.tuKhoa
-    if (typeof tuKhoaDaApDung === 'string' && tuKhoaDaApDung.trim()) params.set('tuKhoa', tuKhoaDaApDung.trim())
+    const tuKhoaThem = typeof tuKhoaDaApDung === 'string' ? tuKhoaDaApDung.trim() : ''
+    if (tuKhoaThem) params.set('tuKhoa', tuKhoaThem)
+
     const { duLieu } = await goiApi('/cong-khai/san-pham?' + params)
+    let ketQua = duLieu?.content ?? []
+    let soTrang = duLieu?.totalPages ?? 0
+    let tong = duLieu?.totalElements ?? ketQua.length
+    const locDuPhong = !trang && !tong && Boolean(tuKhoaThem)
+    const canTaiHet = !trang && (locDuPhong || sapXep.value !== 'mac-dinh')
+
     if (lanNay !== lanTai) return
-    const moi = duLieu?.content ?? []
-    danhSachSanPham.value = trang ? [...danhSachSanPham.value, ...moi] : moi
-    trangDaTai.value = trang
-    tongSoTrang.value = duLieu?.totalPages ?? 0
-    tongSoSanPham.value = duLieu?.totalElements ?? moi.length
+    if (locDuPhong) {
+      // Duy trì tìm tiếng Việt khi bộ lọc dấu của cơ sở dữ liệu trả về danh sách trống.
+      params.delete('tuKhoa')
+      const { duLieu: danhMuc } = await goiApi('/cong-khai/san-pham?' + params)
+      ketQua = danhMuc?.content ?? []
+      soTrang = danhMuc?.totalPages ?? 0
+    }
+    if (canTaiHet) {
+      for (let trangTiep = 1; trangTiep < soTrang && lanNay === lanTai; trangTiep++) {
+        params.set('trang', trangTiep)
+        const { duLieu: trangSau } = await goiApi('/cong-khai/san-pham?' + params)
+        ketQua = [...ketQua, ...(trangSau?.content ?? [])]
+      }
+    }
+    if (locDuPhong) {
+      const tuKhoaKhongDau = taoSlug(tuKhoaThem)
+      ketQua = tuKhoaKhongDau ? ketQua.filter(sp =>
+        taoSlug(sp.ten).includes(tuKhoaKhongDau) || taoSlug(sp.moTaNgan ?? '').includes(tuKhoaKhongDau),
+      ) : []
+      tong = ketQua.length
+    }
+
+    if (lanNay !== lanTai) return
+    danhSachSanPham.value = trang ? [...danhSachSanPham.value, ...ketQua] : ketQua
+    trangDaTai.value = canTaiHet ? Math.max(0, soTrang - 1) : trang
+    tongSoTrang.value = soTrang
+    tongSoSanPham.value = tong
   } catch (err) {
-    if (lanNay === lanTai) thongBaoLoi.value = err.message || 'Không thể tải sản phẩm.'
+    if (lanNay === lanTai) thongBaoLoi.value = 'Chưa thể tải sản phẩm. Vui lòng thử lại.'
   } finally {
     if (lanNay === lanTai) dangTai.value = false
   }
@@ -68,7 +171,7 @@ function capNhatBoLoc() {
   if (danhMucDuocChon.value) query.danhMuc = danhMucDuocChon.value
   if (sapXep.value !== 'mac-dinh') query.sapXep = sapXep.value
   if (router.resolve({ query }).fullPath === route.fullPath) return taiSanPham()
-  return router.replace({ query })
+  return router.push({ query })
 }
 
 function chonDanhMuc(slug) {
@@ -103,6 +206,7 @@ watch(() => route.fullPath, () => {
         </nav>
         <h1 class="tieu-de-cua-hang mb-2">Đặc sản Đà Lạt</h1>
         <p class="mo-ta-cua-hang">Khám phá trà, cà phê Cầu Đất, matcha, trái cây sấy và hạt dinh dưỡng từ NutriDaLat.</p>
+        <p v-if="theSanPham.some(the => laAnhMinhHoaAi(the.src))" class="small text-muted mb-0 mt-2">Ảnh bao bì minh họa AI</p>
       </div>
 
       <div class="bo-cuc-danh-muc">
@@ -119,7 +223,7 @@ watch(() => route.fullPath, () => {
           <div class="dau-ket-qua">
             <div>
               <h2 id="ten-nhom-san-pham" class="h5 mb-1">{{ tenDanhMucNgan(danhMucHienTai?.slug, danhMucHienTai?.ten) || 'Tất cả sản phẩm' }}</h2>
-              <p class="text-muted small mb-0" aria-live="polite">{{ dangTai ? 'Đang tải…' : tongSoSanPham + ' sản phẩm' }}</p>
+              <p class="text-muted small mb-0" aria-live="polite">{{ dangTai ? 'Đang tải…' : thongBaoLoi ? 'Tải sản phẩm thất bại' : tongSoSanPham + ' sản phẩm' }}</p>
             </div>
             <select v-model="sapXep" class="form-select sap-xep-san-pham" aria-label="Sắp xếp sản phẩm" @change="capNhatBoLoc">
               <option value="mac-dinh">Mới nhất</option>
@@ -137,8 +241,13 @@ watch(() => route.fullPath, () => {
             <button class="btn nut-chinh px-3" type="submit">Tìm kiếm</button>
           </form>
 
-          <div v-if="thongBaoLoi" role="alert" class="alert alert-danger d-flex align-items-center gap-2">
-            <AlertCircle :size="20" /> {{ thongBaoLoi }}
+          <div v-if="route.query.timKiem || route.query.tuKhoa" class="loc-dang-ap-dung">
+            <span>Từ khóa <strong>{{ route.query.timKiem || route.query.tuKhoa }}</strong></span>
+            <button type="button" class="btn nut-phu btn-sm" @click="tuKhoa = ''; capNhatBoLoc()">Bỏ từ khóa</button>
+          </div>
+          <div v-if="thongBaoLoi" role="alert" class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+            <AlertCircle :size="20" aria-hidden="true" /> {{ thongBaoLoi }}
+            <button type="button" class="btn nut-phu btn-sm" @click="taiSanPham(sanPhamHienThi.length ? trangDaTai + 1 : 0)">Thử lại</button>
           </div>
           <div v-else-if="!dangTai && !sanPhamHienThi.length" class="khong-co-san-pham">
             <Search :size="30" class="mb-3" />
@@ -147,11 +256,34 @@ watch(() => route.fullPath, () => {
             <button type="button" class="btn nut-phu btn-sm" @click="xoaBoLoc">Xóa bộ lọc</button>
           </div>
 
-          <div v-if="sanPhamHienThi.length" class="luoi-san-pham">
-            <article v-for="sp in sanPhamHienThi" :key="sp.id" class="the-dac-san">
-              <RouterLink :to="'/san-pham/' + sp.slug" class="anh-the-dac-san" :aria-label="sp.ten">
-                <img v-if="sp.anhDaiDien && !anhLoi.has(sp.id)" :src="sp.anhDaiDien" alt="" loading="lazy" @error="anhLoi.add(sp.id)" />
-                <Package v-else :size="36" aria-hidden="true" />
+          <section v-if="sanPhamTrongDay.length" class="khoi-day-trung-bay" aria-labelledby="ten-day-san-pham">
+            <div class="dieu-khien-day">
+              <h3 id="ten-day-san-pham" class="h6 me-auto mb-0">Xem bao bì sản phẩm</h3>
+              <template v-if="sanPhamTrongDay.length > 1">
+                <span>{{ viTriDangXem + 1 }} / {{ sanPhamTrongDay.length }}</span>
+                <button type="button" aria-controls="day-san-pham" aria-label="Sản phẩm trước" :disabled="viTriDangXem === 0" @click="xemThe(viTriDangXem - 1)"><ArrowLeft :size="18" /></button>
+                <button type="button" aria-controls="day-san-pham" aria-label="Sản phẩm tiếp theo" :disabled="viTriDangXem >= sanPhamTrongDay.length - 1" @click="xemThe(viTriDangXem + 1)"><ArrowRight :size="18" /></button>
+              </template>
+            </div>
+            <div id="day-san-pham" ref="daySanPham" class="luoi-san-pham day-trung-bay"
+              @scroll.passive="khiCuon" @keydown="dieuKhienDay">
+              <article v-for="({ sp, src }, i) in sanPhamTrongDay" :key="sp.id" class="the-dac-san" :class="{ 'o-giua': i === viTriDangXem }">
+                <RouterLink :to="'/san-pham/' + sp.slug" class="anh-the-dac-san" :aria-label="sp.ten">
+                  <img :src="src" :alt="'Bao bì ' + sp.ten" loading="lazy" @error="anhLoi.add(src)" />
+                </RouterLink>
+                <div class="noi-dung-the-dac-san">
+                  <h3><RouterLink :to="'/san-pham/' + sp.slug">{{ sp.ten }}</RouterLink></h3>
+                  <strong class="gia-va-lien-ket">{{ dinhDangTienVnd(sp.giaThapNhat ?? sp.giaTu) }}</strong>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <h3 v-if="sanPhamTrongDay.length" class="h6 mb-3">Toàn bộ kết quả</h3>
+          <div v-if="sanPhamHienThi.length" class="luoi-san-pham" aria-label="Danh sách sản phẩm">
+            <article v-for="{ sp, src } in theSanPham" :key="sp.id" class="the-dac-san">
+              <RouterLink v-if="src" :to="'/san-pham/' + sp.slug" class="anh-the-dac-san" :aria-label="sp.ten">
+                <img :src="src" :alt="'Bao bì ' + sp.ten" loading="lazy" @error="anhLoi.add(src)" />
               </RouterLink>
               <div class="noi-dung-the-dac-san">
                 <div class="loai-va-ton">
@@ -208,8 +340,8 @@ watch(() => route.fullPath, () => {
 .khong-co-san-pham { padding: 3rem 1rem; border: 1px dashed var(--vien-cua-hang); border-radius: 14px; text-align: center; }
 @media (max-width: 991px) {
   .bo-cuc-danh-muc { grid-template-columns: minmax(0, 1fr); gap: 1.05rem; }
-  .bo-loc-danh-muc nav { display:flex; overflow: auto; }
-  .bo-loc-danh-muc button { white-space: nowrap; }
+  .bo-loc-danh-muc nav { display:flex; flex-wrap: wrap; }
+  .bo-loc-danh-muc button { white-space: nowrap; min-height: 44px; }
 }
 @media (max-width: 575px) {
   .luoi-san-pham { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -220,4 +352,28 @@ watch(() => route.fullPath, () => {
   .anh-the-dac-san img { transition: transform .25s ease; }
   .the-dac-san:hover img { transform: scale(1.035); }
 }
+.loc-dang-ap-dung { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-bottom: 1rem; color: var(--chu-phu-cua-hang); font-size: .84rem; overflow-wrap: anywhere; }
+.sap-xep-san-pham, .tim-kiem-danh-muc .btn { min-height: 44px; }
+
+.khoi-day-trung-bay { margin-block: .9rem 1.5rem; }
+.dieu-khien-day { display: flex; gap: .45rem; align-items: center; justify-content: flex-end; margin: -.25rem 0 .65rem; }
+.dieu-khien-day span { font-variant-numeric: tabular-nums; color: var(--chu-phu-cua-hang); font-size: .85rem; margin-right: .4rem; }
+.dieu-khien-day button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--vien-cua-hang); border-radius: 50%; background: var(--nen-the); color: var(--chu-cua-hang); }
+.dieu-khien-day button:disabled { opacity: .45; }
+.dieu-khien-day button:focus-visible, .the-dac-san a:focus-visible { outline: 3px solid var(--nhan-cua-hang); outline-offset: -3px; }
+.day-trung-bay {
+  --rong-the: clamp(210px, 22vw, 280px);
+  position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--rong-the);
+  padding: 1.1rem calc((100% - var(--rong-the)) / 2) 1.45rem; gap: 1rem; overflow-x: auto;
+  overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  background: var(--nen-phu); border-radius: 1.2rem; scrollbar-color: #a7b49d transparent;
+}
+.day-trung-bay .the-dac-san { scroll-snap-align: center; transform: perspective(950px) rotateY(4deg) scale(.96); transition: transform .22s ease; }
+.day-trung-bay .the-dac-san.o-giua { transform: none; box-shadow: 0 .45rem 1.25rem #25442f14; border-color: #9aac93; }
+.day-trung-bay .o-giua ~ .the-dac-san { transform: perspective(950px) rotateY(-4deg) scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  .day-trung-bay .the-dac-san { transform: none !important; transition: none; }
+}
+.anh-the-dac-san { position: relative; text-decoration: none; }
+.anh-the-dac-san img { padding: .8rem; }
 </style>

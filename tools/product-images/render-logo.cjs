@@ -1,0 +1,3 @@
+const {chromium}=require('playwright-core');
+const fs=require('node:fs');
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{const page=await browser.newPage({viewport:{width:1260,height:300}});const svg=fs.readFileSync('frontend/public/thuong-hieu/nutridalat-compact-color.svg','utf8');await page.setContent('<style>html,body{margin:0;background:transparent}svg{display:block;width:1260px;height:300px}</style>'+svg);await page.screenshot({path:process.argv[2],omitBackground:true});}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

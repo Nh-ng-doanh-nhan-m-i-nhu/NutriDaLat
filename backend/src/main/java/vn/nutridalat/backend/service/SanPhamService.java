@@ -12,9 +12,13 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
 import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +28,15 @@ public class SanPhamService {
 
     private static final String CHUOI_CO_DAU = "áàảãạắằẳẵặấầẩẫậèéẻẽẹếềểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵđ";
     private static final String CHUOI_KHONG_DAU = "aaaaaaaaaaaaaaaeeeeeeeeeeiiiiiooooooooooooooouuuuuuuuuuyyyyyd";
+
+    // Dấu băm nhận diện các URL đã phát hành trước khi chuẩn hóa danh mục.
+    private static final Map<String, String> SLUG_CU_SHA256 = Map.of(
+            "602475ff70da9fcfb19c629ae9c0dd28ae7edf9b1a1342599bf40cbf12b99354", "hong-tra-hoa-hong",
+            "939a53e628ccbbeb7890eae42c9ae8603c717d2a15069d9b09d3c19d07bfa2de", "hat-bi-rang-cui",
+            "03fb7df366c1479dcf0e8888dd970d5c896de8b6a59259f9e1767d111449bc47", "ca-phe-espresso-crema",
+            "55968a7f5b5c848414820a27c3d6b12af254b6408ca177265c799bf300a54f4a", "ca-phe-muoi-hoa-tan",
+            "8131f7c7b24245187d41fe2aa7bdc4c66f20b6e1f1831928d84c0a714140deba", "bot-matcha-nguyen-chat-da-lat"
+    );
 
     private final DanhMucRepository danhMucRepository;
     private final SanPhamRepository sanPhamRepository;
@@ -95,8 +108,18 @@ public class SanPhamService {
         return daTachDau.replace('đ', 'd');
     }
 
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Không thể nhận diện đường dẫn sản phẩm cũ", ex);
+        }
+    }
+
     public SanPhamChiTietResponse layChiTietSanPhamCongKhai(String slug) {
-        SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slug, "CONG_KHAI")
+        String slugChinhThuc = SLUG_CU_SHA256.getOrDefault(sha256(slug), slug);
+        SanPhamEntity sp = sanPhamRepository.findBySlugAndTrangThaiAndDeletedAtIsNull(slugChinhThuc, "CONG_KHAI")
                 .filter(sanPham -> danhMucRepository.findById(sanPham.getDanhMucId())
                         .filter(muc -> Boolean.TRUE.equals(muc.getDangHoatDong()) && muc.getDeletedAt() == null).isPresent())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh"));

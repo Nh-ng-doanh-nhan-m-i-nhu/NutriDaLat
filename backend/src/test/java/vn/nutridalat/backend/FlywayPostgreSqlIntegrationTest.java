@@ -8,17 +8,26 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.EncodedResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.nutridalat.backend.service.DonHangService;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -147,6 +156,60 @@ class FlywayPostgreSqlIntegrationTest {
                 UPDATE don_hang SET tai_khoan_khach_hang_id = ?
                 WHERE id = ? RETURNING tai_khoan_khach_hang_id
                 """, taiKhoanKhach, donA));
+    }
+
+    @Test
+    @DisplayName("Chuẩn hóa tên và slug cũ mà vẫn giữ sản phẩm và quy cách")
+    void chuanHoaTenSanPham() throws SQLException, IOException, NoSuchAlgorithmException {
+        String script = "R__chuan_hoa_ten_san_pham_nutridalat.sql";
+        assertEquals(1, docSo("SELECT count(*) FROM flyway_schema_history WHERE script = ? AND success", script));
+        String slugCu = "hong-tra-hoa-hong-mau-cu";
+        String slugMoi = "hong-tra-hoa-hong";
+        String tenCu = "Hồng Trà Hoa Hồng Mẫu Cũ";
+        chaySql("UPDATE san_pham SET ten = ?, slug = ? WHERE id = ?", tenCu, slugCu, sanPham);
+
+        String themSanPham = """
+                INSERT INTO san_pham (danh_muc_id, ten, slug, trang_thai, deleted_at)
+                VALUES (?, ?, ?, 'CONG_KHAI', ?)
+                """;
+        chaySql(themSanPham, danhMuc, "Cà phê muối phiên bản cửa hàng", "ca-phe-muoi-hoa-tan-mau-cu", null);
+        chaySql(themSanPham, danhMuc, tenCu, maThu + "-ngoai-danh-muc", null);
+        chaySql(themSanPham, danhMuc, "Hạt bí lưu trữ", "hat-bi-rang-cui-mau-cu",
+                java.time.OffsetDateTime.now());
+        chaySql(themSanPham, danhMuc, "Granola Mẫu Cũ", "granola-sieu-hat-nuong-mat-ong", null);
+
+        String noiDung = new ClassPathResource("db/migration/" + script).getContentAsString(StandardCharsets.UTF_8)
+                .replace("602475ff70da9fcfb19c629ae9c0dd28ae7edf9b1a1342599bf40cbf12b99354",
+                        sha256("hong-tra-hoa-hong-mau-cu"))
+                .replace("55968a7f5b5c848414820a27c3d6b12af254b6408ca177265c799bf300a54f4a",
+                        sha256("ca-phe-muoi-hoa-tan-mau-cu"))
+                .replace("939a53e628ccbbeb7890eae42c9ae8603c717d2a15069d9b09d3c19d07bfa2de",
+                        sha256("hat-bi-rang-cui-mau-cu"))
+                .replace("fa88ddcd135b1e2812fe798d9fd0ee0359b8db8d21690b6b22710ef6f7a7f9aa",
+                        sha256("hồng trà hoa hồng mẫu cũ"))
+                .replace("19b05492c877b1536b53f532718a065956f0e6f2366a170f010e9f9037baf9e1",
+                        sha256("granola mẫu cũ"));
+        var tepThu = new EncodedResource(new ByteArrayResource(noiDung.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+        ScriptUtils.executeSqlScript(connection, tepThu);
+        ScriptUtils.executeSqlScript(connection, tepThu);
+
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE id = ? AND slug = ? AND ten = ?",
+                sanPham, slugMoi, "Hồng trà hoa hồng"));
+        assertEquals(0, docSo("SELECT count(*) FROM san_pham WHERE slug = ?", slugCu));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                "granola-sieu-hat-nuong-mat-ong", "Granola mật ong"));
+        assertEquals(1, docSo("SELECT count(*) FROM bien_the_san_pham WHERE id = ? AND san_pham_id = ?",
+                bienThe, sanPham));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                "ca-phe-muoi-hoa-tan", "Cà phê muối phiên bản cửa hàng"));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ?",
+                maThu + "-ngoai-danh-muc", tenCu));
+        assertEquals(1, docSo("SELECT count(*) FROM san_pham WHERE slug = ? AND ten = ? AND deleted_at IS NOT NULL",
+                "hat-bi-rang-cui-mau-cu", "Hạt bí lưu trữ"));
+    }
+
+    private static String sha256(String value) throws NoSuchAlgorithmException {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
