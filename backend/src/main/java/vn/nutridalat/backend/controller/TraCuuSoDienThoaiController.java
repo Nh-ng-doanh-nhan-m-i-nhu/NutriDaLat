@@ -44,8 +44,25 @@ public class TraCuuSoDienThoaiController {
                         List.of(soNoiDia, "+84" + soNoiDia.substring(1))).stream()
                 .map(don -> new DonHangCheThongTinResponse(
                         "**" + don.getMaDonHang().substring(Math.max(0, don.getMaDonHang().length() - 3)),
-                        don.getTrangThai(), "**", "**", "**"))
+                        don.getTrangThai(),
+                        cheHoTen(don.getHoTenNguoiNhan()),
+                        cheSoDienThoai(don.getSoDienThoai()),
+                        don.getTenTinhSnapshot() == null || don.getTenTinhSnapshot().isBlank()
+                                ? "Chưa cập nhật tỉnh/thành" : don.getTenTinhSnapshot()))
                 .toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(ketQua));
+    }
+
+    private String cheHoTen(String hoTen) {
+        if (hoTen == null || hoTen.isBlank()) return "***";
+        String[] cacTu = hoTen.trim().split("\\s+");
+        if (cacTu.length == 1) return cacTu[0];
+        java.util.Arrays.fill(cacTu, 0, cacTu.length - 1, "***");
+        return String.join(" ", cacTu);
+    }
+
+    private String cheSoDienThoai(String soDienThoai) {
+        if (soDienThoai == null || soDienThoai.length() < 4) return "***";
+        return "***" + soDienThoai.substring(soDienThoai.length() - 4);
     }
 }
