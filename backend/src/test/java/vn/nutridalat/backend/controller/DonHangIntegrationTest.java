@@ -127,7 +127,10 @@ class DonHangIntegrationTest {
                         .header("Authorization", tokenChuDon))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.duLieu.totalElements").value(1))
-                .andExpect(jsonPath("$.duLieu.content[0].maDonHang").value(maDonCuaKhach));
+                .andExpect(jsonPath("$.duLieu.content[0].maDonHang").value(maDonCuaKhach))
+                .andExpect(jsonPath("$.duLieu.content[0].danhSachDongHang.length()").value(1))
+                .andExpect(jsonPath("$.duLieu.content[0].trangThaiVanChuyen").value("CHO_XAC_NHAN"))
+                .andExpect(jsonPath("$.duLieu.content[0].trangThaiThanhToan").value("CHUA_THANH_TOAN"));
         mockMvc.perform(get("/api/v1/khach-hang/don-hang/" + donCuaKhach.getId())
                         .header("Authorization", tokenNguoiKhac))
                 .andExpect(status().isForbidden());

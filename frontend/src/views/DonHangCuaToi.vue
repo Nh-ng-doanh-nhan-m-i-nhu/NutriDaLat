@@ -60,7 +60,7 @@ onMounted(() => taiDanhSach())
       <article v-for="don in donHangs" :key="don.id" class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
         <div class="d-flex flex-wrap justify-content-between gap-3">
           <div><div class="fw-semibold">{{ don.maDonHang }}</div><div class="small text-muted">{{ new Date(don.createdAt).toLocaleString('vi-VN') }}</div></div>
-          <div class="text-md-end"><span class="badge text-bg-light border">{{ don.trangThai }}</span><div class="fw-semibold mt-1">{{ dinhDangTienVnd(don.tongThanhToan) }}</div></div>
+          <div class="text-md-end"><span class="badge text-bg-light border">{{ don.trangThaiVanChuyen || don.trangThai }}</span><div class="small text-muted mt-1">Thanh toán: {{ don.trangThaiThanhToan }}</div><div class="fw-semibold">{{ dinhDangTienVnd(don.tongThanhToan) }}</div></div>
         </div>
         <button class="btn btn-link px-0 text-start" type="button" @click="moChiTiet(don)">{{ donDangMo === don.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}</button>
         <div v-if="donDangMo === don.id && chiTiet" class="border-top pt-3">
@@ -68,7 +68,8 @@ onMounted(() => taiDanhSach())
             <span>{{ dong.tenSanPham }} <small class="text-muted">{{ dong.quyCach }} · SL {{ dong.soLuong }}</small></span>
             <strong class="text-nowrap">{{ dinhDangTienVnd(dong.thanhTien) }}</strong>
           </div>
-          <div class="small text-muted mt-2">Phí vận chuyển: {{ dinhDangTienVnd(chiTiet.phiVanChuyen) }} · {{ chiTiet.phuongThucThanhToan }}</div>
+          <div class="small text-muted mt-2">Giảm giá: {{ dinhDangTienVnd(chiTiet.tienGiamGia) }} · Phí vận chuyển: {{ dinhDangTienVnd(chiTiet.phiVanChuyen) }}</div>
+          <div class="small text-muted">Thanh toán: {{ chiTiet.phuongThucThanhToan }} ({{ chiTiet.trangThaiThanhToan }}) · Vận chuyển: {{ chiTiet.trangThaiVanChuyen }}</div>
           <div v-if="chiTiet.soNgayGiaoMin && chiTiet.soNgayGiaoMax" class="small text-muted">Dự kiến {{ chiTiet.soNgayGiaoMin }}–{{ chiTiet.soNgayGiaoMax }} ngày</div>
         </div>
       </article>

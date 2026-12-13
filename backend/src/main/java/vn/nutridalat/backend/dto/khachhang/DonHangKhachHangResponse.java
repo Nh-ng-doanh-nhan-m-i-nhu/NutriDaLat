@@ -8,6 +8,8 @@ public record DonHangKhachHangResponse(
         Long id,
         String maDonHang,
         String trangThai,
+        String trangThaiVanChuyen,
+        String trangThaiThanhToan,
         BigDecimal tienHang,
         BigDecimal tienGiamGia,
         BigDecimal phiVanChuyen,
