@@ -56,6 +56,32 @@ const donHangDaChe = ref(null)
 const dangTraCuuSoDienThoai = ref(false)
 const loiTraCuuSoDienThoai = ref('')
 
+async function traCuuDonHang() {
+  if (!tokenTraCuu.value) return
+  dangTai.value = true
+  thongBaoLoi.value = ''
+  try {
+    const thamSo = new URLSearchParams({ token: tokenTraCuu.value })
+    const phanHoi = await goiApi(`/cong-khai/don-hang/tra-cuu?${thamSo.toString()}`)
+    donHang.value = phanHoi.duLieu
+  } catch (loi) {
+    donHang.value = null
+    thongBaoLoi.value = loi.message || 'Không thể tải thông tin đơn hàng. Vui lòng kiểm tra liên kết Bill.'
+  } finally {
+    dangTai.value = false
+  }
+}
+
+function dinhDangThoiGianGiao(thoiGian) {
+  if (!thoiGian) return 'Đang chờ cập nhật thời gian giao dự kiến.'
+  const ngay = new Date(thoiGian)
+  if (Number.isNaN(ngay.getTime())) return 'Đang chờ cập nhật thời gian giao dự kiến.'
+  return ngay.toLocaleString('vi-VN', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  })
+}
+
 async function traCuuTheoSoDienThoai() {
   if (dangTraCuuSoDienThoai.value || !soDienThoaiTraCuu.value.trim()) return
   dangTraCuuSoDienThoai.value = true
@@ -486,15 +512,21 @@ onMounted(async () => {
 
             <div class="col-12 col-md-6">
               <div class="p-3 bg-light card-bo-goc h-100">
-                <span class="text-muted small d-block mb-1">Địa chỉ giao kiện hàng:</span>
+                <span class="text-muted small d-block mb-1">Tỉnh/thành nhận hàng:</span>
                 <div class="small text-dark d-flex align-items-start gap-1">
                   <MapPin :size="16" class="text-success flex-shrink-0 mt-1" />
-                  <span>{{ donHang.diaChiDayDu }}</span>
+                  <span>{{ donHang.diaChiDayDu || 'Chưa cập nhật tỉnh/thành' }}</span>
                 </div>
-                <div v-if="donHang.ghiChuGiaoHang" class="small text-muted mt-2 fst-italic">
-                  "{{ donHang.ghiChuGiaoHang }}"
-                </div>
+                <div class="small text-muted mt-2">Địa chỉ chi tiết được ẩn để bảo vệ thông tin cá nhân.</div>
               </div>
+            </div>
+          </div>
+
+          <div class="alert alert-light border d-flex align-items-start gap-2 mb-4" role="status">
+            <Truck :size="18" class="text-success flex-shrink-0 mt-1" />
+            <div>
+              <div class="fw-semibold">Thời gian giao dự kiến</div>
+              <div class="small text-muted">{{ dinhDangThoiGianGiao(donHang.thoiGianGiaoDuKien) }}</div>
             </div>
           </div>
 
