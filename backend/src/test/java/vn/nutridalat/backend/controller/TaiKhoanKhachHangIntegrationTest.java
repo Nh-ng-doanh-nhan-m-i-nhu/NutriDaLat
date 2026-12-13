@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -40,6 +42,48 @@ class TaiKhoanKhachHangIntegrationTest {
     @Autowired private TaiKhoanKhachHangRepository taiKhoanRepository;
     @Autowired private DonHangRepository donHangRepository;
     @Autowired private DonHangCuaToiService donHangCuaToiService;
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "TAI_KHOAN_QUAN_LY"})
+    void quanTriTimLocKhachHangVaKhongLoThongTinBiMat() throws Exception {
+        TaiKhoanKhachHangEntity khach = taoTaiKhoan("loc-duoc-" + UUID.randomUUID());
+        khach.setHoTen("Khách hàng quản trị");
+        khach.setSoDienThoai("0912345678");
+        khach.setEmailDaXacMinhAt(java.time.OffsetDateTime.now());
+        taiKhoanRepository.saveAndFlush(khach);
+
+        JsonNode data = duLieu(mockMvc.perform(get("/api/v1/quan-tri/khach-hang")
+                        .param("tuKhoa", "quản trị")
+                        .param("trangThai", "ACTIVE")
+                        .param("xacMinh", "VERIFIED"))
+                .andExpect(status().isOk()).andReturn());
+        JsonNode customer = data.path("noiDung").get(0);
+        assertEquals("Khách hàng quản trị", customer.path("hoTen").asText());
+        assertEquals(true, customer.path("daXacMinh").asBoolean());
+        org.junit.jupiter.api.Assertions.assertFalse(customer.has("matKhauHash"));
+        org.junit.jupiter.api.Assertions.assertFalse(customer.has("maXacMinh"));
+        org.junit.jupiter.api.Assertions.assertFalse(customer.has("matKhau"));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "TAI_KHOAN_QUAN_LY"})
+    void quanTriKhoaMoKhachHangVaTangPhienBanTaiKhoan() throws Exception {
+        TaiKhoanKhachHangEntity khach = taoTaiKhoan("khoa-duoc-" + UUID.randomUUID());
+        var updatedAtCu = khach.getUpdatedAt();
+        JsonNode data = duLieu(mockMvc.perform(put("/api/v1/quan-tri/khach-hang/{id}/trang-thai", khach.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dangHoatDong\":false}"))
+                .andExpect(status().isOk()).andReturn());
+        assertEquals(false, data.path("dangHoatDong").asBoolean());
+        assertEquals(true, taiKhoanRepository.findById(khach.getId()).orElseThrow().getUpdatedAt().isAfter(updatedAtCu));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void quanTriTaiKhoanThieuQuyenKhongDuocQuanLyKhachHang() throws Exception {
+        mockMvc.perform(get("/api/v1/quan-tri/khach-hang"))
+                .andExpect(status().isForbidden());
+    }
 
     @Test
     void dangKyXacMinhDangNhapVaChanQuyenNoiBo() throws Exception {
