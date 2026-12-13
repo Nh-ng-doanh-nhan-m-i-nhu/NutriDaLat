@@ -117,6 +117,8 @@ class TaiKhoanKhachHangIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/quan-tri/don-hang").header("Authorization", authorization))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/quan-tri/khach-hang").header("Authorization", authorization))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/xac-thuc/thong-tin-ca-nhan").header("Authorization", authorization))
                 .andExpect(status().isForbidden());
 
