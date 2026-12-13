@@ -1194,8 +1194,8 @@ public class DonHangService {
     }
 
     private String cheSoDienThoai(String phone) {
-        if (phone == null || phone.length() < 7) return "***";
-        return phone.substring(0, 3) + "***" + phone.substring(phone.length() - 4);
+        if (phone == null || phone.length() < 4) return "***";
+        return "***" + phone.substring(phone.length() - 4);
     }
 
     private String sinhMaDonHang() {
