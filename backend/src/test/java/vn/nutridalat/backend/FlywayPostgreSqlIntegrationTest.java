@@ -120,7 +120,7 @@ class FlywayPostgreSqlIntegrationTest {
     }
 
         @Test
-    @DisplayName("Flyway V1-V4 va V20 tao du 33 bang nghiep vu")
+    @DisplayName("Flyway V1-V9 va V20 tao du 35 bang nghiep vu")
     void flyway() throws SQLException {
         assertTrue(docSo("""
                 SELECT count(*) FROM flyway_schema_history
@@ -137,7 +137,7 @@ class FlywayPostgreSqlIntegrationTest {
                 WHERE version = '20' AND success
                 """));
 
-        assertEquals(33, docSo("""
+        assertEquals(35, docSo("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = current_schema()
                   AND table_type = 'BASE TABLE'
