@@ -339,9 +339,9 @@ assertNotNull(
                 .andExpect(jsonPath("$.duLieu.hoTenNguoiNhan").value("*** *** An"))
                 .andExpect(jsonPath("$.duLieu.soDienThoaiMasked").value("***4321"))
                 .andExpect(jsonPath("$.duLieu.diaChiDayDu").value("Lâm Đồng"))
-                .andExpect(jsonPath("$.duLieu.ghiChuGiaoHang").doesNotExist())
+                .andExpect(jsonPath("$.duLieu.ghiChuGiaoHang").value(nullValue()))
                 .andExpect(jsonPath("$.duLieu.trangThai").value("CHO_XAC_NHAN"))
-                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").doesNotExist())
+                .andExpect(jsonPath("$.duLieu.thoiGianGiaoDuKien").value(nullValue()))
                 .andExpect(jsonPath("$.duLieu.danhSachDongHang", hasSize(1)));
 
         // BƯỚC 4: Nhân viên gọi điện xác nhận và trừ tồn kho (DB-T01, DB-T02)
