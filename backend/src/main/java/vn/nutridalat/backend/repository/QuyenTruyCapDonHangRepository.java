@@ -9,10 +9,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import vn.nutridalat.backend.entity.QuyenTruyCapDonHangEntity;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface QuyenTruyCapDonHangRepository extends JpaRepository<QuyenTruyCapDonHangEntity, Long> {
+public interface QuyenTruyCapDonHangRepository
+        extends JpaRepository<QuyenTruyCapDonHangEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT q FROM QuyenTruyCapDonHangEntity q
+        WHERE q.chiTietDonHangId = :chiTietDonHangId
+          AND q.mucDich = :mucDich
+        ORDER BY q.id DESC
+        """)
+    List<QuyenTruyCapDonHangEntity> findAllByChiTietDonHangIdAndMucDichForUpdate(
+            @Param("chiTietDonHangId") Long chiTietDonHangId,
+            @Param("mucDich") String mucDich
+    );
 
     Optional<QuyenTruyCapDonHangEntity> findByTokenHash(String tokenHash);
 
@@ -22,7 +36,11 @@ public interface QuyenTruyCapDonHangRepository extends JpaRepository<QuyenTruyCa
             @Param("tokenHash") String tokenHash
     );
 
-    Optional<QuyenTruyCapDonHangEntity> findByDonHangIdAndMucDich(Long donHangId, String mucDich);
+    Optional<QuyenTruyCapDonHangEntity> findByDonHangIdAndMucDich(
+            Long donHangId, String mucDich
+    );
 
-    Optional<QuyenTruyCapDonHangEntity> findByChiTietDonHangIdAndMucDich(Long chiTietDonHangId, String mucDich);
+    Optional<QuyenTruyCapDonHangEntity> findByChiTietDonHangIdAndMucDich(
+            Long chiTietDonHangId, String mucDich
+    );
 }

@@ -45,15 +45,14 @@ public record TraCuuBillResponse(
                 "NOI_BO", null, null, null, null, null);
     }
 
-    public record DongHangChiTietDto(
-        Long chiTietDonHangId,
-        String tenSanPham,
-        String tenBienThe,
-        String sku,
-        String quyCach,
-        Integer soLuong,
-        BigDecimal donGia,
-        BigDecimal thanhTien,
-        String reviewToken // Chỉ hiển thị khi đơn GIAO_THANH_CONG và trong vòng 24h
+            public record DongHangChiTietDto(
+            Long chiTietDonHangId,
+            String tenSanPham,
+            String tenBienThe,
+            String sku,
+            String quyCach,
+            Integer soLuong,
+            BigDecimal donGia,
+            BigDecimal thanhTien
     ) {}
 }

@@ -15,6 +15,7 @@ import vn.nutridalat.backend.repository.TinhThanhRepository;
 import vn.nutridalat.backend.service.DonHangService;
 import vn.nutridalat.backend.service.VanChuyenService;
 import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -137,14 +138,26 @@ public class DonHangCongKhaiController {
     }
 
     /**
-     * FR-020, FR-021, D-03: Gửi nhận xét sản phẩm có xác minh số điện thoại 10 chữ số
+     * FR-020, FR-021: Chỉ thành viên đăng nhập mới được gửi nhận xét.
      */
-    @PostMapping("/nhan-xet")
+    @PostMapping("/don-hang/nhan-xet")
     public ResponseEntity<PhanHoiApi<Void>> guiNhanXet(
-            @Valid @RequestBody GuiNhanXetRequest request
+            @Valid @RequestBody GuiNhanXetRequest request,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
-        donHangService.guiNhanXetKhachHang(request);
+        if (khachHang == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Vui lòng đăng nhập tài khoản khách hàng để gửi nhận xét"
+            );
+        }
+
+        donHangService.guiNhanXetKhachHang(request, khachHang.getId());
+
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(PhanHoiApi.thanhCong(null, "Gửi nhận xét thành công, cảm ơn bạn đã đóng góp ý kiến!"));
+                .body(PhanHoiApi.thanhCong(
+                        null,
+                        "Gửi nhận xét thành công. Nhận xét đang chờ duyệt."
+                ));
     }
 }

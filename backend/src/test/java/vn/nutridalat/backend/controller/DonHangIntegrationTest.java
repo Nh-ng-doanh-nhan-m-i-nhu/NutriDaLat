@@ -20,6 +20,7 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 import vn.nutridalat.backend.service.VanChuyenService;
 import vn.nutridalat.backend.service.ZaloPayClient;
+import org.springframework.test.context.TestPropertySource;
 
 import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -57,6 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = "nutridalat.khach-hang.test-channel.enabled=true")
 @Transactional
 class DonHangIntegrationTest {
 
@@ -187,11 +189,23 @@ class DonHangIntegrationTest {
 
     @Test
     @DisplayName("Chu trình đơn hàng hoàn chỉnh: Báo giá -> Đặt COD -> Tra cứu Bill che SĐT -> Xác nhận trừ tồn -> Bàn giao -> Giao thành công -> Nhận xét 24h")
-    @WithMockUser(username = "nv_banhang_cod_test", authorities = {
-            "DON_HANG_XEM", "DON_HANG_XAC_NHAN", "DON_HANG_CAP_NHAT_TRANG_THAI",
-            "DON_HANG_XAC_NHAN_GIAO", "DON_HANG_HUY"
-    })
     void chuTrinhDonHangHoanChinh() throws Exception {
+                // Tạo Authentication nhân viên dùng cho các API quản trị đơn hàng.
+        var nhanVien = taiKhoanNoiBoRepository
+                .findByTenDangNhap("nv_banhang_cod_test")
+                .orElseThrow();
+
+        var authNhanVien = new UsernamePasswordAuthenticationToken(
+                new TaiKhoanPrincipal(nhanVien),
+                null,
+                List.of(
+                        new SimpleGrantedAuthority("DON_HANG_XEM"),
+                        new SimpleGrantedAuthority("DON_HANG_XAC_NHAN"),
+                        new SimpleGrantedAuthority("DON_HANG_CAP_NHAT_TRANG_THAI"),
+                        new SimpleGrantedAuthority("DON_HANG_XAC_NHAN_GIAO"),
+                        new SimpleGrantedAuthority("DON_HANG_HUY")
+                )
+        );
         // BƯỚC 1: Báo giá vận chuyển công khai
         BaoGiaVanChuyenRequest baoGiaReq = new BaoGiaVanChuyenRequest(
                 testTinh.getId(),
@@ -210,6 +224,54 @@ class DonHangIntegrationTest {
 
         JsonNode jsonBaoGia = objectMapper.readTree(baoGiaResult.getResponse().getContentAsString());
         String quoteToken = jsonBaoGia.get("duLieu").get("quoteToken").asText();
+        // Tạo tài khoản khách hàng để kiểm thử đơn hàng thành viên.
+String emailKhach = "khach-don-hang-" + UUID.randomUUID() + "@example.test";
+String matKhauKhach = "MatKhauThuNghiem123";
+
+MvcResult dangKyResult = mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "email", emailKhach,
+                "soDienThoai", "0901234567",
+                "matKhau", matKhauKhach,
+                "hoTen", "Khach hang kiem thu"
+        ))))
+        .andExpect(status().isCreated())
+        .andReturn();
+
+JsonNode dangKyJson = objectMapper.readTree(
+        dangKyResult.getResponse().getContentAsString()
+);
+String maThuNghiem = dangKyJson.path("duLieu").path("maThuNghiem").asText();
+
+assertFalse(maThuNghiem.isBlank(), "Phải lấy được mã xác minh test");
+
+// Xác minh tài khoản.
+mockMvc.perform(post("/api/v1/khach-hang/xac-minh")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "dinhDanh", emailKhach,
+                "kenh", "EMAIL",
+                "maXacMinh", maThuNghiem
+        ))))
+        .andExpect(status().isOk());
+
+// Đăng nhập và lấy JWT.
+MvcResult dangNhapResult = mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "dinhDanh", emailKhach,
+                "matKhau", matKhauKhach
+        ))))
+        .andExpect(status().isOk())
+        .andReturn();
+
+JsonNode dangNhapJson = objectMapper.readTree(
+        dangNhapResult.getResponse().getContentAsString()
+);
+String jwtKhach = dangNhapJson.path("duLieu").path("token").asText();
+
+assertFalse(jwtKhach.isBlank(), "Phải lấy được JWT khách hàng");
 
         // BƯỚC 2: Đặt hàng COD
         String idempotencyKey = UUID.randomUUID().toString();
@@ -227,22 +289,31 @@ class DonHangIntegrationTest {
         );
 
         MvcResult datHangResult = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(datHangReq)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.thanhCong").value(true))
-                .andExpect(jsonPath("$.duLieu.maDonHang").value(startsWith("NDL-")))
-                .andExpect(jsonPath("$.duLieu.billToken").isNotEmpty())
-                .andExpect(jsonPath("$.duLieu.tongCod").value(185000))
-                .andReturn();
+                .header("Authorization", "Bearer " + jwtKhach)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(datHangReq)))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.thanhCong").value(true))
+        .andExpect(jsonPath("$.duLieu.maDonHang").value(startsWith("NDL-")))
+        .andExpect(jsonPath("$.duLieu.billToken").isNotEmpty())
+        .andExpect(jsonPath("$.duLieu.tongCod").value(185000))
+        .andReturn();
 
         JsonNode jsonDatHang = objectMapper.readTree(datHangResult.getResponse().getContentAsString());
         String rawBillToken = jsonDatHang.get("duLieu").get("billToken").asText();
         String maDonHang = jsonDatHang.get("duLieu").get("maDonHang").asText();
 
-        // Lấy ID đơn hàng từ DB
-        DonHangEntity donHang = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
-        Long donHangId = donHang.getId();
+       // Lấy ID đơn hàng từ DB và xác nhận đơn thuộc tài khoản khách hàng.
+DonHangEntity donHang = donHangRepository
+        .findByMaDonHang(maDonHang)
+        .orElseThrow();
+
+Long donHangId = donHang.getId();
+
+assertNotNull(
+        donHang.getTaiKhoanKhachHang(),
+        "Đơn hàng phải được liên kết với tài khoản khách hàng đã đăng nhập"
+);
 
         mockMvc.perform(post("/api/v1/cong-khai/don-hang/tra-cuu-so-dien-thoai")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -270,23 +341,26 @@ class DonHangIntegrationTest {
                 .andExpect(jsonPath("$.duLieu.danhSachDongHang", hasSize(1)));
 
         // BƯỚC 4: Nhân viên gọi điện xác nhận và trừ tồn kho (DB-T01, DB-T02)
-        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/xac-nhan"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.thanhCong").value(true));
+        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/xac-nhan")
+                .with(authentication(authNhanVien)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.thanhCong").value(true));
 
         // Kiểm tra tồn kho đã bị trừ từ 50 xuống 48
         BienTheSanPhamEntity btSauXacNhan = bienTheRepository.findById(testBienThe.getId()).orElseThrow();
         assertEquals(48, btSauXacNhan.getSoLuongTon(), "Tồn kho phải giảm từ 50 xuống 48");
 
-        // BƯỚC 5: Bàn giao bưu tá
-        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/ban-giao"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.thanhCong").value(true));
+       // BƯỚC 5: Bàn giao bưu tá
+mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/ban-giao")
+                .with(authentication(authNhanVien)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.thanhCong").value(true));
 
         // BƯỚC 6: Bưu tá giao thành công -> Kích hoạt Review Grant 24h
-        mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/giao-thanh-cong"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.thanhCong").value(true));
+mockMvc.perform(put("/api/v1/quan-tri/don-hang/" + donHangId + "/giao-thanh-cong")
+                .with(authentication(authNhanVien)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.thanhCong").value(true));
 
         // BƯỚC 7: Tra cứu Bill sau khi giao thành công -> Phải có token nhận xét
         MvcResult traCuuSauGiao = mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu")
@@ -300,22 +374,107 @@ class DonHangIntegrationTest {
         Long chiTietDonHangId = firstItem.get("chiTietDonHangId").asLong();
         assertNotNull(chiTietDonHangId);
 
-        var grant = quyenTruyCapRepository.findByChiTietDonHangIdAndMucDich(chiTietDonHangId, "GUI_NHAN_XET")
-                .orElseThrow();
-        var nhanXet = new NhanXetSanPhamEntity();
-        nhanXet.setChiTietDonHangId(chiTietDonHangId);
-        nhanXet.setQuyenTruyCapDonHangId(grant.getId());
-        nhanXet.setNoiDung("Sản phẩm đúng mô tả");
-        Long nhanXetId = nhanXetRepository.saveAndFlush(nhanXet).getId();
-        var principal = new TaiKhoanPrincipal(taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang_cod_test")
-                .orElseThrow());
-        var auth = new UsernamePasswordAuthenticationToken(
-                principal, null, List.of(new SimpleGrantedAuthority("DANH_GIA_KIEM_DUYET")));
-        String urlKiemDuyet = "/api/v1/quan-tri/nhan-xet/" + nhanXetId + "/kiem-duyet";
+       // Xác nhận hệ thống đã tạo quyền gửi nhận xét cho đơn hàng thành viên.
+var grant = quyenTruyCapRepository
+        .findByChiTietDonHangIdAndMucDich(chiTietDonHangId, "GUI_NHAN_XET")
+        .orElseThrow();
+
+// Khách chưa đăng nhập không được gửi nhận xét.
+mockMvc.perform(post("/api/v1/cong-khai/don-hang/nhan-xet")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                        "chiTietDonHangId", chiTietDonHangId,
+                        "noiDung", "Sản phẩm đúng mô tả"
+                ))))
+        .andExpect(status().isUnauthorized());
+        // Tài khoản thành viên khác không được nhận xét đơn hàng này.
+String emailKhachKhac = "khach-khac-" + UUID.randomUUID() + "@example.test";
+
+MvcResult dangKyKhachKhac = mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "email", emailKhachKhac,
+                "soDienThoai", "0901234568",
+                "matKhau", "MatKhauThuNghiem123",
+                "hoTen", "Khach hang khac"
+        ))))
+        .andExpect(status().isCreated())
+        .andReturn();
+
+String maXacMinhKhac = objectMapper.readTree(
+        dangKyKhachKhac.getResponse().getContentAsString()
+).path("duLieu").path("maThuNghiem").asText();
+
+mockMvc.perform(post("/api/v1/khach-hang/xac-minh")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "dinhDanh", emailKhachKhac,
+                "kenh", "EMAIL",
+                "maXacMinh", maXacMinhKhac
+        ))))
+        .andExpect(status().isOk());
+
+MvcResult dangNhapKhac = mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "dinhDanh", emailKhachKhac,
+                "matKhau", "MatKhauThuNghiem123"
+        ))))
+        .andExpect(status().isOk())
+        .andReturn();
+
+String jwtKhachKhac = objectMapper.readTree(
+        dangNhapKhac.getResponse().getContentAsString()
+).path("duLieu").path("token").asText();
+
+assertFalse(jwtKhachKhac.isBlank());
+
+mockMvc.perform(post("/api/v1/cong-khai/don-hang/nhan-xet")
+        .header("Authorization", "Bearer " + jwtKhachKhac)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(Map.of(
+                "chiTietDonHangId", chiTietDonHangId,
+                "noiDung", "Tai khoan khac thu gui nhan xet"
+        ))))
+        .andExpect(status().isForbidden());
+
+// Thành viên đã đăng nhập gửi nhận xét bằng JWT.
+mockMvc.perform(post("/api/v1/cong-khai/don-hang/nhan-xet")
+                .header("Authorization", "Bearer " + jwtKhach)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                        "chiTietDonHangId", chiTietDonHangId,
+                        "noiDung", "Sản phẩm đúng mô tả"
+                ))))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.thanhCong").value(true));
+
+// Lấy nhận xét do API thực sự tạo để tiếp tục kiểm thử kiểm duyệt.
+var nhanXet = nhanXetRepository
+        .findByChiTietDonHangId(chiTietDonHangId)
+        .orElseThrow();
+
+Long nhanXetId = nhanXet.getId();
+assertEquals(grant.getId(), nhanXet.getQuyenTruyCapDonHangId());
+assertEquals("CHO_DUYET", nhanXet.getTrangThai());
+// Tạo Authentication nhân viên có quyền kiểm duyệt nhận xét.
+var principal = new TaiKhoanPrincipal(
+        taiKhoanNoiBoRepository.findByTenDangNhap("nv_banhang_cod_test")
+                .orElseThrow()
+);
+
+var auth = new UsernamePasswordAuthenticationToken(
+        principal,
+        null,
+        List.of(new SimpleGrantedAuthority("DANH_GIA_KIEM_DUYET"))
+);
+
+String urlKiemDuyet =
+        "/api/v1/quan-tri/nhan-xet/" + nhanXetId + "/kiem-duyet";
 
         mockMvc.perform(put(urlKiemDuyet).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"trangThai\":\"DA_DUYET\"}"))
-                .andExpect(status().isForbidden());
+        .content("{\"trangThai\":\"DA_DUYET\"}"))
+        .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/quan-tri/nhan-xet").with(authentication(auth))
                         .param("trangThai", "KHONG_HOP_LE"))
                 .andExpect(status().isBadRequest());

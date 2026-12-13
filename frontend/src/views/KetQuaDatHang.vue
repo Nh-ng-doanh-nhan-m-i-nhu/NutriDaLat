@@ -22,9 +22,12 @@ import {
   ShieldCheck,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
+import { useTaiKhoanKhachStore } from '@/stores/taiKhoanKhach'
 
 const route = useRoute()
 const router = useRouter()
+const taiKhoanKhachStore = useTaiKhoanKhachStore()
+const coTaiKhoanKhach = computed(() => Boolean(taiKhoanKhachStore.token))
 
 const tokenTraCuu = ref(route.query.token || '')
 const maDonHangQuery = ref(route.query.maDonHang || '')
@@ -71,42 +74,65 @@ async function traCuuTheoSoDienThoai() {
   }
 }
 
-// Trạng thái modal gửi nhận xét (D-03)
+// Trạng thái modal gửi nhận xét - chỉ tài khoản khách hàng được gửi
 const moModalNhanXet = ref(false)
 const chiTietNhanXetDuocChon = ref(null)
-const soDienThoaiXacMinh = ref('')
 const noiDungNhanXet = ref('')
 const dangGuiNhanXet = ref(false)
 const loiNhanXet = ref('')
 const nhanXetThanhCong = ref(false)
+function moFormNhanXet(dongHang) {
+  if (!taiKhoanKhachStore.token) {
+    router.push({
+      path: '/tai-khoan',
+      query: { redirect: route.fullPath },
+    })
+    return
+  }
 
-// Trạng thái modal hủy đơn hàng (Port từ Fitfood)
-const moModalHuy = ref(false)
-const lyDoHuy = ref('Đặt nhầm thông tin địa chỉ / sản phẩm')
-const dangHuyDon = ref(false)
-const thongBaoHuyLoi = ref('')
+  chiTietNhanXetDuocChon.value = dongHang
+  noiDungNhanXet.value = ''
+  loiNhanXet.value = ''
+  nhanXetThanhCong.value = false
+  moModalNhanXet.value = true
+}
 
-async function traCuuDonHang() {
-  dangTai.value = true
-  thongBaoLoi.value = ''
+async function guiNhanXet() {
+  loiNhanXet.value = ''
+
+  if (!noiDungNhanXet.value.trim() || noiDungNhanXet.value.trim().length < 10) {
+    loiNhanXet.value = 'Nội dung nhận xét phải có ít nhất 10 ký tự.'
+    return
+  }
+
+  if (!taiKhoanKhachStore.token) {
+    router.push({
+      path: '/tai-khoan',
+      query: { redirect: route.fullPath },
+    })
+    return
+  }
+
+  dangGuiNhanXet.value = true
   try {
-    let queryParam = ''
-    if (tokenTraCuu.value) {
-      queryParam = `token=${encodeURIComponent(tokenTraCuu.value)}`
-    } else if (maDonHangQuery.value) {
-      queryParam = `maDonHang=${encodeURIComponent(maDonHangQuery.value)}`
-    } else {
-      dangTai.value = false
-      return
-    }
-    const res = await goiApi(`/cong-khai/don-hang/tra-cuu?${queryParam}`)
-    if (res?.duLieu) {
-      donHang.value = res.duLieu
-    }
+    await goiApi('/cong-khai/don-hang/nhan-xet', {
+      method: 'POST',
+      body: JSON.stringify({
+        chiTietDonHangId: chiTietNhanXetDuocChon.value.chiTietDonHangId,
+        noiDung: noiDungNhanXet.value.trim(),
+        danhSachAnh: [],
+      }),
+    })
+
+    nhanXetThanhCong.value = true
+    setTimeout(() => {
+      moModalNhanXet.value = false
+      traCuuDonHang()
+    }, 2000)
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng.'
+    loiNhanXet.value = err.message || 'Không thể gửi nhận xét. Vui lòng thử lại.'
   } finally {
-    dangTai.value = false
+    dangGuiNhanXet.value = false
   }
 }
 
@@ -148,50 +174,6 @@ function saoChepLienKet() {
 
 function inHoaDon() {
   window.print()
-}
-
-function moFormNhanXet(dongHang) {
-  chiTietNhanXetDuocChon.value = dongHang
-  soDienThoaiXacMinh.value = ''
-  noiDungNhanXet.value = ''
-  loiNhanXet.value = ''
-  nhanXetThanhCong.value = false
-  moModalNhanXet.value = true
-}
-
-async function guiNhanXet() {
-  loiNhanXet.value = ''
-  if (!soDienThoaiXacMinh.value.trim()) {
-    loiNhanXet.value = 'Vui lòng nhập số điện thoại nhận hàng 10 chữ số để xác minh danh tính người mua (D-03).'
-    return
-  }
-  if (!noiDungNhanXet.value.trim() || noiDungNhanXet.value.trim().length < 10) {
-    loiNhanXet.value = 'Nội dung nhận xét phải có ít nhất 10 ký tự.'
-    return
-  }
-
-  dangGuiNhanXet.value = true
-  try {
-    await goiApi('/cong-khai/nhan-xet', {
-      method: 'POST',
-      body: JSON.stringify({
-        tokenNhanXet: chiTietNhanXetDuocChon.value.reviewToken,
-        chiTietDonHangId: chiTietNhanXetDuocChon.value.chiTietDonHangId,
-        soDienThoai: soDienThoaiXacMinh.value.trim(),
-        noiDung: noiDungNhanXet.value.trim(),
-        danhSachAnh: [],
-      }),
-    })
-    nhanXetThanhCong.value = true
-    setTimeout(() => {
-      moModalNhanXet.value = false
-      traCuuDonHang()
-    }, 2000)
-  } catch (err) {
-    loiNhanXet.value = err.message || 'Không thể gửi nhận xét. Vui lòng kiểm tra lại số điện thoại.'
-  } finally {
-    dangGuiNhanXet.value = false
-  }
 }
 
 async function xacNhanHuyDon() {
@@ -540,22 +522,22 @@ onMounted(async () => {
                   <td class="text-center fw-bold">{{ item.soLuong }}</td>
                   <td class="text-end">{{ dinhDangTienVnd(item.donGia) }}</td>
                   <td class="text-end fw-bold text-dark">{{ dinhDangTienVnd(item.thanhTien) }}</td>
-                  <!-- Nút nhận xét 24h nếu có reviewToken (BR-008, D-03) -->
-                  <td v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center khong-in">
-                    <button
-                      v-if="item.reviewToken"
-                      type="button"
-                      class="btn btn-sm nut-chinh py-1 px-2 d-inline-flex align-items-center gap-1"
-                      style="font-size: 0.75rem;"
-                      @click="moFormNhanXet(item)"
-                    >
-                      <Star :size="12" />
-                      <span>Đánh giá 24h</span>
-                    </button>
-                    <span v-else class="badge bg-light text-muted border" style="font-size: 0.7rem;">
-                      Đã đánh giá / Hết hạn
-                    </span>
-                  </td>
+                  <!-- Nút nhận xét dành cho tài khoản khách hàng -->
+<td v-if="donHang.trangThai === 'GIAO_THANH_CONG'" class="text-center khong-in">
+  <button
+    v-if="item.chiTietDonHangId"
+    type="button"
+    class="btn btn-sm nut-chinh py-1 px-2 d-inline-flex align-items-center gap-1"
+    style="font-size: 0.75rem;"
+    @click="moFormNhanXet(item)"
+  >
+    <Star :size="12" />
+    <span>{{ coTaiKhoanKhach ? 'Đánh giá 24h' : 'Đăng nhập để đánh giá' }}</span>
+  </button>
+  <span v-else class="badge bg-light text-muted border" style="font-size: 0.7rem;">
+    Không khả dụng
+  </span>
+</td>
                 </tr>
               </tbody>
             </table>
@@ -654,7 +636,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Modal Gửi Đánh Giá Sản Phẩm 24h (D-03 Phương án 2) -->
+      <!-- Modal Gửi Đánh Giá Sản Phẩm 24h - yêu cầu đăng nhập -->
       <div
         v-if="moModalNhanXet"
         class="modal fade show d-block"
@@ -682,22 +664,11 @@ onMounted(async () => {
                 {{ loiNhanXet }}
               </div>
 
-              <!-- Xác minh SĐT người mua (D-03 Phương án 2) -->
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">
-                  Xác minh số điện thoại nhận hàng: *
-                </label>
-                <input
-                  v-model="soDienThoaiXacMinh"
-                  type="tel"
-                  class="form-control"
-                  placeholder="Nhập đúng số điện thoại của đơn này (VD: 0987654321)"
-                  maxlength="10"
-                />
-                <small class="text-muted" style="font-size: 0.72rem;">
-                  Để chống nhận xét ảo, hệ thống yêu cầu xác minh đúng số điện thoại đặt đơn.
-                </small>
-              </div>
+              <!-- Thông báo yêu cầu đăng nhập -->
+              <div class="alert alert-info small py-2 mb-3">
+  Bạn cần đăng nhập tài khoản khách hàng để gửi nhận xét.
+  Nhận xét sẽ được kiểm duyệt trước khi hiển thị.
+</div>
 
               <!-- Nội dung nhận xét -->
               <div class="mb-3">

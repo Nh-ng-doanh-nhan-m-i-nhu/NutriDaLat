@@ -476,19 +476,6 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
                 "22 Quang Trung, Phường 10", "Hàng làm quà biếu", BigDecimal.valueOf(260000), BigDecimal.valueOf(15000), BigDecimal.valueOf(275000));
         donHoanTat.setDeliveredAt(OffsetDateTime.now().minusHours(2));
         donHangRepository.save(donHoanTat);
-
-        // Cấp review token mẫu cho đơn hoàn tất (24h)
-        List<ChiTietDonHangEntity> chiTiets = chiTietDonHangRepository.findByDonHangId(donHoanTat.getId());
-        for (ChiTietDonHangEntity ct : chiTiets) {
-            QuyenTruyCapDonHangEntity g = new QuyenTruyCapDonHangEntity();
-            g.setDonHangId(donHoanTat.getId());
-            g.setChiTietDonHangId(ct.getId());
-            g.setMucDich("GUI_NHAN_XET");
-            g.setTokenHash("demo-review-token-hash-" + ct.getId());
-            g.setExpiresAt(OffsetDateTime.now().plus(Duration.ofHours(22)));
-            quyenTruyCapRepository.save(g);
-        }
-
         // 7. Khởi tạo Vouchers khuyến mãi (Port từ Fitfood)
         taoVoucher("NUTRIDALAT10", "Giảm 10% Đặc Sản Đà Lạt", "Giảm 10% tối đa 100.000₫ cho đơn từ 200.000₫",
                 BigDecimal.valueOf(10), null, BigDecimal.valueOf(200000), BigDecimal.valueOf(100000));
