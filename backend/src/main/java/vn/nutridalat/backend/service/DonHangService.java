@@ -1188,7 +1188,10 @@ public class DonHangService {
     private String cheHoTen(String hoTen) {
         if (hoTen == null || hoTen.isBlank()) return "***";
         String[] cacTu = hoTen.trim().split("\\s+");
-        if (cacTu.length == 1) return cacTu[0];
+        if (cacTu.length == 1) {
+            String tuCuoi = cacTu[0];
+            return tuCuoi.length() <= 2 ? "***" : "***" + tuCuoi.substring(tuCuoi.length() - 2);
+        }
         java.util.Arrays.fill(cacTu, 0, cacTu.length - 1, "***");
         return String.join(" ", cacTu);
     }
