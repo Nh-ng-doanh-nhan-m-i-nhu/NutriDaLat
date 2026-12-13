@@ -925,18 +925,19 @@ public class DonHangService {
         ))
         .toList();
 
-        // D-02, SEC-013: Che số điện thoại người nhận (098***1234)
+        // Issue #44: Bill hợp lệ chỉ mở dữ liệu đơn; thông tin người nhận vẫn phải được che.
+        String hoTenMasked = cheHoTen(d.getHoTenNguoiNhan());
         String sdtMasked = cheSoDienThoai(d.getSoDienThoai());
-        String diaChiDayDu = d.getDiaChiChiTiet()
-                + ", " + d.getTenPhuongXaSnapshot()
-                + ", " + d.getTenTinhSnapshot();
+        String diaChiDayDu = d.getTenTinhSnapshot() == null || d.getTenTinhSnapshot().isBlank()
+                ? "Chưa cập nhật tỉnh/thành"
+                : d.getTenTinhSnapshot();
 
         return new TraCuuBillResponse(
                 d.getMaDonHang(),
-                d.getHoTenNguoiNhan(),
+                hoTenMasked,
                 sdtMasked,
                 diaChiDayDu,
-                d.getGhiChuGiaoHang(),
+                null,
                 d.getTrangThai(),
                 d.getTienHang(),
                 d.getMaKhuyenMai(),
@@ -1182,6 +1183,14 @@ public class DonHangService {
         ls.setNguonThaoTac(nguon);
         ls.setMetadata("{}");
         lichSuDonHangRepository.save(ls);
+    }
+
+    private String cheHoTen(String hoTen) {
+        if (hoTen == null || hoTen.isBlank()) return "***";
+        String[] cacTu = hoTen.trim().split("\\s+");
+        if (cacTu.length == 1) return cacTu[0];
+        java.util.Arrays.fill(cacTu, 0, cacTu.length - 1, "***");
+        return String.join(" ", cacTu);
     }
 
     private String cheSoDienThoai(String phone) {
