@@ -40,6 +40,7 @@ import {
   FileText,
   Users,
   ChevronDown,
+  Mail,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
@@ -54,6 +55,7 @@ import NoiDungWebsiteTab from '@/components/admin/NoiDungWebsiteTab.vue'
 import QuanLyKhoSanPhamTab from '@/components/admin/QuanLyKhoSanPhamTab.vue'
 import QuanLyTaiKhoanTab from '@/components/admin/QuanLyTaiKhoanTab.vue'
 import QuanLyPhanQuyenTab from '@/components/admin/QuanLyPhanQuyenTab.vue'
+import QuanLyLienHeTab from '@/components/admin/QuanLyLienHeTab.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -104,6 +106,7 @@ const danhSachMenu = computed(() => {
     { ma: 'kho', ten: 'Kho', icon: Warehouse, hien: coQuyen('TON_KHO_XEM') },
     { ma: 'voucher', ten: 'Khuyến mãi', icon: Tag, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') || vaiTro.includes('QUAN_LY_KHO') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
+    { ma: 'lien-he', ten: 'Liên hệ & CSKH', icon: Mail, hien: laAdmin || coQuyen('LIEN_HE_XEM') },
     { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') },
     { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin },
     { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin },
@@ -1125,6 +1128,13 @@ onMounted(async () => {
              ============================================================ -->
         <div v-else-if="tabHienTai === 'phan-quyen'" class="tab-phan-quyen">
           <QuanLyPhanQuyenTab />
+        </div>
+
+        <!-- ============================================================
+             TAB 9: QUẢN LÝ LIÊN HỆ & CSKH (FR-041)
+             ============================================================ -->
+        <div v-else-if="tabHienTai === 'lien-he'" class="tab-lien-he">
+          <QuanLyLienHeTab />
         </div>
       </main>
     </div>
