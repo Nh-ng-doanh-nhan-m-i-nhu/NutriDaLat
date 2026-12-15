@@ -1,5 +1,11 @@
 <template>
   <div class="quan-ly-tai-khoan">
+    <div class="admin-card p-2 mb-3 d-flex flex-wrap gap-2" role="tablist" aria-label="Nhóm người dùng">
+      <button type="button" class="admin-btn" :class="nhomTaiKhoan === 'NHAN_VIEN' ? 'admin-btn-primary' : 'admin-btn-secondary'" role="tab" :aria-selected="nhomTaiKhoan === 'NHAN_VIEN'" @click="nhomTaiKhoan = 'NHAN_VIEN'">Nhân viên</button>
+      <button type="button" class="admin-btn" :class="nhomTaiKhoan === 'KHACH_HANG' ? 'admin-btn-primary' : 'admin-btn-secondary'" role="tab" :aria-selected="nhomTaiKhoan === 'KHACH_HANG'" @click="nhomTaiKhoan = 'KHACH_HANG'">Khách hàng</button>
+    </div>
+    <QuanLyKhachHangTab v-if="nhomTaiKhoan === 'KHACH_HANG'" />
+    <div v-else>
     <!-- 1. Header & Actions -->
     <div class="admin-card p-3 p-md-4 mb-4">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
@@ -584,6 +590,7 @@
         </form>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
@@ -613,6 +620,9 @@ import {
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
 import { goiApi } from '@/services/apiClient'
+import QuanLyKhachHangTab from '@/components/admin/QuanLyKhachHangTab.vue'
+
+const nhomTaiKhoan = ref('NHAN_VIEN')
 
 const xacThucStore = useXacThucStore()
 

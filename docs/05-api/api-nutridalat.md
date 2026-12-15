@@ -17,6 +17,7 @@
 ### 1.1. Base URL & Phân vùng định tuyến
 Mọi endpoint đều có tiền tố phiên bản `/api/v1`:
 - `/api/v1/cong-khai/**`: Endpoint dành cho khách hàng vãng lai (không yêu cầu đăng nhập).
+- `/api/v1/khach-hang/**`: API tài khoản khách; đăng ký/đăng nhập/xác minh/khôi phục công khai, hồ sơ và đơn hàng yêu cầu JWT khách riêng.
 - `/api/v1/quan-tri/**`: Endpoint dành cho nhân viên nội bộ và quản trị viên (yêu cầu đăng nhập, kiểm soát qua Spring Security và RBAC 32 quyền).
 - `/api/v1/he-thong/**`: Endpoint kiểm tra trạng thái sức khỏe, phiên bản nền tảng.
 
@@ -491,6 +492,31 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 - `POST /api/v1/cong-khai/don-hang` nhận một trường tùy chọn `maKhuyenMai`. Backend tính lại tiền hàng, giảm giá và phí giao. Tổng COD bằng tiền hàng trừ tiền giảm cộng phí giao. Nếu tổng tăng so với số tiền khách đã xác nhận, API trả HTTP 409. Đơn đã tạo giữ nguyên mã và số tiền giảm lúc đặt. Trường `phuongThucThanhToan` mặc định là `COD`; giá trị khác trả HTTP 400.
 - `POST /api/v1/cong-khai/chat/gui-tin-nhan` nhận `noiDung` tối đa 2.000 ký tự và `tenNguoiGui` tùy chọn. Lần gửi đầu cấp cookie phiên `nutridalat_chat` dạng HttpOnly, SameSite Strict và có hạn 30 ngày trên trình duyệt. CSDL chỉ lưu mã phiên dẫn xuất bằng SHA-256.
 - `GET /api/v1/cong-khai/chat/lich-su` đọc lịch sử theo cookie. `GET /api/v1/quan-tri/chat/phien-chat`, `GET /api/v1/quan-tri/chat/lich-su?phienChatId=...` và `POST /api/v1/quan-tri/chat/tra-loi` dành cho quản trị viên và nhân viên bán hàng. Tên người trả lời lấy từ tài khoản đã xác thực.
+
+### 2.7. Tài khoản khách hàng và đơn hàng của tôi (Issue #41, phần bổ sung DRAFT)
+
+Các endpoint này dùng `tai_khoan_khach_hang` riêng, không dùng tài khoản nội bộ. Khách vẫn có thể đặt COD không đăng nhập. Mật khẩu dài tối thiểu 12 ký tự, tối đa 72 byte UTF-8 và chỉ lưu BCrypt hash. Khách không có quyền gọi API nội bộ.
+
+| Method & endpoint | Xác thực | Mục đích |
+|---|---|---|
+| `POST /api/v1/khach-hang/dang-ky` | Công khai | Tạo tài khoản và mã xác minh kênh liên hệ |
+| `POST /api/v1/khach-hang/dang-nhap` | Công khai | Đăng nhập bằng email hoặc số điện thoại đã xác minh |
+| `POST /api/v1/khach-hang/xac-minh` | Công khai | Xác minh email hoặc số điện thoại bằng mã 6 chữ số |
+| `POST /api/v1/khach-hang/xac-minh/yeu-cau?dinhDanh=...&kenh=...` | Công khai | Yêu cầu gửi lại mã, phản hồi không tiết lộ tài khoản có tồn tại |
+| `POST /api/v1/khach-hang/xac-minh/gui-lai?kenh=EMAIL%7CSO_DIEN_THOAI` | JWT khách | Cấp mã xác minh mới |
+| `POST /api/v1/khach-hang/khoi-phuc/yeu-cau?dinhDanh=...` | Công khai | Yêu cầu mã khôi phục, không tiết lộ tài khoản có tồn tại |
+| `POST /api/v1/khach-hang/khoi-phuc/dat-lai` | Công khai | Đặt mật khẩu mới với mã một lần |
+| `GET/PUT /api/v1/khach-hang/ho-so` | JWT khách | Đọc/cập nhật hồ sơ; email/điện thoại mới cần xác minh lại |
+| `POST /api/v1/khach-hang/dang-xuat` | JWT khách | Thu hồi phiên khách hiện tại |
+| `GET /api/v1/khach-hang/don-hang` | JWT khách | Liệt kê đơn gắn với đúng tài khoản |
+| `GET /api/v1/khach-hang/don-hang/{id}` | JWT khách | Xem chi tiết khi đơn thuộc đúng tài khoản |
+| `POST /api/v1/khach-hang/don-hang/nhan-don-cu` | JWT khách + điện thoại đã xác minh | Gắn đơn vãng lai cũ sau khi kiểm tra số điện thoại, mã đơn và token Bill |
+
+Kênh gửi thật chưa được cấu hình. Trong profile `local`, có thể bật `nutridatalat.khach-hang.test-channel.enabled=true` để API trả `maThuNghiem` cho kiểm thử; mặc định false, không dùng cấu hình này khi triển khai thật. DB chỉ lưu HMAC-SHA-256 của mã, hết hạn sau 15 phút và chỉ dùng một lần. Đơn vãng lai cũ không tự gắn vào tài khoản.
+
+Ví dụ request nhận đơn cũ: `{ "maDonHang": "NDL-...", "tokenBill": "..." }`. Backend yêu cầu số điện thoại đã xác minh trên tài khoản trùng số điện thoại người nhận và Bill token phải mở đúng mã đơn; chỉ khi khớp mới cập nhật chủ tài khoản.
+
+**Hợp đồng định danh và quyền xem bàn giao cho #44:** JWT khách dùng `accountType=KHACH_HANG`, `userId=<tai_khoan_khach_hang.id>` và quyền `ROLE_KHACH_HANG`; không dùng ID hoặc quyền của tài khoản nội bộ. Checkout đã đăng nhập gắn `don_hang.tai_khoan_khach_hang_id` từ principal phía máy chủ, không nhận ID chủ đơn từ payload. Checkout vãng lai để trường này `NULL`. Danh sách và chi tiết đơn chỉ truy vấn theo `userId` trong JWT; không tìm thấy đơn hoặc đơn thuộc tài khoản khác đều bị từ chối. Nhận lại đơn cũ yêu cầu số điện thoại đã xác minh, mã đơn và Bill token cùng khớp; thao tác gắn chủ đơn được khóa trong giao dịch để tránh hai yêu cầu đồng thời ghi đè nhau. Hợp đồng này cung cấp định danh và quyền sở hữu đơn cho tích hợp thẻ/điểm ở #44; chính sách điểm, hạng và voucher chưa thuộc phạm vi #41.
 
 ## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
 
