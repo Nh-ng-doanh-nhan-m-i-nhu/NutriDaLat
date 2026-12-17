@@ -28,34 +28,63 @@ public class ThanhToanOnlineService {
     }
 
     public List<LuaChon> danhSach() {
-        var ketQua = new java.util.ArrayList<>(cacCong.stream().filter(CongThanhToan::khaDung)
-                .map(c -> new LuaChon(c.ma(), c.ten(), false)).toList());
-        if (vietQr.khaDung()) {
-            boolean demo = vietQr.cheDoMoPhong();
-            ketQua.addFirst(new LuaChon("VIETQR", demo ? "VietQR thử nghiệm" : "Chuyển khoản qua VietQR", demo));
-        }
-        return ketQua;
+        if (!vietQr.khaDungChoCheckout()) return List.of();
+        boolean demo = vietQr.cheDoMoPhong();
+        return List.of(new LuaChon("VIETQR", demo ? "VietQR thử nghiệm" : "Chuyển khoản qua VietQR", demo));
+    }
+
+    public List<TrangThaiCong> trangThaiCauHinh() {
+        boolean demo = vietQr.cheDoMoPhong();
+        boolean khaDung = vietQr.khaDungChoCheckout();
+        return List.of(new TrangThaiCong("VIETQR", demo ? "THU_NGHIEM" : khaDung ? "THU_CONG" : "TAT", khaDung,
+                demo ? "QR thử nghiệm, không chứa thông tin chuyển tiền. Chỉ đối soát dữ liệu mẫu."
+                     : khaDung ? "Đối soát bằng số tiền thực nhận và mã giao dịch ngân hàng."
+                     : "Cần cấu hình tài khoản Techcombank đã xác minh."));
+    }
+
+    @Transactional(readOnly = true)
+    public PhienThanhToan docPhien(String token, Long khachId) {
+        Long id = donHangService.layIdDonCoQuyenThanhToan(token, khachId);
+        DonHangEntity don = donHangRepository.findById(id)
+                .filter(d -> d.getThanhToanMaPhien() != null)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Đơn không dùng cổng thanh toán."));
+        String trangThai = don.getTrangThaiThanhToan();
+        boolean conMo = "CHO_XAC_NHAN".equals(don.getTrangThai()) && "CHO_THANH_TOAN".equals(trangThai);
+        boolean hetHan = daHetHan(don);
+        if (conMo && hetHan) trangThai = "HET_HAN";
+        boolean khaDung = cacCong.stream().anyMatch(c -> c.ma().equals(don.getPhuongThucThanhToan())
+                && c.khaDung() && !c.cheDoThuNghiem());
+        return new PhienThanhToan(trangThai, don.getTongCod(), don.getMaDonHang(),
+                conMo && !hetHan && khaDung ? don.getThanhToanLienKet() : null,
+                don.getThanhToanHetHanAt(), conMo && !hetHan && khaDung, conMo && khaDung);
     }
 
     @Transactional
-    public String taoLienKet(String token) {
-        DonHangEntity don = layDonCoQuyen(token);
+    public String taoLienKet(String token, Long khachId) {
+        DonHangEntity don = layDonCoQuyen(token, khachId);
         if (!"CHO_XAC_NHAN".equals(don.getTrangThai()) || !"CHO_THANH_TOAN".equals(don.getTrangThaiThanhToan())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn này hiện không chờ thanh toán.");
         }
+        if (daHetHan(don)) throw new ResponseStatusException(HttpStatus.GONE, "Phiên thanh toán đã hết hạn.");
         CongThanhToan cong = layCong(don);
+        if (cong.cheDoThuNghiem()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Cổng thử nghiệm không mở cho đơn hàng.");
         if (don.getThanhToanLienKet() == null) {
+            OffsetDateTime hetHan = don.getCreatedAt().plusSeconds(ZaloPayClient.THOI_HAN_GIAY);
             don.setThanhToanLienKet(cong.taoLienKet(don));
+            don.setThanhToanHetHanAt(hetHan);
         }
         return don.getThanhToanLienKet();
     }
 
     @Transactional
-    public String doiSoat(String token) {
-        DonHangEntity don = layDonCoQuyen(token);
-        if ("CHO_THANH_TOAN".equals(don.getTrangThaiThanhToan()) && don.getThanhToanLienKet() != null
+    public String doiSoat(String token, Long khachId) {
+        DonHangEntity don = layDonCoQuyen(token, khachId);
+        if ("CHO_THANH_TOAN".equals(don.getTrangThaiThanhToan()) && don.getThanhToanMaPhien() != null
                 && "CHO_XAC_NHAN".equals(don.getTrangThai())) {
-            ghiNhan(don, layCong(don).doiSoat(don));
+            var ketQua = layCong(don).doiSoat(don);
+            if (don.getThanhToanLienKet() != null || ketQua.trangThai() == CongThanhToan.TrangThai.DA_THANH_TOAN) {
+                ghiNhan(don, ketQua);
+            }
         }
         return don.getTrangThaiThanhToan();
     }
@@ -69,8 +98,8 @@ public class ThanhToanOnlineService {
         ghiNhan(don, thongBao.ketQua());
     }
 
-    private DonHangEntity layDonCoQuyen(String token) {
-        Long id = donHangService.layIdDonCoQuyenXemBill(token);
+    private DonHangEntity layDonCoQuyen(String token, Long khachId) {
+        Long id = donHangService.layIdDonCoQuyenThanhToan(token, khachId);
         return donHangRepository.findByIdWithLock(id)
                 .filter(don -> don.getThanhToanMaPhien() != null)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Đơn không dùng cổng thanh toán."));
@@ -105,6 +134,18 @@ public class ThanhToanOnlineService {
         donHangService.ghiLichSu(don.getId(), don.getTrangThai(), don.getTrangThai(),
                 "DOI_SOAT_THANH_TOAN", don.getPhuongThucThanhToan() + " " + don.getTrangThaiThanhToan(), null, "HE_THONG");
     }
+
+    private boolean daHetHan(DonHangEntity don) {
+        OffsetDateTime hetHan = don.getThanhToanHetHanAt();
+        // Phiên cũ đã cấp link nhưng chưa có mốc thời gian chỉ còn được đối soát.
+        if (hetHan == null && don.getThanhToanLienKet() != null) return true;
+        if (hetHan == null) hetHan = don.getCreatedAt().plusSeconds(ZaloPayClient.THOI_HAN_GIAY);
+        return !OffsetDateTime.now().isBefore(hetHan);
+    }
+
+    public record PhienThanhToan(String trangThai, BigDecimal soTien, String thamChieu, String lienKet,
+                                OffsetDateTime hetHanAt, boolean coTheThanhToan, boolean coTheDoiSoat) {}
+    public record TrangThaiCong(String ma, String cheDo, boolean khaDung, String ghiChu) {}
 
     public record LuaChon(String ma, String ten, boolean moPhong) {}
 }

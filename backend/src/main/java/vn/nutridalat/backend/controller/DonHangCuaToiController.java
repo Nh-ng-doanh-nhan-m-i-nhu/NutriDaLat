@@ -20,10 +20,13 @@ import vn.nutridalat.backend.service.NhanDonHangCuService;
 @PreAuthorize("hasAuthority('ROLE_KHACH_HANG')")
 public class DonHangCuaToiController {
     private final DonHangCuaToiService donHangService;
+    private final vn.nutridalat.backend.service.DonHangService billService;
     private final NhanDonHangCuService nhanDonHangCuService;
 
-    public DonHangCuaToiController(DonHangCuaToiService donHangService, NhanDonHangCuService nhanDonHangCuService) {
+    public DonHangCuaToiController(DonHangCuaToiService donHangService, NhanDonHangCuService nhanDonHangCuService,
+            vn.nutridalat.backend.service.DonHangService billService) {
         this.donHangService = donHangService;
+        this.billService = billService;
         this.nhanDonHangCuService = nhanDonHangCuService;
     }
 
@@ -39,6 +42,34 @@ public class DonHangCuaToiController {
             @AuthenticationPrincipal TaiKhoanKhachHangPrincipal principal,
             @PathVariable Long id) {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(donHangService.chiTiet(principal.getId(), id)));
+    }
+
+    @GetMapping("/bill/{maDon}")
+    public ResponseEntity<PhanHoiApi<vn.nutridalat.backend.dto.donhang.TraCuuBillResponse>> bill(
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal principal, @PathVariable String maDon) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(billService.traCuuBillCuaToi(maDon, principal.getId())));
+    }
+
+    @GetMapping("/bill/{maDon}/vietqr")
+    public ResponseEntity<PhanHoiApi<vn.nutridalat.backend.dto.donhang.VietQrResponse>> maVietQr(
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal principal, @PathVariable String maDon) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(billService.layVietQrCuaToi(maDon, principal.getId())));
+    }
+
+    public record NhanXetRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 10, max = 2000)
+            String noiDung
+    ) {}
+
+    @PostMapping("/{id}/dong-hang/{dongHangId}/nhan-xet")
+    public ResponseEntity<PhanHoiApi<Void>> guiNhanXet(
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal principal, @PathVariable Long id,
+            @PathVariable Long dongHangId, @jakarta.validation.Valid @RequestBody NhanXetRequest request) {
+        donHangService.guiNhanXet(principal.getId(), id, dongHangId, request.noiDung());
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(PhanHoiApi.thanhCong(null, "Đã gửi nhận xét và đang chờ kiểm duyệt."));
     }
 
     @PostMapping("/nhan-don-cu")

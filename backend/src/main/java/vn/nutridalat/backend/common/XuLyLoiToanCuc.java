@@ -122,6 +122,17 @@ public class XuLyLoiToanCuc {
         return xuLyLoiHeThong(ex);
     }
 
+    @ExceptionHandler({
+            org.springframework.web.context.request.async.AsyncRequestTimeoutException.class,
+            org.springframework.web.context.request.async.AsyncRequestNotUsableException.class
+    })
+    public void xuLyKetNoiBatDongBo(Exception ex, jakarta.servlet.http.HttpServletResponse response) {
+        // Kết nối đã đóng hoặc đã gửi header SSE. Không ghi thêm JSON vào luồng.
+        if (!response.isCommitted() && ex instanceof org.springframework.web.context.request.async.AsyncRequestTimeoutException) {
+            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+        }
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHeThong(Exception ex) {
         log.error("Loi he thong khong mong doi", ex);

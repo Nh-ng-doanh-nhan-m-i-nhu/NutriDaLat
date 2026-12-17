@@ -34,9 +34,11 @@ public class VietQrController {
     }
 
     @PostMapping("/ma-qr")
-    public ResponseEntity<PhanHoiApi<VietQrResponse>> layMa(@Valid @RequestBody YeuCauVietQr request) {
+    public ResponseEntity<PhanHoiApi<VietQrResponse>> layMa(@Valid @RequestBody YeuCauVietQr request,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal khach) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(PhanHoiApi.thanhCong(donHangService.layVietQrChoDon(request.token())));
+                .body(PhanHoiApi.thanhCong(donHangService.layVietQrChoDon(request.token(), khach == null ? null : khach.getId())));
     }
 
     public record YeuCauVietQr(@NotBlank @Size(max = 128) String token) {}

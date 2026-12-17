@@ -45,6 +45,12 @@ public class KhuyenMaiEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
+    @Column(name = "chi_thanh_vien", nullable = false)
+    private boolean chiThanhVien;
+
+    public boolean isChiThanhVien() { return chiThanhVien; }
+    public void setChiThanhVien(boolean chiThanhVien) { this.chiThanhVien = chiThanhVien; }
+
     public KhuyenMaiEntity() {}
 
     public KhuyenMaiEntity(String maKhuyenMai, String tenKhuyenMai, String moTa,

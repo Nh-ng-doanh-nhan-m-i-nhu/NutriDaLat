@@ -23,6 +23,7 @@ import vn.nutridalat.backend.entity.DonHangEntity;
 
 @Component
 public class ZaloPayClient implements CongThanhToan {
+    static final int THOI_HAN_GIAY = 900;
     private final RestClient client;
     private final ObjectMapper json;
     private final boolean bat;
@@ -61,18 +62,29 @@ public class ZaloPayClient implements CongThanhToan {
     public String ma() { return "ZALOPAY"; }
 
     @Override
+    public boolean cheDoThuNghiem() { return sandbox; }
+
+    @Override
     public String ten() { return sandbox ? "Cổng ZaloPay thử nghiệm" : "Cổng ZaloPay"; }
 
     @Override
     public boolean khaDung() {
-        return bat && appId > 0 && !key1.isBlank() && !key2.isBlank()
-                && diaChiHopLe(diaChiCallback, false) && diaChiHopLe(diaChiQuayLai, true);
+        return lyDoChuaSanSang() == null;
+    }
+
+    public String lyDoChuaSanSang() {
+        if (!bat) return "Cổng đang tắt.";
+        if (appId <= 0 || key1.isBlank() || key2.isBlank()) return "Thiếu App ID hoặc khóa do ZaloPay cấp.";
+        if (!diaChiHopLe(diaChiCallback, false) || !diaChiHopLe(diaChiQuayLai, sandbox)) {
+            return "Cần địa chỉ callback HTTPS và trang quay lại hợp lệ.";
+        }
+        return null;
     }
 
     @Override
     public String taoLienKet(DonHangEntity don) {
         long soTien = don.getTongCod().longValueExact();
-        long appTime = System.currentTimeMillis();
+        long appTime = don.getCreatedAt().toInstant().toEpochMilli();
         String maPhien = don.getThanhToanMaPhien();
         String appUser = "NutriDaLat";
         String item = "[]";
@@ -84,7 +96,7 @@ public class ZaloPayClient implements CongThanhToan {
                 Map.entry("app_user", appUser), Map.entry("app_time", appTime), Map.entry("amount", soTien),
                 Map.entry("description", "NutriDaLat " + don.getMaDonHang()), Map.entry("item", item),
                 Map.entry("embed_data", embedData), Map.entry("callback_url", diaChiCallback),
-                Map.entry("bank_code", ""), Map.entry("expire_duration_seconds", 900),
+                Map.entry("bank_code", ""), Map.entry("expire_duration_seconds", THOI_HAN_GIAY),
                 Map.entry("mac", ky(key1, duLieuKy))
         ));
         String lienKet = phanHoi.path("order_url").asText();

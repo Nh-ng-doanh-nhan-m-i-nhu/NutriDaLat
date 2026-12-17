@@ -123,6 +123,7 @@ public class DuLieuKhoiTaoLocal implements CommandLineRunner {
         QuyenEntity qLienHeXuLy = taoQuyen("LIEN_HE_XU_LY", "Xử lý yêu cầu liên hệ", "Ghi nhận biên bản giải quyết phản hồi thắc mắc");
 
         // Phân hệ Quản trị hệ thống
+        taoQuyen("KHACH_HANG_QUAN_LY", "Quản lý khách hàng", "Tìm kiếm và quản lý trạng thái tài khoản khách");
         QuyenEntity qTkQuanLy = taoQuyen("TAI_KHOAN_QUAN_LY", "Quản lý tài khoản", "Tạo, cập nhật, khóa tài khoản nhân sự nội bộ");
         QuyenEntity qVtQuanLy = taoQuyen("VAI_TRO_QUAN_LY", "Quản lý vai trò", "Tạo và quản lý các chức danh trong hệ thống");
         QuyenEntity qPqQuanLy = taoQuyen("PHAN_QUYEN_QUAN_LY", "Phân bổ quyền", "Gán quyền nghiệp vụ cho vai trò và tài khoản");

@@ -17,6 +17,13 @@ public interface TaiKhoanNoiBoRepository extends JpaRepository<TaiKhoanNoiBoEnti
 
     Optional<TaiKhoanNoiBoEntity> findByTenDangNhap(String tenDangNhap);
 
+    @Query("select tk.tenDangNhap from TaiKhoanNoiBoEntity tk where lower(trim(tk.tenDangNhap)) = :ten")
+    java.util.List<String> timTenDangNhapChuan(@Param("ten") String ten);
+
+    @Query("select tk.tenDangNhap from TaiKhoanNoiBoEntity tk where substring(tk.tenDangNhap, 1, 1) " +
+            "in ('0','1','2','3','4','5','6','7','8','9','+','(')")
+    java.util.List<String> timTenDangNhapDangSo();
+
     boolean existsByTenDangNhap(String tenDangNhap);
 
     boolean existsByEmail(String email);

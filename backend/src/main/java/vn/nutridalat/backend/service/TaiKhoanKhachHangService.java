@@ -28,6 +28,7 @@ import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
 
 @Service
 public class TaiKhoanKhachHangService {
+    private final DinhDanhDangNhap dinhDanhDangNhap;
     private static final String XAC_MINH_EMAIL = "XAC_MINH_EMAIL";
     private static final String XAC_MINH_SDT = "XAC_MINH_SDT";
     private static final String KHOI_PHUC = "KHOI_PHUC_MAT_KHAU";
@@ -43,6 +44,7 @@ public class TaiKhoanKhachHangService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     public TaiKhoanKhachHangService(
+            DinhDanhDangNhap dinhDanhDangNhap,
             TaiKhoanKhachHangRepository taiKhoanRepository,
             XacThucTaiKhoanKhachRepository xacThucRepository,
             PasswordEncoder passwordEncoder,
@@ -53,6 +55,7 @@ public class TaiKhoanKhachHangService {
             @Value("${nutridalat.khach-hang.test-channel.enabled:false}") boolean kenhThuNghiemBat,
             @Value("${nutridalat.khach-hang.code-secret:${nutridalat.jwt.secret}}") String maBiMat
     ) {
+        this.dinhDanhDangNhap = dinhDanhDangNhap;
         this.taiKhoanRepository = taiKhoanRepository;
         this.xacThucRepository = xacThucRepository;
         this.passwordEncoder = passwordEncoder;
@@ -72,6 +75,9 @@ public class TaiKhoanKhachHangService {
                 5, 3600, "Đã tạo quá nhiều tài khoản trong thời gian ngắn.");
         kiemTraDinhDanh(email, soDienThoai);
         kiemTraMatKhau(request.matKhau());
+        if (dinhDanhDangNhap.trungNoiBo(email, soDienThoai)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email hoặc số điện thoại đã được sử dụng");
+        }
         if (email == null && soDienThoai == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần cung cấp email hoặc số điện thoại");
         }
@@ -146,6 +152,9 @@ public class TaiKhoanKhachHangService {
                 .filter(other -> !other.getId().equals(taiKhoan.getId())).isPresent()
                 || soMoi != null && taiKhoanRepository.findBySoDienThoai(soMoi)
                 .filter(other -> !other.getId().equals(taiKhoan.getId())).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email hoặc số điện thoại đã được sử dụng");
+        }
+        if (dinhDanhDangNhap.trungNoiBo(emailMoi, soMoi)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email hoặc số điện thoại đã được sử dụng");
         }
         boolean doiEmail = !java.util.Objects.equals(emailMoi, taiKhoan.getEmail());

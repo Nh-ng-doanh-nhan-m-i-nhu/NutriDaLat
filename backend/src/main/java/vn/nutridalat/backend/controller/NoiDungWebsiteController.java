@@ -371,7 +371,7 @@ public class NoiDungWebsiteController {
         String trangThaiCu = bai.getTrangThai();
         String trangThaiMoi = request.trangThai().trim();
         if ("XUAT_BAN".equals(trangThaiMoi) && !"XUAT_BAN".equals(trangThaiCu)) {
-            bai.setPublishedAt(hienTai);
+            bai.setPublishedAt(hienTai.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         }
         bai.setTrangThai(trangThaiMoi);
         bai.setUpdatedAt(hienTai);
@@ -413,7 +413,7 @@ public class NoiDungWebsiteController {
 
         OffsetDateTime hienTai = OffsetDateTime.now();
         if ("XUAT_BAN".equals(request.trangThai()) && !"XUAT_BAN".equals(bai.getTrangThai())) {
-            bai.setPublishedAt(hienTai);
+            bai.setPublishedAt(hienTai.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         }
         bai.setTrangThai(request.trangThai());
         bai.setUpdatedAt(hienTai);

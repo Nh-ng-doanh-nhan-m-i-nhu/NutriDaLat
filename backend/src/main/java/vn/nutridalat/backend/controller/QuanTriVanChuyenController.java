@@ -46,7 +46,7 @@ public class QuanTriVanChuyenController {
     }
 
     @PutMapping("/hang/{maHang}")
-    @PreAuthorize("hasAuthority('DON_HANG_CAP_NHAT_TRANG_THAI')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PHI_VAN_CHUYEN_CAU_HINH')")
     @Transactional
     public ResponseEntity<PhanHoiApi<CauHinhHangResponse>> capNhatHang(
             @PathVariable String maHang,
@@ -85,6 +85,13 @@ public class QuanTriVanChuyenController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(phanHoiCauHinh(saved), "Cập nhật cấu hình hãng vận chuyển thành công"));
     }
 
+    @PostMapping("/bao-gia-thu")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PHI_VAN_CHUYEN_CAU_HINH')")
+    public ResponseEntity<PhanHoiApi<vn.nutridalat.backend.dto.donhang.BaoGiaVanChuyenResponse>> baoGiaThu(
+            @Valid @RequestBody vn.nutridalat.backend.dto.donhang.BaoGiaVanChuyenRequest request) {
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(vanChuyenService.tinhPhiVanChuyen(request, true)));
+    }
+
     @GetMapping("/anh-xa-dia-gioi")
     @PreAuthorize("hasAuthority('DON_HANG_XEM') or hasAuthority('DON_HANG_CAP_NHAT_TRANG_THAI')")
     public ResponseEntity<PhanHoiApi<List<AnhXaDiaGioiVanChuyenEntity>>> danhSachAnhXa(
@@ -100,7 +107,7 @@ public class QuanTriVanChuyenController {
 
     private CauHinhHangResponse phanHoiCauHinh(CauHinhHangVanChuyenEntity hang) {
         var cong = vanChuyenService.timCongVanChuyen(hang.getMaHang());
-        return new CauHinhHangResponse(hang.getMaHang(), hang.getTenHang(), hang.getDangBat(), hang.getMacDinh(),
+        return new CauHinhHangResponse(hang.getMaHang(), "NOI_BO".equals(hang.getMaHang()) ? "Cửa hàng điều phối" : hang.getTenHang(), hang.getDangBat(), hang.getMacDinh(),
                 cong.map(adapter -> adapter.cheDoSandbox()).orElse(false),
                 cong.map(adapter -> adapter.daCauHinhKhoaEnv()).orElse(false), hang.getHoTroCod(),
                 hang.getMaDichVuMacDinh(), hang.getTenDichVuMacDinh(), hang.getThuTu(), hang.getGhiChuCauHinh());

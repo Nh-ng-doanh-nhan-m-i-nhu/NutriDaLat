@@ -8,5 +8,8 @@ import java.math.BigDecimal;
 
 public record XacNhanVietQrRequest(
         @NotNull @Positive @Digits(integer = 9, fraction = 0)
-        BigDecimal soTienThucNhan
+        BigDecimal soTienThucNhan,
+        @jakarta.validation.constraints.NotBlank
+        @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9._/-]{2,63}")
+        String maGiaoDich
 ) {}

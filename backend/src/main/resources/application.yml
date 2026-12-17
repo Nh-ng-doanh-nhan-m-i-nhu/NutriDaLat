@@ -63,6 +63,8 @@ nutridalat:
     timeout-ms: ${GEOAPIFY_TIMEOUT_MS:3000}
     warehouse-lat: 11.940419
     warehouse-lon: 108.458313
+  cua-hang:
+    url: ${NUTRIDALAT_STOREFRONT_URL:}
   khach-hang:
     email:
       resend-api-key: ${NUTRIDALAT_RESEND_API_KEY:}

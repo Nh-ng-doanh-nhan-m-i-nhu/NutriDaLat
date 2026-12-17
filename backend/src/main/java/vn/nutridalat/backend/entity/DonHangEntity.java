@@ -7,7 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "don_hang")
+@Table(name = "don_hang", uniqueConstraints = @UniqueConstraint(name = "uq_don_hang_giao_dich_vietqr",
+        columnNames = {"vietqr_so_tai_khoan", "vietqr_ma_giao_dich"}))
 public class DonHangEntity {
 
     @Id
@@ -91,6 +92,15 @@ public class DonHangEntity {
     @Column(name = "ten_dich_vu_van_chuyen", length = 120)
     private String tenDichVuVanChuyen;
 
+    @Column(name = "ten_hang_tren_bien_nhan", length = 120)
+    private String tenHangTrenBienNhan;
+
+    @Column(name = "ma_van_don_tren_bien_nhan", length = 80)
+    private String maVanDonTrenBienNhan;
+
+    @Column(name = "ghi_nhan_van_don_at")
+    private OffsetDateTime ghiNhanVanDonAt;
+
     @Column(name = "ma_van_don_doi_tac", length = 80)
     private String maVanDonDoiTac;
 
@@ -149,6 +159,12 @@ public class DonHangEntity {
     @Column(name = "thanh_toan_lien_ket", length = 2048)
     private String thanhToanLienKet;
 
+    @Column(name = "thanh_toan_het_han_at")
+    private OffsetDateTime thanhToanHetHanAt;
+
+    public OffsetDateTime getThanhToanHetHanAt() { return thanhToanHetHanAt; }
+    public void setThanhToanHetHanAt(OffsetDateTime value) { thanhToanHetHanAt = value; }
+
     @Column(name = "thanh_toan_trang_thai", length = 20)
     private String thanhToanTrangThai;
 
@@ -172,6 +188,12 @@ public class DonHangEntity {
 
     @Column(name = "handed_to_carrier_at")
     private OffsetDateTime handedToCarrierAt;
+
+    @Column(name = "dat_khi_dang_nhap", nullable = false)
+    private boolean datKhiDangNhap;
+
+    public boolean isDatKhiDangNhap() { return datKhiDangNhap; }
+    public void setDatKhiDangNhap(boolean datKhiDangNhap) { this.datKhiDangNhap = datKhiDangNhap; }
 
     @Column(name = "delivered_at")
     private OffsetDateTime deliveredAt;
@@ -270,6 +292,16 @@ public class DonHangEntity {
     public String getTenDichVuVanChuyen() { return tenDichVuVanChuyen; }
     public void setTenDichVuVanChuyen(String tenDichVuVanChuyen) { this.tenDichVuVanChuyen = tenDichVuVanChuyen; }
 
+    public String getTenHangTrenBienNhan() { return tenHangTrenBienNhan; }
+    public String getMaVanDonTrenBienNhan() { return maVanDonTrenBienNhan; }
+    public OffsetDateTime getGhiNhanVanDonAt() { return ghiNhanVanDonAt; }
+
+    public void ghiNhanVanDon(String tenHang, String maVanDon, OffsetDateTime thoiGian) {
+        this.tenHangTrenBienNhan = tenHang;
+        this.maVanDonTrenBienNhan = maVanDon;
+        this.ghiNhanVanDonAt = thoiGian;
+    }
+
     public String getMaVanDonDoiTac() { return maVanDonDoiTac; }
     public void setMaVanDonDoiTac(String maVanDonDoiTac) { this.maVanDonDoiTac = maVanDonDoiTac; }
 
@@ -309,6 +341,20 @@ public class DonHangEntity {
             return vietqrXacNhanAt == null ? "CHO_THANH_TOAN" : "DA_THANH_TOAN";
         }
         return deliveredAt == null ? "CHUA_THANH_TOAN" : "DA_THANH_TOAN";
+    }
+
+    @Transient
+    public OffsetDateTime getThoiDiemXacNhanThanhToan() {
+        if (!"DA_THANH_TOAN".equals(getTrangThaiThanhToan())) {
+            return null;
+        }
+        if ("VIETQR".equals(phuongThucThanhToan)) {
+            return vietqrXacNhanAt;
+        }
+        if (phuongThucThanhToan == null || "COD".equals(phuongThucThanhToan)) {
+            return deliveredAt;
+        }
+        return thanhToanXacNhanAt;
     }
 
     public BigDecimal getPhiVanChuyen() { return phiVanChuyen; }

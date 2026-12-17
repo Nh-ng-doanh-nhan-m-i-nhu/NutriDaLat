@@ -73,8 +73,7 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
                     if (userDetails instanceof TaiKhoanPrincipal principal
                             && principal.isDoiMatKhauLanDau()
                             && !duocPhepKhiDoiMatKhauLanDau(request)) {
-                        response.sendError(HttpServletResponse.SC_FORBIDDEN,
-                                "Vui lòng đổi mật khẩu trước khi tiếp tục sử dụng hệ thống");
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         return;
                     }
                     UsernamePasswordAuthenticationToken authentication =
@@ -102,7 +101,9 @@ public class BoLocXacThucJwt extends OncePerRequestFilter {
 
     private boolean duocPhepKhiDoiMatKhauLanDau(HttpServletRequest request) {
         String path = request.getServletPath();
-        return ("PUT".equalsIgnoreCase(request.getMethod())
+        return ("GET".equalsIgnoreCase(request.getMethod())
+                        && "/api/v1/xac-thuc/thong-tin-ca-nhan".equals(path))
+                || ("PUT".equalsIgnoreCase(request.getMethod())
                         && "/api/v1/xac-thuc/doi-mat-khau".equals(path))
                 || ("POST".equalsIgnoreCase(request.getMethod())
                         && "/api/v1/xac-thuc/dang-xuat".equals(path));

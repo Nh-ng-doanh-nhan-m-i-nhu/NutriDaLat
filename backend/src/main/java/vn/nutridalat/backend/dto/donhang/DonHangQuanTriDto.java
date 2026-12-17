@@ -38,7 +38,13 @@ public record DonHangQuanTriDto(
     String trangThaiVanDonDoiTac,
     String duongDanInNhan,
     Integer khoiLuongGram,
-    OffsetDateTime thoiGianGiaoDuKien
+    OffsetDateTime thoiGianGiaoDuKien,
+    boolean vietQrThuNghiem,
+    String tenHangTrenBienNhan,
+    String maVanDonTrenBienNhan,
+    OffsetDateTime ghiNhanVanDonAt,
+    OffsetDateTime thoiDiemXacNhanThanhToan,
+    TongHopHoanDto tongHopHangHoan
 ) {
     public DonHangQuanTriDto(
             Long id, String maDonHang, String hoTenNguoiNhan, String soDienThoai,
@@ -55,8 +61,10 @@ public record DonHangQuanTriDto(
                 phuongThucThanhToan, trangThaiThanhToan, soNgayGiaoMin, soNgayGiaoMax,
                 createdAt, confirmedAt, handedToCarrierAt, deliveredAt, cancelledAt,
                 danhSachDongHang, lichSuThaoTac,
-                "NOI_BO", null, null, null, null, null, null, null, null);
+                "NOI_BO", null, null, null, null, null, null, null, null, false, null, null, null, null, null);
     }
+
+    public record TongHopHoanDto(long soLuongThucNhan, long soLuongDatChuan, long soLuongKhongDat) {}
 
     public record DongHangDto(
         Long id,

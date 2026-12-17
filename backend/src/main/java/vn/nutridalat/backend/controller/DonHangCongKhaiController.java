@@ -73,10 +73,11 @@ public class DonHangCongKhaiController {
      */
     @PostMapping("/van-chuyen/bao-gia")
     public ResponseEntity<PhanHoiApi<BaoGiaVanChuyenResponse>> baoGiaVanChuyen(
-            @Valid @RequestBody BaoGiaVanChuyenRequest request
+            @Valid @RequestBody BaoGiaVanChuyenRequest request,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
-        BaoGiaVanChuyenResponse response = vanChuyenService.tinhPhiVanChuyen(request);
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
+        BaoGiaVanChuyenResponse response = vanChuyenService.tinhPhiVanChuyen(request, khachHang != null);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(response));
     }
 
     /**
@@ -119,13 +120,14 @@ public class DonHangCongKhaiController {
     @GetMapping("/don-hang/tra-cuu")
     public ResponseEntity<PhanHoiApi<TraCuuBillResponse>> traCuuBill(
             @RequestParam(name = "token", required = false) String token,
-            @RequestParam(name = "maDonHang", required = false) String maDonHang
+            @RequestParam(name = "maDonHang", required = false) String maDonHang,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
         if (token == null || token.isBlank()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore())
                     .body(PhanHoiApi.thatBai("CAN_QUYEN_XEM_BILL", "Vui lòng mở liên kết hoặc quét mã QR trên Bill để xem đơn hàng."));
         }
-        TraCuuBillResponse bill = donHangService.traCuuBillCongKhai(token, maDonHang);
+        TraCuuBillResponse bill = donHangService.traCuuBillCongKhai(token, maDonHang, khachHang == null ? null : khachHang.getId());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(bill));
     }
 
@@ -136,15 +138,9 @@ public class DonHangCongKhaiController {
                 .body(PhanHoiApi.thatBai("LIEN_HE_DE_HUY_DON", "Vui lòng liên hệ cửa hàng để yêu cầu hủy đơn."));
     }
 
-    /**
-     * FR-020, FR-021, D-03: Gửi nhận xét sản phẩm có xác minh số điện thoại 10 chữ số
-     */
     @PostMapping("/nhan-xet")
-    public ResponseEntity<PhanHoiApi<Void>> guiNhanXet(
-            @Valid @RequestBody GuiNhanXetRequest request
-    ) {
-        donHangService.guiNhanXetKhachHang(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(PhanHoiApi.thanhCong(null, "Gửi nhận xét thành công, cảm ơn bạn đã đóng góp ý kiến!"));
+    public ResponseEntity<PhanHoiApi<Void>> guiNhanXet() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(PhanHoiApi.thatBai("CAN_TAI_KHOAN", "Hãy gửi nhận xét từ Đơn hàng của tôi."));
     }
 }

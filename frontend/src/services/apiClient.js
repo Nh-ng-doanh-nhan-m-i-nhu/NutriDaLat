@@ -15,7 +15,8 @@ export async function goiApi(duongDan, tuyChon = {}) {
   const url = `${API_BASE_URL}${duongDan.startsWith('/') ? duongDan : `/${duongDan}`}`
   const duongDanApi = duongDan.startsWith('/') ? duongDan : `/${duongDan}`
   const laLuongKhach = duongDanApi.startsWith('/khach-hang') || duongDanApi.startsWith('/cong-khai')
-  const token = typeof window !== 'undefined'
+  const dangNhap = duongDanApi === '/xac-thuc/dang-nhap-chung'
+  const token = !dangNhap && typeof window !== 'undefined'
     ? (laLuongKhach
         ? window.sessionStorage.getItem('nutridalat_customer_token')
         : window.localStorage.getItem('nutridalat_token'))
@@ -39,6 +40,10 @@ export async function goiApi(duongDan, tuyChon = {}) {
     : null
 
   if (!phanHoi.ok) {
+    if (phanHoi.status === 401 && token && !duongDanApi.endsWith('/dang-xuat')
+        && !duongDanApi.endsWith('/doi-mat-khau') && !duongDanApi.startsWith('/cong-khai/')) {
+      window.dispatchEvent(new CustomEvent('nutri:het-phien', { detail: { laLuongKhach, token } }))
+    }
     const thongDiep =
       duLieu?.thongDiep || 'Không thể kết nối tới máy chủ. Vui lòng thử lại sau.'
     throw new LoiApi(thongDiep, phanHoi.status, duLieu?.maLoi, duLieu?.chiTiet)

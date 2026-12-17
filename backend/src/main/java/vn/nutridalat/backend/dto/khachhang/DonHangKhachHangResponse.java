@@ -20,5 +20,5 @@ public record DonHangKhachHangResponse(
         List<DongHang> danhSachDongHang
 ) {
     public record DongHang(Long id, String tenSanPham, String quyCach, Integer soLuong,
-                           BigDecimal donGia, BigDecimal thanhTien) {}
+                           BigDecimal donGia, BigDecimal thanhTien, boolean coTheNhanXet) {}
 }

@@ -1,5 +1,6 @@
 package vn.nutridalat.backend.controller;
 
+import vn.nutridalat.backend.service.DinhDanhDangNhap;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/v1/quan-tri")
 public class QuanTriTaiKhoanController {
+    private final DinhDanhDangNhap dinhDanhDangNhap;
 
     private final TaiKhoanNoiBoRepository taiKhoanRepository;
     private final VaiTroRepository vaiTroRepository;
@@ -37,12 +39,14 @@ public class QuanTriTaiKhoanController {
     private final NhatKyHoatDongRepository nhatKyRepository;
 
     public QuanTriTaiKhoanController(
+            DinhDanhDangNhap dinhDanhDangNhap,
             TaiKhoanNoiBoRepository taiKhoanRepository,
             VaiTroRepository vaiTroRepository,
             QuyenRepository quyenRepository,
             PasswordEncoder passwordEncoder,
             NhatKyHoatDongRepository nhatKyRepository
     ) {
+        this.dinhDanhDangNhap = dinhDanhDangNhap;
         this.taiKhoanRepository = taiKhoanRepository;
         this.vaiTroRepository = vaiTroRepository;
         this.quyenRepository = quyenRepository;
@@ -96,7 +100,8 @@ public class QuanTriTaiKhoanController {
             @Valid @RequestBody TaoTaiKhoanRequest request
     ) {
         String tenDangNhap = request.tenDangNhap().trim();
-        if (taiKhoanRepository.existsByTenDangNhap(tenDangNhap)) {
+        String tenChuan = dinhDanhDangNhap.chuanHoa(tenDangNhap);
+        if (!dinhDanhDangNhap.tenNoiBo(tenChuan).isEmpty() || dinhDanhDangNhap.coKhach(tenChuan)) {
             throw new IllegalArgumentException("Tên đăng nhập đã được sử dụng");
         }
 

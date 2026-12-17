@@ -9,6 +9,8 @@ interface CongThanhToan {
 
     boolean khaDung();
 
+    default boolean cheDoThuNghiem() { return false; }
+
     String taoLienKet(DonHangEntity don);
 
     KetQua doiSoat(DonHangEntity don);

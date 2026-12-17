@@ -115,6 +115,10 @@ public class HoTroChatService {
                 saved.getVaiTroNguoiGui(), saved.getNoiDung(), saved.getCreatedAt());
     }
 
+    public List<TinNhanChatRepository.MocTinKhach> layMocTinKhach() {
+        return repository.layMocTinKhach();
+    }
+
     public List<String> layDanhSachPhienChat() {
         return repository.findRecentPhienChatIds();
     }

@@ -87,8 +87,12 @@ public class VanChuyenService {
             String tenDichVuVanChuyen,
             Integer khoiLuongGram,
             OffsetDateTime thoiGianGiaoDuKien,
-            String phuongThucThanhToan
+            String phuongThucThanhToan,
+            Boolean cuaHangChiDinh
     ) {}
+
+    private final boolean choPhepHangThuTrongKiemThu;
+    private final boolean chiThuCong;
 
     public VanChuyenService(
             PhuongXaRepository phuongXaRepository,
@@ -97,6 +101,7 @@ public class VanChuyenService {
             NoiBoCongVanChuyen noiBoCongVanChuyen,
             List<CongVanChuyen> danhSachCong,
             ObjectMapper objectMapper,
+            org.springframework.core.env.Environment environment,
             @Value("${nutridalat.quote.secret:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}") String quoteSecret,
             @Value("${nutridalat.quote.ttl-minutes:15}") long quoteTtlMinutes
     ) {
@@ -105,6 +110,9 @@ public class VanChuyenService {
         this.quyDoiKienHangService = quyDoiKienHangService;
         this.noiBoCongVanChuyen = noiBoCongVanChuyen;
         this.objectMapper = objectMapper;
+        this.choPhepHangThuTrongKiemThu = environment.acceptsProfiles(org.springframework.core.env.Profiles.of("test & !prod & !production"));
+        this.chiThuCong = environment.acceptsProfiles(org.springframework.core.env.Profiles.of("local & !prod & !production"))
+                && environment.getProperty("nutridalat.van-chuyen.chi-thu-cong", Boolean.class, false);
         this.quoteSecret = quoteSecret;
         this.quoteTtlMinutes = quoteTtlMinutes;
 
@@ -116,7 +124,7 @@ public class VanChuyenService {
     }
 
     public Optional<CongVanChuyen> timCongVanChuyen(String maHang) {
-        if (maHang == null || maHang.isBlank()) {
+        if (maHang == null || maHang.isBlank() || (chiThuCong && !"NOI_BO".equalsIgnoreCase(maHang.trim()))) {
             return Optional.empty();
         }
         return Optional.ofNullable(mapCongVanChuyen.get(maHang.trim().toUpperCase(Locale.ROOT)));
@@ -125,7 +133,7 @@ public class VanChuyenService {
     /**
      * Báo giá vận chuyển đa hãng cho Checkout
      */
-    public BaoGiaVanChuyenResponse tinhPhiVanChuyen(BaoGiaVanChuyenRequest request) {
+    public BaoGiaVanChuyenResponse tinhPhiVanChuyen(BaoGiaVanChuyenRequest request, boolean thanhVien) {
         PhuongXaEntity px = phuongXaRepository.findByIdAndTinhThanhId(request.phuongXaId(), request.tinhThanhId())
                 .orElseThrow(() -> new IllegalArgumentException("Địa giới hành chính (phường/xã, tỉnh/thành) không hợp lệ"));
 
@@ -137,15 +145,15 @@ public class VanChuyenService {
         List<CauHinhHangVanChuyenEntity> danhSachCauHinh = layDanhSachCauHinhHieuLuc();
         List<LuaChonDichVuVanChuyenDto> danhSachLuaChon = new ArrayList<>();
         List<HangKhongKhaDungDto> hangKhongKhaDung = new ArrayList<>();
-        Map<String, CongVanChuyen.LuaChonCong> mapLuaChon = new LinkedHashMap<>();
+
 
         String maHangMacDinh = null;
         for (CauHinhHangVanChuyenEntity ch : danhSachCauHinh) {
             if (Boolean.TRUE.equals(ch.getMacDinh())) {
                 maHangMacDinh = ch.getMaHang();
             }
-            CongVanChuyen cong = mapCongVanChuyen.get(ch.getMaHang().toUpperCase(Locale.ROOT));
-            if (cong == null) {
+            CongVanChuyen cong = timCongVanChuyen(ch.getMaHang()).orElse(null);
+            if (cong == null || cong.cheDoSandbox() && !choPhepHangThuTrongKiemThu) {
                 continue;
             }
             if (!Boolean.TRUE.equals(ch.getDangBat())) {
@@ -165,7 +173,7 @@ public class VanChuyenService {
                 continue;
             }
 
-            String maDichVuUuTien = ch.getMaHang().equalsIgnoreCase(request.maHangVanChuyen())
+            String maDichVuUuTien = thanhVien && ch.getMaHang().equalsIgnoreCase(request.maHangVanChuyen())
                     ? request.maDichVuVanChuyen()
                     : ch.getMaDichVuMacDinh();
 
@@ -183,7 +191,7 @@ public class VanChuyenService {
             }
 
             for (CongVanChuyen.LuaChonCong lc : kqCong.luaChons()) {
-                String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(), pttt);
+                String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(), pttt, false);
                 LuaChonDichVuVanChuyenDto dto = new LuaChonDichVuVanChuyenDto(
                         lc.maHangVanChuyen(),
                         lc.tenHangVanChuyen(),
@@ -200,16 +208,31 @@ public class VanChuyenService {
                         lc.moTaDichVu()
                 );
                 danhSachLuaChon.add(dto);
-                mapLuaChon.put(lc.maHangVanChuyen() + ":" + lc.maDichVuVanChuyen(), lc);
+
             }
         }
 
         if (danhSachLuaChon.isEmpty()) {
-            throw new IllegalStateException("Không có đơn vị vận chuyển nào khả dụng cho địa bàn đã chọn.");
+            throw new IllegalStateException("Chưa có phương án giao hàng cho địa chỉ này. Vui lòng liên hệ cửa hàng.");
+        }
+        if (thanhVien && !choPhepHangThuTrongKiemThu && danhSachLuaChon.stream()
+                .anyMatch(gia -> !NoiBoCongVanChuyen.MA_HANG.equals(gia.maHangVanChuyen()))) {
+            danhSachLuaChon.removeIf(gia -> NoiBoCongVanChuyen.MA_HANG.equals(gia.maHangVanChuyen()));
         }
 
         LuaChonDichVuVanChuyenDto luaChonChinh = chonPhuongAnChinh(
-                danhSachLuaChon, request.maHangVanChuyen(), request.maDichVuVanChuyen(), maHangMacDinh);
+                danhSachLuaChon, thanhVien ? request.maHangVanChuyen() : null,
+                thanhVien ? request.maDichVuVanChuyen() : null, maHangMacDinh);
+        String quoteToken = luaChonChinh.quoteToken();
+        if (!thanhVien) {
+            var quote = giaiMaVaKiemTraQuoteToken(quoteToken);
+            quoteToken = kyQuoteToken(new PayloadBaoGia(quote.tinhThanhId(), quote.phuongXaId(),
+                    quote.phiVanChuyen(), quote.phuongThucTinhPhi(), quote.loaiQuyTacPhi(), quote.khoangCachKm(),
+                    quote.nguonKhoangCach(), quote.bangPhiVanChuyenId(), quote.soNgayMin(), quote.soNgayMax(),
+                    quote.exp(), quote.maHangVanChuyen(), quote.tenHangVanChuyen(), quote.maDichVuVanChuyen(),
+                    quote.tenDichVuVanChuyen(), quote.khoiLuongGram(), quote.thoiGianGiaoDuKien(),
+                    quote.phuongThucThanhToan(), true));
+        }
 
         return new BaoGiaVanChuyenResponse(
                 luaChonChinh.phiVanChuyen(),
@@ -218,7 +241,7 @@ public class VanChuyenService {
                 luaChonChinh.nguonKhoangCach(),
                 luaChonChinh.soNgayMin(),
                 luaChonChinh.soNgayMax(),
-                luaChonChinh.quoteToken(),
+                quoteToken,
                 luaChonChinh.moTaDichVu(),
                 luaChonChinh.maHangVanChuyen(),
                 luaChonChinh.tenHangVanChuyen(),
@@ -226,8 +249,8 @@ public class VanChuyenService {
                 luaChonChinh.tenDichVuVanChuyen(),
                 kienHang.tongKhoiLuongGram(),
                 luaChonChinh.thoiGianGiaoDuKien(),
-                danhSachLuaChon,
-                hangKhongKhaDung
+                thanhVien ? danhSachLuaChon : List.of(),
+                thanhVien ? hangKhongKhaDung : List.of()
         );
     }
 
@@ -262,6 +285,7 @@ public class VanChuyenService {
         CongVanChuyen cong = timCongVanChuyen(maHang)
                 .orElseThrow(() -> new IllegalStateException("Hãng vận chuyển này chưa được hỗ trợ."));
         if (!Boolean.TRUE.equals(cauHinh.getDangBat()) || !cong.daCauHinhKhoaEnv()
+                || cong.cheDoSandbox() && !choPhepHangThuTrongKiemThu
                 || ("COD".equals(phuongThucThanhToan) && !Boolean.TRUE.equals(cauHinh.getHoTroCod()))) {
             throw new IllegalStateException("Hãng vận chuyển này hiện không khả dụng cho đơn hàng.");
         }
@@ -288,7 +312,7 @@ public class VanChuyenService {
         String token = taoQuoteToken(px, lc, kienHang.tongKhoiLuongGram(),
                 phuongThucThanhToan != null && !phuongThucThanhToan.isBlank()
                         ? phuongThucThanhToan.trim().toUpperCase(Locale.ROOT)
-                        : "COD");
+                        : "COD", NoiBoCongVanChuyen.MA_HANG.equals(maHang));
         return new KetQuaTinhPhi(
                 lc.phiVanChuyen(),
                 lc.phuongThucTinhPhi(),
@@ -413,7 +437,8 @@ public class VanChuyenService {
             PhuongXaEntity px,
             CongVanChuyen.LuaChonCong lc,
             int khoiLuongGram,
-            String phuongThucThanhToan
+            String phuongThucThanhToan,
+            boolean cuaHangChiDinh
     ) {
         long exp = Instant.now().plus(Duration.ofMinutes(quoteTtlMinutes)).toEpochMilli();
         PayloadBaoGia payload = new PayloadBaoGia(
@@ -434,7 +459,8 @@ public class VanChuyenService {
                 lc.tenDichVuVanChuyen(),
                 khoiLuongGram,
                 lc.thoiGianGiaoDuKien(),
-                phuongThucThanhToan
+                phuongThucThanhToan,
+                cuaHangChiDinh
         );
         return kyQuoteToken(payload);
     }

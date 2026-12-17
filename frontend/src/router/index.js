@@ -4,13 +4,11 @@ import DanhSachSanPham from '@/views/DanhSachSanPham.vue'
 import ChiTietSanPham from '@/views/ChiTietSanPham.vue'
 import GioHang from '@/views/GioHang.vue'
 import ThanhToan from '@/views/ThanhToan.vue'
-import ThanhToanVietQr from '@/views/ThanhToanVietQr.vue'
 import KetQuaDatHang from '@/views/KetQuaDatHang.vue'
 import GioiThieu from '@/views/GioiThieu.vue'
 import LienHe from '@/views/LienHe.vue'
 import DaiLy from '@/views/DaiLy.vue'
 import BlogDacSan from '@/views/BlogDacSan.vue'
-import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
 import QuanTriDonHang from '@/views/QuanTriDonHang.vue'
 import DoiMatKhauBatBuoc from '@/views/DoiMatKhauBatBuoc.vue'
 import { useXacThucStore } from '@/stores/xacThuc'
@@ -47,12 +45,15 @@ const routes = [
     path: '/thanh-toan',
     name: 'thanh-toan',
     component: ThanhToan,
+    beforeEnter: to => to.query.thanhToan !== 'vietqr' || {
+      name: 'tra-cuu-don-hang', query: { token: typeof to.query.token === 'string' ? to.query.token : undefined },
+    },
     meta: { tieuDe: 'Thanh toán — NutriDaLat' },
   },
   {
     path: '/thanh-toan/vietqr',
     name: 'thanh-toan-vietqr',
-    component: ThanhToanVietQr,
+    redirect: to => ({ name: 'tra-cuu-don-hang', query: { token: typeof to.query.token === 'string' ? to.query.token : undefined } }),
     meta: { tieuDe: 'Thanh toán VietQR — NutriDaLat' },
   },
   {
@@ -65,7 +66,7 @@ const routes = [
     path: '/tai-khoan',
     name: 'tai-khoan-khach-hang',
     component: TaiKhoanKhachHang,
-    meta: { tieuDe: 'Tài khoản khách hàng — NutriDaLat' },
+    meta: { tieuDe: 'Tài khoản khách hàng — NutriDaLat', canKhachDangNhap: true },
   },
   {
     path: '/don-hang-cua-toi',
@@ -102,8 +103,8 @@ const routes = [
     path: '/login',
     alias: ['/quan-tri/dang-nhap'],
     name: 'dang-nhap',
-    component: DangNhapAdmin,
-    meta: { tieuDe: 'Đăng nhập hệ thống — NutriDaLat' },
+    component: TrangChu,
+    meta: { tieuDe: 'Đăng nhập — NutriDaLat' },
   },
   {
     path: '/doi-mat-khau',
@@ -116,40 +117,70 @@ const routes = [
     alias: ['/admin/don-hang', '/quan-tri/don-hang'],
     name: 'quan-tri-admin',
     component: QuanTriDonHang,
-    meta: { tieuDe: 'Cổng Quản Trị Hệ Thống — NutriDaLat', vaiTro: 'ADMIN' },
+    meta: { tieuDe: 'Cổng Quản Trị Hệ Thống — NutriDaLat', noiBo: '/admin' },
   },
   {
     path: '/nv',
     alias: ['/nv/don-hang'],
     name: 'quan-tri-nhan-vien',
     component: QuanTriDonHang,
-    meta: { tieuDe: 'Cổng Nghiệp Vụ Nhân Viên — NutriDaLat' },
+    meta: { tieuDe: 'Cổng Nghiệp Vụ Nhân Viên — NutriDaLat', noiBo: '/nv' },
   },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.path === from.path) return false
     return { top: 0 }
   },
 })
 
-router.beforeEach((to) => {
-  const xacThuc = useXacThucStore()
-  const taiKhoanKhach = useTaiKhoanKhachStore()
-  if (to.meta.canKhachDangNhap && !taiKhoanKhach.token) {
-    return { name: 'tai-khoan-khach-hang', query: { redirect: to.fullPath } }
+router.beforeEach(async (to) => {
+  const nv = useXacThucStore()
+  const khach = useTaiKhoanKhachStore()
+  const dangNhap = { name: 'dang-nhap', query: to.meta.canKhachDangNhap ? { redirect: to.path } : {} }
+  const oTrangDangNhap = to.name === 'dang-nhap'
+  const canNoiBo = to.meta.noiBo || to.meta.chiCanDangNhap
+
+  // Không dùng vai trò lưu ở trình duyệt. Khi mạng lỗi, giữ token để thử lại.
+  try {
+    if (nv.token && !nv.daDangNhap) await nv.layThongTinHienTai()
+    if (khach.token && !khach.daDangNhap) await khach.taiHoSo()
+  } catch (error) {
+    if (error.maTrangThai !== 401 && !oTrangDangNhap && (canNoiBo || to.meta.canKhachDangNhap)) {
+      return dangNhap
+    }
   }
-  if (to.name === 'doi-mat-khau-bat-buoc') {
-    if (!xacThuc.daDangNhap) return { name: 'dang-nhap' }
-    return true
+
+  if (nv.nguoiDung?.doiMatKhauLanDau) return to.meta.chiCanDangNhap || '/doi-mat-khau'
+  if (canNoiBo) {
+    if (!nv.duongDanNoiBo) return khach.daDangNhap ? '/tai-khoan' : dangNhap
+    return to.meta.noiBo === nv.duongDanNoiBo || nv.duongDanNoiBo
   }
-  if (xacThuc.daDangNhap && xacThuc.nguoiDung?.doiMatKhauLanDau) {
-    return { name: 'doi-mat-khau-bat-buoc' }
+  if (to.meta.canKhachDangNhap && !khach.daDangNhap) return nv.duongDanNoiBo || dangNhap
+  if (oTrangDangNhap) {
+    if (nv.duongDanNoiBo) return nv.duongDanNoiBo
+    if (khach.daDangNhap) return dichDenKhach(to.query.redirect)
   }
-  if (to.meta.chiCanDangNhap && !xacThuc.daDangNhap) return { name: 'dang-nhap' }
   return true
+})
+
+export function dichDenKhach(redirect) {
+  return ['/thanh-toan', '/gio-hang', '/don-hang-cua-toi', '/tai-khoan'].includes(redirect)
+    ? redirect : '/tai-khoan'
+}
+
+window.addEventListener('nutri:het-phien', ({ detail }) => {
+  const store = detail.laLuongKhach ? useTaiKhoanKhachStore() : useXacThucStore()
+  if (store.token !== detail.token) return
+  store.xoaPhien()
+  const { meta, path } = router.currentRoute.value
+  if (detail.laLuongKhach ? meta.canKhachDangNhap : meta.noiBo || meta.chiCanDangNhap) {
+    router.replace({ name: 'dang-nhap', query: detail.laLuongKhach ? { redirect: path } : {} })
+  }
 })
 
 router.afterEach((to) => {

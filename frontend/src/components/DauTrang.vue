@@ -1,6 +1,7 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import { computed, onMounted, ref } from 'vue'
+import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Menu,
@@ -20,14 +21,90 @@ const xacThucStore = useXacThucStore()
 const router = useRouter()
 const route = useRoute()
 const khach = useTaiKhoanKhachStore()
-const lienKetTaiKhoan = computed(() => ({ name: 'tai-khoan-khach-hang', query:
-  !khach.daDangNhap && route.name !== 'tai-khoan-khach-hang' ? { redirect: route.query.token ? route.path : route.fullPath } : {},
-}))
+const lienKetTaiKhoan = computed(() => {
+  if (khach.daDangNhap) return '/tai-khoan'
+  if (xacThucStore.duongDanNoiBo) return xacThucStore.duongDanNoiBo
+  return null
+})
+const nhanTaiKhoan = computed(() => khach.daDangNhap ? 'Tài khoản' :
+  xacThucStore.daDangNhap ? 'Khu vực làm việc' : 'Đăng nhập hoặc đăng ký')
+const moMenuDiDong = ref(false)
+const moDangNhap = ref(route.name === 'dang-nhap' || route.query.dangNhap === '1')
+const nutTaiKhoan = ref(null)
+const vungDiDong = ref(null)
+const bangTaiKhoan = ref(null)
+const mediaDiDong = window.matchMedia('(max-width: 767.98px)')
+const laDiDong = ref(mediaDiDong.matches)
+let nutMo = null
+const dichDangNhap = computed(() => {
+  if (route.name === 'dang-nhap') return typeof route.query.redirect === 'string' ? route.query.redirect : undefined
+  if (['/gio-hang', '/thanh-toan'].includes(route.path) && !route.query.token) return route.path
+  return undefined
+})
+
+watch(() => route.fullPath, () => {
+  nutMo = null
+  moDangNhap.value = route.name === 'dang-nhap' || route.query.dangNhap === '1'
+})
+watch(moDangNhap, (mo) => { if (mo) moMenuDiDong.value = false })
+
+async function dongDangNhap(traTieuDiem = true) {
+  const nutCanFocus = nutMo
+  nutMo = null
+  moDangNhap.value = false
+  if (!traTieuDiem) return
+
+  if (route.name === 'dang-nhap') {
+    const duongDan = ['/gio-hang', '/thanh-toan'].includes(dichDangNhap.value) ? dichDangNhap.value : '/'
+    await router.replace(duongDan)
+  } else if (route.query.dangNhap === '1') {
+    const { dangNhap, ...query } = route.query
+    await router.replace({ path: route.path, query, hash: route.hash })
+  }
+  await nextTick()
+  const nut = nutCanFocus?.isConnected ? nutCanFocus : nutTaiKhoan.value
+  nut?.focus({ preventScroll: true })
+}
+
+function moBangDangNhap(nut) {
+  nutMo = nut
+  moDangNhap.value = true
+}
+
+function batTatDangNhap() {
+  if (moDangNhap.value) dongDangNhap()
+  else moBangDangNhap(nutTaiKhoan.value)
+}
+
+function dongKhiNhanBenNgoai(event) {
+  if (!moDangNhap.value) return
+  const duongDan = event.composedPath()
+  if ([bangTaiKhoan.value, nutTaiKhoan.value, nutMo].some(nut => nut && duongDan.includes(nut))) return
+  dongDangNhap()
+}
+
+function dongBangEscape(event) {
+  if (moDangNhap.value && event.key === 'Escape' && !event.defaultPrevented) {
+    event.preventDefault()
+    dongDangNhap()
+  }
+}
+
+function capNhatCheDo(event) {
+  laDiDong.value = event.matches
+}
 
 onMounted(() => {
-  if (khach.token && !khach.daDangNhap && route.name !== 'tai-khoan-khach-hang') khach.taiHoSo().catch(() => {})
+  mediaDiDong.addEventListener('change', capNhatCheDo)
+  document.addEventListener('click', dongKhiNhanBenNgoai)
+  document.addEventListener('keydown', dongBangEscape)
 })
-const moMenuDiDong = ref(false)
+onUnmounted(() => {
+  mediaDiDong.removeEventListener('change', capNhatCheDo)
+  document.removeEventListener('click', dongKhiNhanBenNgoai)
+  document.removeEventListener('keydown', dongBangEscape)
+})
+defineExpose({ moBangDangNhap })
 
 const tuKhoaTimKiem = ref('')
 function xuLyTimKiem() {
@@ -38,14 +115,15 @@ function xuLyTimKiem() {
   }
 }
 
-const danhSachDieuHuong = [
+const danhSachDieuHuong = computed(() => [
   { ten: 'Về chúng tôi', duongDan: '/gioi-thieu' },
   { ten: 'Sản phẩm', duongDan: '/san-pham' },
   { ten: 'Đại lý', duongDan: '/dai-ly' },
   { ten: 'Cẩm nang', duongDan: '/blog' },
   { ten: 'Liên hệ', duongDan: '/lien-he' },
-  { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
-]
+  khach.daDangNhap ? { ten: 'Đơn hàng của tôi', duongDan: '/don-hang-cua-toi' }
+    : { ten: 'Tra cứu đơn hàng', duongDan: '/tra-cuu-don-hang' },
+])
 
 function dangXuat() {
   xacThucStore.dangXuat()
@@ -81,11 +159,22 @@ function dangXuat() {
               <button class="btn nut-tim-kiem" type="submit" aria-label="Tìm kiếm"><Search :size="16" /></button>
             </div>
           </form>
-          <RouterLink :to="lienKetTaiKhoan" class="btn nut-tai-khoan"
-            :aria-label="khach.daDangNhap ? 'Tài khoản' : 'Đăng nhập hoặc đăng ký'"
-            :title="khach.daDangNhap ? 'Tài khoản' : 'Đăng nhập hoặc đăng ký'">
-            <User :size="19" aria-hidden="true" />
-          </RouterLink>
+          <div class="neo-tai-khoan">
+            <RouterLink v-if="lienKetTaiKhoan" :to="lienKetTaiKhoan" class="btn nut-tai-khoan"
+              :aria-label="nhanTaiKhoan" :title="nhanTaiKhoan">
+              <User :size="19" aria-hidden="true" />
+            </RouterLink>
+            <button v-else ref="nutTaiKhoan" type="button" class="btn nut-tai-khoan" :aria-label="nhanTaiKhoan"
+              :title="nhanTaiKhoan" :aria-expanded="moDangNhap" aria-controls="bang-dang-nhap" @click="batTatDangNhap">
+              <User :size="19" aria-hidden="true" />
+            </button>
+            <Teleport v-if="moDangNhap && !lienKetTaiKhoan && (!laDiDong || vungDiDong)"
+              :to="vungDiDong" :disabled="!laDiDong">
+              <div ref="bangTaiKhoan" class="vung-dang-nhap">
+                <DangNhapAdmin :redirect="dichDangNhap" @dong="dongDangNhap" />
+              </div>
+            </Teleport>
+          </div>
           <RouterLink to="/gio-hang" class="btn nut-gio-hang"
             :aria-label="gioHangStore.tongSoLuong ? 'Giỏ hàng, ' + gioHangStore.tongSoLuong + ' sản phẩm' : 'Giỏ hàng'">
             <ShoppingBag :size="18" aria-hidden="true" />
@@ -134,6 +223,8 @@ function dangXuat() {
         </div>
       </div>
 
+      <div ref="vungDiDong" class="vung-tai-khoan-di-dong"></div>
+
       <!-- Menu Mobile -->
       <div v-if="moMenuDiDong" class="d-xxl-none pt-3 pb-2 border-top mt-2">
         <nav class="d-flex flex-column gap-2" aria-label="Menu thu gọn">
@@ -167,6 +258,22 @@ function dangXuat() {
 </template>
 
 <style scoped>
+.neo-tai-khoan { position: relative; flex: 0 0 auto; }
+.vung-dang-nhap {
+  position: absolute;
+  inset-block-start: calc(100% + .5rem);
+  inset-inline-end: 0;
+  width: min(350px, calc(100vw - 1.5rem));
+  z-index: 1;
+}
+@media (max-width: 767.98px) {
+  .vung-tai-khoan-di-dong .vung-dang-nhap {
+    position: static;
+    width: 100%;
+    margin-block-start: .75rem;
+  }
+}
+
 /* Header */
 .dau-trang {
   background-color: var(--mau-kem-sang);

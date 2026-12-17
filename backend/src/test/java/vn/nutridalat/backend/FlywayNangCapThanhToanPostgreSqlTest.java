@@ -99,6 +99,51 @@ class FlywayNangCapThanhToanPostgreSqlTest {
         }
     }
 
+    @Test
+    void flywayV21KhongCapQuyenNhanXetHoiTo() throws SQLException {
+        String schema = "thu_v21_" + UUID.randomUUID().toString().replace("-", "");
+        flyway(schema, "20").migrate();
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-KHACH-VANG-LAI");
+        }
+        var migration = flyway(schema, "21");
+        assertEquals(1, migration.migrate().migrationsExecuted);
+        migration.validate();
+        try (Connection ketNoi = ketNoi(schema)) {
+            assertEquals("false", docMotGiaTri(ketNoi,
+                    "SELECT dat_khi_dang_nhap::text FROM don_hang WHERE ma_don_hang = 'THU-KHACH-VANG-LAI'"));
+            assertEquals("0", docMotGiaTri(ketNoi, "SELECT count(*) FROM khuyen_mai WHERE chi_thanh_vien"));
+        }
+
+        String schemaSach = "thu_v21_sach_" + UUID.randomUUID().toString().replace("-", "");
+        var banSach = flyway(schemaSach, "21");
+        banSach.migrate();
+        banSach.validate();
+        assertEquals("21", banSach.info().current().getVersion().getVersion());
+    }
+
+    @Test
+    void nangCapV22VaV23BaoToanDuLieuVaTachQuyenKhachHang() throws SQLException {
+        String schema = "thu_v23_" + UUID.randomUUID().toString().replace("-", "");
+        flyway(schema, "21").migrate();
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-TRUOC-V23");
+        }
+        var banMoi = flyway(schema, "23");
+        assertEquals(2, banMoi.migrate().migrationsExecuted);
+        banMoi.validate();
+        try (Connection ketNoi = ketNoi(schema)) {
+            assertEquals("ADMIN", docMotGiaTri(ketNoi, """
+                SELECT string_agg(vt.ma, ',' ORDER BY vt.ma) FROM vai_tro_quyen vq
+                JOIN vai_tro vt ON vt.id = vq.vai_tro_id JOIN quyen q ON q.id = vq.quyen_id
+                WHERE q.ma = 'KHACH_HANG_QUAN_LY'
+                """));
+            assertEquals("true", docMotGiaTri(ketNoi, """
+                SELECT (thanh_toan_het_han_at IS NULL)::text FROM don_hang WHERE ma_don_hang = 'THU-TRUOC-V23'
+                """));
+        }
+    }
+
     private Flyway flyway(String schema, String mucTieu) {
         return Flyway.configure()
                 .dataSource(urlPostgreSqlThu(), System.getenv("SPRING_DATASOURCE_USERNAME"),

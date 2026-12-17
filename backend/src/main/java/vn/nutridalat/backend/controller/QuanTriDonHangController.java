@@ -200,6 +200,20 @@ public class QuanTriDonHangController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Hủy đơn hàng thành công"));
     }
 
+    @PutMapping("/{id}/van-don-bien-nhan")
+    @PreAuthorize("hasAuthority('DON_HANG_CAP_NHAT_TRANG_THAI')")
+    public ResponseEntity<PhanHoiApi<Void>> ghiNhanVanDon(
+            @PathVariable Long id, @Valid @RequestBody VanDonBienNhanRequest request,
+            @AuthenticationPrincipal TaiKhoanPrincipal principal) {
+        donHangService.ghiNhanVanDonTrenBienNhan(id, request.tenHang(), request.maVanDon(), principal.getId());
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(null, "Đã lưu vận đơn trên biên nhận."));
+    }
+
+    public record VanDonBienNhanRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String tenHang,
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80) String maVanDon
+    ) {}
+
     public record BanGiaoVanChuyenRequest(
             String maHangVanChuyen,
             String maDichVuVanChuyen

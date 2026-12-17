@@ -314,7 +314,7 @@ class VanChuyenDaHangIntegrationTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"DON_HANG_XEM", "DON_HANG_CAP_NHAT_TRANG_THAI"})
+    @WithMockUser(authorities = {"ROLE_ADMIN", "PHI_VAN_CHUYEN_CAU_HINH", "DON_HANG_XEM", "DON_HANG_CAP_NHAT_TRANG_THAI"})
     void chonGhtkProductionVaTaoVanDonKhiGhnTat() throws Exception {
         var ghtk = cauHinhHangRepository.findByMaHang("GHTK").orElseThrow();
         var ghn = cauHinhHangRepository.findByMaHang("GHN").orElseThrow();
@@ -336,7 +336,13 @@ class VanChuyenDaHangIntegrationTest {
                     "diaChiChiTiet", diaChi, "phuongThucThanhToan", "COD", "danhSachDongHang", dong));
             assertEquals("GHTK", gia.path("maHangVanChuyen").asText());
             assertEquals(30000, gia.path("phiVanChuyen").asInt());
-            String maDat = mockMvc.perform(post("/api/v1/cong-khai/don-hang").contentType(MediaType.APPLICATION_JSON)
+            var khach = new vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity();
+            khach.setHoTen("Khách thử");
+            khach.setEmail(UUID.randomUUID() + "@example.test");
+            khach.setMatKhauHash("fixture-only");
+            khach = khachRepository.saveAndFlush(khach);
+            String maDat = mockMvc.perform(post("/api/v1/cong-khai/don-hang").with(thanhVien(khach))
+                            .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(Map.of(
                                     "khoaIdempotency", UUID.randomUUID().toString(), "hoTenNguoiNhan", "Khách thử",
                                     "soDienThoai", "0900000001", "tinhThanhId", tinh.getId(), "phuongXaId", phuongXa.getId(),
@@ -371,7 +377,7 @@ class VanChuyenDaHangIntegrationTest {
                 "danhSachDongHang", List.of(Map.of("bienTheId", bienThe.getId(), "soLuong", 2))
         ));
 
-        MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+        MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia").with(thanhVien())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(reqBody))
                 .andDo(print())
@@ -394,7 +400,7 @@ class VanChuyenDaHangIntegrationTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"DON_HANG_XEM", "DON_HANG_CAP_NHAT_TRANG_THAI", "DON_HANG_XAC_NHAN"})
+    @WithMockUser(authorities = {"ROLE_ADMIN", "PHI_VAN_CHUYEN_CAU_HINH", "DON_HANG_XEM", "DON_HANG_CAP_NHAT_TRANG_THAI", "DON_HANG_XAC_NHAN"})
     void quanTriBatTatHangVaTaoVanDonGhnVaWebhookIdempotent() throws Exception {
         // 1. Admin bật/tắt cấu hình hãng
         mockMvc.perform(get("/api/v1/quan-tri/van-chuyen/hang"))
@@ -759,7 +765,7 @@ class VanChuyenDaHangIntegrationTest {
                 )
         ));
 
-        MvcResult codRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+        MvcResult codRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia").with(thanhVien())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyCod))
                 .andExpect(status().isOk())
@@ -791,7 +797,7 @@ class VanChuyenDaHangIntegrationTest {
                 )
         ));
 
-        MvcResult onlineRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+        MvcResult onlineRes = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia").with(thanhVien())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyOnline))
                 .andExpect(status().isOk())
@@ -862,7 +868,7 @@ class VanChuyenDaHangIntegrationTest {
                 quyDoiKienHangService,
                 noiBoCongVanChuyen,
                 List.of(noiBoCongVanChuyen),
-                objectMapper,
+                objectMapper, new org.springframework.mock.env.MockEnvironment().withProperty("spring.profiles.active", "test"),
                 quoteSecret,
                 -1
         );
@@ -946,8 +952,40 @@ class VanChuyenDaHangIntegrationTest {
         }
     }
 
+    @Autowired
+    private vn.nutridalat.backend.repository.TaiKhoanKhachHangRepository khachRepository;
+
+    private org.springframework.test.web.servlet.request.RequestPostProcessor thanhVien() {
+        return thanhVien(new vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity());
+    }
+
+    private org.springframework.test.web.servlet.request.RequestPostProcessor thanhVien(
+            vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity entity) {
+        var principal = new vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal(entity);
+        var auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                principal, null, principal.getAuthorities());
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(auth);
+    }
+
+    @Test
+    void khachVangLaiChiNhanPhuongAnCuaHangVaKhongDoiCauHinh() throws Exception {
+        mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("tinhThanhId", tinh.getId(),
+                                "phuongXaId", phuongXa.getId(), "diaChiChiTiet", "12 Lê Đại Hành",
+                                "maHangVanChuyen", "GHN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.maHangVanChuyen").value("NOI_BO"))
+                .andExpect(jsonPath("$.duLieu.danhSachLuaChon").isEmpty());
+        mockMvc.perform(put("/api/v1/quan-tri/van-chuyen/hang/GHN")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("fixture").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                                        "DON_HANG_CAP_NHAT_TRANG_THAI")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"dangHoatDong\":false}"))
+                .andExpect(status().isForbidden());
+    }
+
     private JsonNode goiBaoGiaVaDocDuLieu(Map<String, Object> body) throws Exception {
-        MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia")
+        MvcResult res = mockMvc.perform(post("/api/v1/cong-khai/van-chuyen/bao-gia").with(thanhVien())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isOk())

@@ -5,11 +5,14 @@ import { dinhDangTienVnd, goiApi } from '@/services/apiClient'
 
 const props = defineProps({
   token: { type: String, default: '' },
+  maDonCuaToi: { type: String, default: '' },
   trongCheckout: Boolean,
 })
+const emit = defineEmits(['tai-lai-bill'])
 const donHang = ref(null)
 const vietQr = ref(null)
 const loi = ref('')
+const baoSaoChep = ref('')
 const dangTai = ref(false)
 let yeuCauHienTai
 
@@ -19,7 +22,7 @@ function choThanhToan(don) {
     && don.trangThaiThanhToan === 'CHO_THANH_TOAN'
 }
 
-async function taiThanhToan() {
+async function taiThanhToan(kiemTraLai = false) {
   yeuCauHienTai?.abort()
   const controller = new AbortController()
   yeuCauHienTai = controller
@@ -28,23 +31,30 @@ async function taiThanhToan() {
   donHang.value = null
   vietQr.value = null
   loi.value = ''
+  baoSaoChep.value = ''
   dangTai.value = false
 
-  if (!billToken) {
+  if (!billToken && !props.maDonCuaToi) {
     loi.value = 'Không tìm thấy quyền xem mã thanh toán. Bạn có thể kiểm tra trạng thái bằng số điện thoại đặt hàng.'
     return
   }
 
-  const duongDanBill = `/cong-khai/don-hang/tra-cuu?token=${encodeURIComponent(billToken)}`
+  const billCuaToi = props.maDonCuaToi ? `/khach-hang/don-hang/bill/${encodeURIComponent(props.maDonCuaToi)}` : ''
+  const duongDanBill = billCuaToi || `/cong-khai/don-hang/tra-cuu?token=${encodeURIComponent(billToken)}`
   dangTai.value = true
 
   try {
     const bill = await goiApi(duongDanBill, { signal })
     if (signal.aborted) return
     donHang.value = bill.duLieu
-    if (!choThanhToan(donHang.value)) return
+    if (!choThanhToan(donHang.value)) {
+      if (kiemTraLai) emit('tai-lai-bill')
+      return
+    }
 
-    const ma = await goiApi('/cong-khai/thanh-toan/vietqr/ma-qr', {
+    const ma = billCuaToi
+      ? await goiApi(`${billCuaToi}/vietqr`, { signal })
+      : await goiApi('/cong-khai/thanh-toan/vietqr/ma-qr', {
       method: 'POST',
       body: JSON.stringify({ token: billToken }),
       signal,
@@ -61,14 +71,22 @@ async function taiThanhToan() {
   }
 }
 
-watch(() => props.token, taiThanhToan, { immediate: true })
+async function saoChepNoiDung() {
+  try {
+    await navigator.clipboard.writeText(vietQr.value.noiDungChuyenKhoan)
+    baoSaoChep.value = 'Đã sao chép nội dung chuyển khoản.'
+  } catch {
+    baoSaoChep.value = 'Bạn có thể chọn và sao chép nội dung đã hiển thị.'
+  }
+}
+watch([() => props.token, () => props.maDonCuaToi], () => taiThanhToan(), { immediate: true })
 onBeforeUnmount(() => yeuCauHienTai?.abort())
 </script>
 
 <template>
   <div v-if="donHang" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <p class="mb-0 text-muted">Mã đơn <strong class="text-dark">{{ donHang.maDonHang }}</strong></p>
-    <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge text-bg-success">Đã thanh toán</span>
+    <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge text-bg-success">{{ donHang.vietQrThuNghiem ? "Đã đối soát thử" : "Đã thanh toán" }}</span>
     <span v-else-if="choThanhToan(donHang)" class="badge text-bg-warning">Chờ thanh toán</span>
   </div>
 
@@ -77,7 +95,7 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
 
   <template v-else-if="vietQr">
     <p v-if="vietQr.moPhong" class="alert alert-info small">
-      Đây là mã QR thử nghiệm. Quản trị viên có thể dùng số tiền bên dưới để xác nhận đơn demo.
+      Mã QR chỉ dùng thử. Vui lòng không chuyển tiền. Quản trị viên có thể đối soát bằng số tiền hiển thị và mã giao dịch thử.
     </p>
     <p v-else class="mb-3">Quét mã bằng ứng dụng ngân hàng. Đơn sẽ được xác nhận sau khi cửa hàng nhận tiền.</p>
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-4">
@@ -91,31 +109,24 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
           <dt>Số tài khoản</dt><dd>{{ vietQr.soTaiKhoan }}</dd>
         </template>
         <dt>Số tiền</dt><dd class="fs-5 fw-bold text-success">{{ dinhDangTienVnd(vietQr.soTien) }}</dd>
-        <dt>Nội dung chuyển khoản</dt><dd class="mb-0 fw-semibold">{{ vietQr.noiDungChuyenKhoan }}</dd>
+        <dt>{{ vietQr.moPhong ? "Mã tham chiếu đơn thử" : "Nội dung chuyển khoản" }}</dt><dd class="mb-0 fw-semibold">{{ vietQr.noiDungChuyenKhoan }}</dd>
+        <dd class="mb-0 mt-2"><button type="button" class="btn btn-outline-success btn-sm" @click="saoChepNoiDung">Sao chép nội dung</button></dd>
+        <dd v-if="baoSaoChep" class="small mt-2 mb-0" role="status">{{ baoSaoChep }}</dd>
       </dl>
     </div>
   </template>
 
-  <p v-else-if="donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0">Cửa hàng đã ghi nhận thanh toán.</p>
+  <p v-else-if="donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0">{{ donHang.vietQrThuNghiem ? 'Cửa hàng đã hoàn tất đối soát thử.' : 'Cửa hàng đã ghi nhận thanh toán.' }}</p>
   <p v-else class="mb-0 text-muted">Bạn có thể xem trạng thái hiện tại trong chi tiết đơn hàng.</p>
 
-  <div v-if="trongCheckout && vietQr" class="mt-4">
-    <p class="small text-muted mb-2">
-      {{ vietQr.moPhong ? 'Bấm Thanh toán để xem Bill của đơn thử.' : 'Sau khi chuyển khoản, bấm Thanh toán để mở Bill.' }}
-    </p>
-    <RouterLink class="btn btn-success w-100 fw-bold py-2"
-      :to="{ name: 'tra-cuu-don-hang', query: { token, datThanhCong: 'true' } }">
-      Thanh toán
-    </RouterLink>
-  </div>
-  <div v-else class="d-flex flex-wrap gap-2 mt-4">
-    <button v-if="token && (loi || choThanhToan(donHang))" type="button" class="btn btn-outline-success"
-      :disabled="dangTai" @click="taiThanhToan">Kiểm tra trạng thái</button>
-    <RouterLink v-if="donHang && token" class="btn btn-outline-secondary"
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <button v-if="(token || maDonCuaToi) && (loi || choThanhToan(donHang))" type="button" class="btn btn-outline-success"
+      :disabled="dangTai" @click="taiThanhToan(true)">Kiểm tra trạng thái</button>
+    <RouterLink v-if="donHang && token && !trongCheckout" class="btn btn-outline-secondary"
       :to="{ name: 'tra-cuu-don-hang', query: { token, datThanhCong: trongCheckout ? 'true' : undefined } }">
       Xem đơn hàng
     </RouterLink>
-    <RouterLink v-else-if="!dangTai" class="btn btn-outline-secondary"
+    <RouterLink v-else-if="!dangTai && !trongCheckout" class="btn btn-outline-secondary"
       :to="{ name: 'tra-cuu-don-hang' }">Tra cứu đơn hàng</RouterLink>
   </div>
 </template>

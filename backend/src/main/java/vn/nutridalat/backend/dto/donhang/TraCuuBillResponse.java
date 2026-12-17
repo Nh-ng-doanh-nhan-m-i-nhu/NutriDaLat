@@ -28,7 +28,13 @@ public record TraCuuBillResponse(
     String tenDichVuVanChuyen,
     String maVanDonDoiTac,
     String trangThaiVanDonDoiTac,
-    OffsetDateTime thoiGianGiaoDuKien
+    OffsetDateTime thoiGianGiaoDuKien,
+    boolean vietQrThuNghiem,
+    String tenHangTrenBienNhan,
+    String maVanDonTrenBienNhan,
+    OffsetDateTime ghiNhanVanDonAt,
+    OffsetDateTime thoiDiemXacNhanThanhToan,
+    List<MocDonHangDto> lichSuXuLy
 ) {
     public TraCuuBillResponse(
             String maDonHang, String hoTenNguoiNhan, String soDienThoaiMasked,
@@ -42,8 +48,10 @@ public record TraCuuBillResponse(
         this(maDonHang, hoTenNguoiNhan, soDienThoaiMasked, diaChiDayDu, ghiChuGiaoHang, trangThai,
                 tienHang, maKhuyenMai, tienGiamGia, phiVanChuyen, tongCod, phuongThucThanhToan,
                 trangThaiThanhToan, soNgayGiaoMin, soNgayGiaoMax, createdAt, deliveredAt, danhSachDongHang,
-                "NOI_BO", null, null, null, null, null);
+                "NOI_BO", null, null, null, null, null, false, null, null, null, null, List.of());
     }
+
+    public record MocDonHangDto(String trangThai, OffsetDateTime thoiDiem) {}
 
     public record DongHangChiTietDto(
         Long chiTietDonHangId,

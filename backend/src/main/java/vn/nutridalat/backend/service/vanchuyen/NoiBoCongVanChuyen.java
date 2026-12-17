@@ -63,7 +63,7 @@ public class NoiBoCongVanChuyen implements CongVanChuyen {
 
     @Override
     public String tenHang() {
-        return "Giao hàng nội bộ NutriDaLat";
+        return "Cửa hàng điều phối";
     }
 
     @Override
@@ -75,11 +75,10 @@ public class NoiBoCongVanChuyen implements CongVanChuyen {
     public KetQuaBaoGiaCong baoGia(YeuCauBaoGiaCong req, CauHinhHangVanChuyenEntity cauHinh) {
         PhuongXaEntity px = req.phuongXa();
         String tenTinh = px.getTinhThanh() != null ? px.getTinhThanh().getTen() : "";
-        String tenHang = cauHinh != null ? cauHinh.getTenHang() : tenHang();
+        String tenHang = tenHang();
         String maDichVu = cauHinh != null && cauHinh.getMaDichVuMacDinh() != null
                 ? cauHinh.getMaDichVuMacDinh() : "TIEU_CHUAN";
-        String tenDichVu = cauHinh != null && cauHinh.getTenDichVuMacDinh() != null
-                ? cauHinh.getTenDichVuMacDinh() : "Giao hàng tiêu chuẩn NutriDaLat";
+        String tenDichVu = "Theo biểu phí cửa hàng";
 
         Optional<KetQuaRouting> routingOpt = goiGeoapifyRouting(px.getTen(), tenTinh, req.diaChiChiTiet());
         Optional<BangPhiVanChuyenEntity> kmRuleOpt = bangPhiRepository.timQuyTacKmStepHieuLuc();
@@ -125,7 +124,7 @@ public class NoiBoCongVanChuyen implements CongVanChuyen {
                 rule.getPhi(), "FALLBACK_ZONE", "FALLBACK_ZONE",
                 null, "FALLBACK",
                 rule.getId(), rule.getSoNgayMin(), rule.getSoNgayMax(), eta,
-                "Áp dụng biểu phí phân vùng dự phòng"
+                "Phí và thời gian dự kiến theo biểu phí cửa hàng"
         )));
     }
 
@@ -136,11 +135,8 @@ public class NoiBoCongVanChuyen implements CongVanChuyen {
             ThongSoKienHang kienHang,
             CauHinhHangVanChuyenEntity cauHinh
     ) {
-        String maVanDon = donHang.getMaVanDonDoiTac() != null && !donHang.getMaVanDonDoiTac().isBlank()
-                ? donHang.getMaVanDonDoiTac()
-                : "NB-" + donHang.getMaDonHang();
         return new KetQuaTaoVanDon(
-                maVanDon,
+                null,
                 "DANG_GIAO",
                 "DANG_GIAO",
                 donHang.getPhiVanChuyen(),

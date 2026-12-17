@@ -48,12 +48,14 @@ import { layDanhSachDichVuHang } from '@/utils/hangVanChuyen'
 import BieuPhiVanChuyenTab from '@/components/admin/BieuPhiVanChuyenTab.vue'
 import TongQuanBaoCao from '@/components/admin/TongQuanBaoCao.vue'
 import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
+import TrangThaiThanhToanTab from '@/components/admin/TrangThaiThanhToanTab.vue'
+import KiemDuyetNhanXetTab from '@/components/admin/KiemDuyetNhanXetTab.vue'
 import QuanLyVoucherTab from '@/components/admin/QuanLyVoucherTab.vue'
 import HoTroChatAdminTab from '@/components/admin/HoTroChatAdminTab.vue'
 import QuanLyDanhMucSanPhamTab from '@/components/admin/QuanLyDanhMucSanPhamTab.vue'
 import NoiDungWebsiteTab from '@/components/admin/NoiDungWebsiteTab.vue'
 import QuanLyKhoSanPhamTab from '@/components/admin/QuanLyKhoSanPhamTab.vue'
-import QuanLyTaiKhoanTab from '@/components/admin/QuanLyTaiKhoanTab.vue'
+import NguoiDungTab from '@/components/admin/NguoiDungTab.vue'
 import QuanLyPhanQuyenTab from '@/components/admin/QuanLyPhanQuyenTab.vue'
 
 const router = useRouter()
@@ -104,15 +106,19 @@ const danhSachMenu = computed(() => {
     { ma: 'san-pham', ten: 'Sản phẩm', icon: Layers, hien: coQuyen('SAN_PHAM_XEM') },
     { ma: 'kho', ten: 'Kho', icon: Warehouse, hien: coQuyen('TON_KHO_XEM') },
     { ma: 'voucher', ten: 'Khuyến mãi', icon: Tag, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') || vaiTro.includes('QUAN_LY_KHO') },
+    { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: laAdmin },
+    { ma: 'nhan-xet', ten: 'Kiểm duyệt nhận xét', icon: MessageSquare, hien: coQuyen('DANH_GIA_KIEM_DUYET') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
     { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') || coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI') },
-    { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin },
-    { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin },
+    { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('KHACH_HANG_QUAN_LY')) },
+    { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin && coQuyen('PHAN_QUYEN_QUAN_LY') && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('VAI_TRO_QUAN_LY')) },
     { ma: 'noi-dung', ten: 'Nội dung website', icon: FileText, hien: laAdmin || coQuyen('BANNER_QUAN_LY') || coQuyen('BAI_VIET_QUAN_LY') || coQuyen('TRANG_CHU_QUAN_LY') },
     { ma: 'thong-ke', ten: 'Thống kê', icon: TrendingUp, hien: coBaoCaoTongQuan.value },
   ].filter(muc => muc.hien)
 })
 
+const soPhienChatChuaDoc = ref(0)
+const coQuyenChat = computed(() => xacThucStore.laAdmin || xacThucStore.nguoiDung?.vaiTros?.includes('NHAN_VIEN_BAN_HANG'))
 const tabHienTai = computed(() => {
   const ma = route.query.tab === 'kho-san-pham' ? 'kho' : route.query.tab
   return danhSachMenu.value.find(muc => muc.ma === ma)?.ma || 'tong-quan'
@@ -166,6 +172,11 @@ const trangThaiLoc = ref('')
 const moModalChiTiet = ref(false)
 const donHangChiTiet = ref(null)
 const soTienVietQr = ref('')
+const maGiaoDichVietQr = ref('')
+const tenHangBienNhan = ref('')
+const maVanDonBienNhan = ref('')
+const loiVanDonBienNhan = ref('')
+const dangLuuVanDonBienNhan = ref(false)
 const dangDoiSoatVietQr = ref(false)
 const loiDoiSoatVietQr = ref('')
 
@@ -199,9 +210,12 @@ async function xacNhanVietQr() {
       method: 'POST',
       body: JSON.stringify({
         soTienThucNhan: Number(soTienVietQr.value),
+        maGiaoDich: maGiaoDichVietQr.value.trim(),
       }),
     })
-    baoThanhCong('Đã xác nhận đơn VietQR và chuyển sang chuẩn bị.')
+    baoThanhCong(donHangChiTiet.value?.vietQrThuNghiem
+      ? 'Đã đối soát thử và chuyển đơn sang chuẩn bị.'
+      : 'Đã xác nhận đơn VietQR và chuyển sang chuẩn bị.')
     taiDanhSachDonHang()
     if (moModalChiTiet.value && donHangChiTiet.value?.id === id) await xemChiTiet(id)
   } catch (loi) {
@@ -268,6 +282,7 @@ const donHangCanHoan = ref(null)
 const danhSachDongHoanInput = ref([])
 const ghiChuKiemTraKho = ref('')
 const dangXuLyHoan = ref(false)
+const loiNhapHoan = ref('')
 
 // Modal xác nhận thao tác nhanh
 const moModalXacNhanThaoTac = ref(false)
@@ -364,10 +379,9 @@ let nutMoChiTiet = null
 let lanXemChiTiet = 0
 
 function giuTieuDiemChiTiet(event) {
-  if (!window.matchMedia('(max-width: 1199px)').matches) return
-  const cacNut = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled), a[href]'))
-  const dau = cacNut[0]
-  const cuoi = cacNut.at(-1)
+  const cacNut = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'))
+  const dau = cacNut.find(nut => nut.getClientRects().length)
+  const cuoi = cacNut.findLast(nut => nut.getClientRects().length)
   if (event.shiftKey && document.activeElement === dau) {
     event.preventDefault()
     cuoi?.focus()
@@ -378,6 +392,7 @@ function giuTieuDiemChiTiet(event) {
 }
 
 function dongChiTiet() {
+  ++lanXemChiTiet
   moModalChiTiet.value = false
   const nut = nutMoChiTiet
   nutMoChiTiet = null
@@ -390,10 +405,12 @@ async function xemChiTiet(donHangId) {
   await chuyenTab('don-hang')
   donHangChiTiet.value = null
   soTienVietQr.value = ''
+  maGiaoDichVietQr.value = ''
+  loiVanDonBienNhan.value = ''
   loiDoiSoatVietQr.value = ''
   dangTaiChiTiet.value = true
   moModalChiTiet.value = true
-  if (!dangMo && window.matchMedia('(max-width: 1199px)').matches) {
+  if (!dangMo) {
     nextTick(() => nutDongChiTiet.value?.focus())
   }
   try {
@@ -404,6 +421,8 @@ async function xemChiTiet(donHangId) {
     if (lanNay === lanXemChiTiet) {
       donHangChiTiet.value = res?.duLieu || null
       if (donHangChiTiet.value) {
+        tenHangBienNhan.value = donHangChiTiet.value.tenHangTrenBienNhan || ''
+        maVanDonBienNhan.value = donHangChiTiet.value.maVanDonTrenBienNhan || ''
         hangChonChoDon.value = donHangChiTiet.value.maHangVanChuyen || 'NOI_BO'
         const ds = danhSachDichVuCuaHangChon.value
         dichVuChonChoDon.value = donHangChiTiet.value.maDichVuVanChuyen || ds[0]?.ma || ''
@@ -487,12 +506,35 @@ async function taoVanDonVaBanGiao() {
         maDichVuVanChuyen: dichVuChonChoDon.value || null,
       }),
     })
-    baoThanhCong('Đã tạo vận đơn và bàn giao cho đơn vị vận chuyển.')
+    baoThanhCong(hangChonChoDon.value === 'NOI_BO'
+      ? 'Đã ghi nhận bàn giao thủ công.'
+      : 'Đã tạo vận đơn và bàn giao cho đơn vị vận chuyển.')
     await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể tạo vận đơn và bàn giao'
   } finally {
     dangXuLyVanDon.value = false
+  }
+}
+
+async function luuVanDonBienNhan() {
+  const id = donHangChiTiet.value?.id
+  if (!id || dangLuuVanDonBienNhan.value) return
+  dangLuuVanDonBienNhan.value = true
+  loiVanDonBienNhan.value = ''
+  try {
+    await goiApi(`/quan-tri/don-hang/${id}/van-don-bien-nhan`, {
+      method: 'PUT',
+      body: JSON.stringify({ tenHang: tenHangBienNhan.value.trim(), maVanDon: maVanDonBienNhan.value.trim() }),
+    })
+    if (donHangChiTiet.value?.id === id) {
+      baoThanhCong('Đã lưu vận đơn trên biên nhận.')
+      await xemChiTiet(id)
+    }
+  } catch (err) {
+    if (donHangChiTiet.value?.id === id) loiVanDonBienNhan.value = err.message || 'Chưa lưu được vận đơn.'
+  } finally {
+    dangLuuVanDonBienNhan.value = false
   }
 }
 
@@ -561,17 +603,19 @@ function yeuCauChuyenChoHoan(donHangId) {
 
 async function moFormNhapHoan(don) {
   donHangCanHoan.value = don
-  ghiChuKiemTraKho.value = 'Đã kiểm tra tem niêm phong và đóng gói tại kho'
+  ghiChuKiemTraKho.value = ''
+  loiNhapHoan.value = ''
   try {
     const res = await goiApi(`/quan-tri/don-hang/${don.id}`)
     const chiTiet = res?.duLieu
     danhSachDongHoanInput.value = (chiTiet?.danhSachDongHang || []).map((dong) => ({
       chiTietDonHangId: dong.id,
+      bienTheId: dong.bienTheId,
       tenSanPham: dong.tenSanPham,
       tenBienThe: dong.tenBienThe,
       soLuongDat: dong.soLuong,
-      soLuongThucNhan: dong.soLuong,
-      soLuongDatChuan: dong.soLuong,
+      soLuongThucNhan: 0,
+      soLuongDatChuan: 0,
       soLuongKhongDat: 0,
     }))
     moModalHoan.value = true
@@ -581,7 +625,16 @@ async function moFormNhapHoan(don) {
 }
 
 async function thucHienNhapHoan() {
-  if (!donHangCanHoan.value) return
+  if (!donHangCanHoan.value || dangXuLyHoan.value) return
+  loiNhapHoan.value = ''
+  const cacDong = danhSachDongHoanInput.value
+  if (cacDong.some(d => ![d.soLuongThucNhan, d.soLuongDatChuan, d.soLuongKhongDat].every(n => Number.isInteger(n) && n >= 0)
+    || d.soLuongThucNhan > d.soLuongDat
+    || d.soLuongThucNhan !== d.soLuongDatChuan + d.soLuongKhongDat)
+    || !cacDong.some(d => d.soLuongThucNhan > 0)) {
+    loiNhapHoan.value = 'Nhập số thực nhận lớn hơn 0 cho ít nhất một dòng. Số nhận phải bằng tổng phân loại và không vượt số đã đặt.'
+    return
+  }
   dangXuLyHoan.value = true
   try {
     await goiApi(`/quan-tri/don-hang/${donHangCanHoan.value.id}/nhap-hoan`, {
@@ -590,6 +643,7 @@ async function thucHienNhapHoan() {
         ghiChuKiemTra: ghiChuKiemTraKho.value.trim(),
         danhSachDongHoan: danhSachDongHoanInput.value.map((d) => ({
           chiTietDonHangId: d.chiTietDonHangId,
+          bienTheId: d.bienTheId,
           soLuongThucNhan: d.soLuongThucNhan,
           soLuongDatChuan: d.soLuongDatChuan,
           soLuongKhongDat: d.soLuongKhongDat,
@@ -600,7 +654,7 @@ async function thucHienNhapHoan() {
     moModalHoan.value = false
     taiDanhSachDonHang()
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Lỗi khi tiếp nhận hàng hoàn'
+    loiNhapHoan.value = err.message || 'Lỗi khi tiếp nhận hàng hoàn'
   } finally {
     dangXuLyHoan.value = false
   }
@@ -727,11 +781,6 @@ watch(tabHienTai, maTab => {
 }, { flush: 'sync' })
 
 onMounted(async () => {
-  if (xacThucStore.token && !xacThucStore.nguoiDung) await xacThucStore.layThongTinHienTai()
-  if (!xacThucStore.daDangNhap) {
-    router.push('/login')
-    return
-  }
   if (typeof document !== 'undefined') {
     apDungThemeQuanTri(sessionStorage.getItem('nutridalat_theme_quan_tri') === 'dark')
   }
@@ -781,6 +830,8 @@ onMounted(async () => {
               :aria-label="item.ten" :aria-current="tabHienTai === item.ma ? 'page' : undefined" :title="item.ten" @click="chuyenTab(item.ma)">
               <component :is="item.icon" :size="17" class="flex-shrink-0" />
               <span class="ten-menu">{{ item.ten }}</span>
+              <span v-if="item.ma === 'chat' && soPhienChatChuaDoc" class="badge rounded-pill text-bg-warning"
+                aria-label="Cuộc trò chuyện chưa đọc">{{ soPhienChatChuaDoc }}</span>
               <span v-if="item.ma === 'don-hang' && soDonChoXacNhan > 0" class="badge-counter">{{ soDonChoXacNhan }}</span>
             </button>
           </li>
@@ -963,7 +1014,7 @@ onMounted(async () => {
         <!-- ============================================================
              TAB 2: QUẢN LÝ ĐƠN HÀNG & VẬN HÀNH COD (ORDERS MANAGEMENT)
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'don-hang'" class="tab-don-hang" :class="{ 'co-chi-tiet': moModalChiTiet }">
+        <div v-else-if="tabHienTai === 'don-hang'" class="tab-don-hang">
           <div class="bo-loc-don admin-card">
             <div class="thanh-loc-nhanh admin-button-group" role="group" aria-label="Lọc nhanh theo trạng thái">
               <button class="admin-btn-pill"
@@ -1151,8 +1202,8 @@ onMounted(async () => {
               </table>
             </div>
           </div>
-          <div v-if="moModalChiTiet" class="admin-modal-backdrop chi-tiet-ben" @click.self="dongChiTiet" @keydown.esc.stop="dongChiTiet">
-            <section class="admin-modal-card" aria-labelledby="tieu-de-chi-tiet-don" @keydown.tab="giuTieuDiemChiTiet" style="max-width: 780px;">
+          <div v-if="moModalChiTiet" class="admin-modal-backdrop chi-tiet-don-modal" @click.self="dongChiTiet" @keydown.esc.stop="dongChiTiet">
+            <section class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="tieu-de-chi-tiet-don" @keydown.tab="giuTieuDiemChiTiet" style="max-width: 780px;">
               <div class="admin-modal-header">
                 <div class="d-flex align-items-center gap-2">
                   <Package :size="20" class="text-success" />
@@ -1208,8 +1259,34 @@ onMounted(async () => {
                     </div>
                   </div>
 
-                  <!-- Điều phối hãng vận chuyển & Vận đơn -->
-                  <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
+                  <section v-if="(donHangChiTiet.maHangVanChuyen || 'NOI_BO') === 'NOI_BO'"
+                    class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
+                    <h3 class="h6 mb-2">Giao hàng và vận đơn</h3>
+                    <p class="mb-2">Bàn giao thủ công · Phí giao dựa trên biểu phí khu vực của cửa hàng.</p>
+                    <p v-if="donHangChiTiet.ghiNhanVanDonAt" class="mb-2">
+                      {{ donHangChiTiet.tenHangTrenBienNhan }} · <strong>{{ donHangChiTiet.maVanDonTrenBienNhan }}</strong>
+                    </p>
+                    <button v-if="coTheDoiHangChoDon && donHangChiTiet.trangThai === 'DANG_CHUAN_BI'"
+                      type="button" class="admin-btn admin-btn-secondary admin-btn-sm" :disabled="dangXuLyVanDon"
+                      @click="taoVanDonVaBanGiao">Ghi nhận đã bàn giao</button>
+                    <form v-if="donHangChiTiet.handedToCarrierAt && donHangChiTiet.trangThai !== 'DA_HUY' && xacThucStore.coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI')"
+                      class="border-top pt-2 mt-2" @submit.prevent="luuVanDonBienNhan">
+                      <div class="row g-2">
+                        <label class="col-sm-6">Tên hãng trên biên nhận
+                          <input v-model="tenHangBienNhan" class="form-control" required maxlength="120" />
+                        </label>
+                        <label class="col-sm-6">Mã vận đơn trên biên nhận
+                          <input v-model="maVanDonBienNhan" class="form-control" required maxlength="80" />
+                        </label>
+                      </div>
+                      <p v-if="loiVanDonBienNhan" role="alert" class="text-danger mt-2 mb-0">{{ loiVanDonBienNhan }}</p>
+                      <button type="submit" class="admin-btn admin-btn-secondary admin-btn-sm mt-2"
+                        :disabled="dangLuuVanDonBienNhan">Lưu vận đơn</button>
+                    </form>
+                  </section>
+
+                  <!-- Điều phối vận đơn tích hợp đã có -->
+                  <div v-else class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                       <strong class="text-heading d-inline-flex align-items-center gap-1">
                         <Truck :size="15" class="text-success" />
@@ -1337,13 +1414,35 @@ onMounted(async () => {
                       </div>
                     </div>
                   </div>
+                  <p v-if="donHangChiTiet.thoiDiemXacNhanThanhToan" class="small text-muted text-end mt-2 mb-0">
+                    {{ donHangChiTiet.vietQrThuNghiem ? 'Đối soát thử lúc' : 'Ghi nhận thanh toán lúc' }}
+                    <time :datetime="donHangChiTiet.thoiDiemXacNhanThanhToan">
+                      {{ new Date(donHangChiTiet.thoiDiemXacNhanThanhToan).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) }}
+                    </time>
+                  </p>
+                  <div v-if="donHangChiTiet.tongHopHangHoan" class="border rounded-3 p-3 mt-3">
+                    <h3 class="h6 mb-2">Kết quả nhận hàng hoàn</h3>
+                    <div class="d-flex gap-3 flex-wrap small">
+                      <span>Thực nhận <strong>{{ donHangChiTiet.tongHopHangHoan.soLuongThucNhan }}</strong></span>
+                      <span>Đạt chuẩn <strong>{{ donHangChiTiet.tongHopHangHoan.soLuongDatChuan }}</strong></span>
+                      <span>Không đạt <strong>{{ donHangChiTiet.tongHopHangHoan.soLuongKhongDat }}</strong></span>
+                    </div>
+                  </div>
+                  <p v-if="['CHO_HOAN_HANG', 'DA_HOAN_HANG'].includes(donHangChiTiet.trangThai) &&
+                    donHangChiTiet.phuongThucThanhToan !== 'COD' && donHangChiTiet.trangThaiThanhToan === 'DA_THANH_TOAN'"
+                    class="small text-muted mt-2 mb-0">Hoàn tiền chưa được ghi nhận.</p>
                   <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr"
                     class="border rounded-3 p-3 mt-3" @submit.prevent="xacNhanVietQr">
                     <h3 class="h6 mb-2">Đối soát chuyển khoản VietQR</h3>
-                    <p class="small text-muted">Nhập số tiền đã nhận. Khi số tiền khớp, đơn sẽ chuyển sang Đang chuẩn bị.</p>
+                    <p class="small text-muted">{{ donHangChiTiet.vietQrThuNghiem
+                      ? 'Đơn thử nghiệm. Nhập số tiền trên đơn và một mã thử bắt đầu bằng THU-.'
+                      : 'Nhập đúng số tiền thực nhận và mã giao dịch trên sao kê.' }}</p>
                     <div class="row">
-                      <label class="col-sm-6 small">Số tiền thực nhận (₫)
+                      <label class="col-sm-6 small">{{ donHangChiTiet.vietQrThuNghiem ? 'Số tiền thử đối soát (₫)' : 'Số tiền thực nhận (₫)' }}
                         <input v-model="soTienVietQr" type="number" min="1" step="1" required class="form-control" />
+                      </label>
+                      <label class="col-sm-6 small">Mã giao dịch
+                        <input v-model="maGiaoDichVietQr" class="form-control" maxlength="64" required autocomplete="off" />
                       </label>
                     </div>
                     <p v-if="loiDoiSoatVietQr" role="alert" class="small text-danger mt-2 mb-0">{{ loiDoiSoatVietQr }}</p>
@@ -1385,6 +1484,8 @@ onMounted(async () => {
         <!-- ============================================================
              TAB 4: QUẢN LÝ VOUCHER & KHUYẾN MÃI
              ============================================================ -->
+        <TrangThaiThanhToanTab v-else-if="tabHienTai === 'thanh-toan'" />
+        <KiemDuyetNhanXetTab v-else-if="tabHienTai === 'nhan-xet'" />
         <div v-else-if="tabHienTai === 'voucher'" class="tab-voucher">
           <QuanLyVoucherTab />
         </div>
@@ -1399,23 +1500,26 @@ onMounted(async () => {
         <!-- ============================================================
              TAB 6: HỖ TRỢ CSKH TRỰC TUYẾN
              ============================================================ -->
-        <div v-else-if="tabHienTai === 'chat'" class="tab-chat">
-          <HoTroChatAdminTab />
-        </div>
 
         <!-- ============================================================
              TAB 7: QUẢN LÝ TÀI KHOẢN NHÂN SỰ NỘI BỘ
              ============================================================ -->
         <div v-else-if="tabHienTai === 'tai-khoan'" class="tab-tai-khoan">
-          <QuanLyTaiKhoanTab />
+          <NguoiDungTab />
         </div>
 
         <!-- ============================================================
              TAB 8: MA TRẬN PHÂN QUYỀN RBAC (33 QUYỀN)
              ============================================================ -->
         <div v-else-if="tabHienTai === 'phan-quyen'" class="tab-phan-quyen">
+          <section class="admin-card p-3 p-md-4 mb-3">
+            <h2 class="h6">Quyền của khách hàng</h2>
+            <p class="mb-0 text-muted">Khách có tài khoản xem được đơn của mình, dùng ưu đãi đủ điều kiện và gửi nhận xét cho dòng hàng hợp lệ. Các quyền này thuộc tài khoản khách hàng, tách khỏi ma trận quyền nhân viên.</p>
+          </section>
           <QuanLyPhanQuyenTab />
         </div>
+        <HoTroChatAdminTab v-if="coQuyenChat" v-show="tabHienTai === 'chat'"
+          :dang-hien="tabHienTai === 'chat'" @chua-doc="soPhienChatChuaDoc = $event" />
       </main>
     </div>
 
@@ -1488,10 +1592,10 @@ onMounted(async () => {
         </div>
         <div class="admin-modal-body">
           <p class="small text-muted mb-3">
-            Thống nhất thiết kế D-06: Phân loại chất lượng hàng hoàn.
-            <strong>Chỉ số lượng đạt chuẩn mới được nhập lại kho</strong>. Hàng móp méo / hỏng sẽ không tăng tồn kho.
+            Nhập số lượng thực nhận và phân loại từng dòng. <strong>Chỉ hàng đạt chuẩn được cộng vào tồn kho.</strong>
           </p>
 
+          <p v-if="loiNhapHoan" class="admin-notice admin-notice-error" role="alert">{{ loiNhapHoan }}</p>
           <div class="admin-table-container mb-3">
             <table class="admin-table">
               <thead>
@@ -1511,13 +1615,13 @@ onMounted(async () => {
                   </td>
                   <td class="text-center text-muted">{{ d.soLuongDat }}</td>
                   <td>
-                    <input v-model.number="d.soLuongThucNhan" type="number" class="admin-input text-center p-1" min="0" />
+                    <input v-model.number="d.soLuongThucNhan" type="number" class="admin-input text-center p-1" min="0" :max="d.soLuongDat" :aria-label="'Thực nhận · ' + d.tenBienThe" />
                   </td>
                   <td>
-                    <input v-model.number="d.soLuongDatChuan" type="number" class="admin-input text-center text-success fw-bold p-1" min="0" />
+                    <input v-model.number="d.soLuongDatChuan" type="number" class="admin-input text-center text-success fw-bold p-1" min="0" :max="d.soLuongThucNhan" :aria-label="'Đạt chuẩn · ' + d.tenBienThe" />
                   </td>
                   <td>
-                    <input v-model.number="d.soLuongKhongDat" type="number" class="admin-input text-center text-danger fw-bold p-1" min="0" />
+                    <input v-model.number="d.soLuongKhongDat" type="number" class="admin-input text-center text-danger fw-bold p-1" min="0" :max="d.soLuongThucNhan" :aria-label="'Không đạt · ' + d.tenBienThe" />
                   </td>
                 </tr>
               </tbody>
@@ -1809,20 +1913,10 @@ onMounted(async () => {
 .tab-don-hang { min-width:0; }
 .don-dang-chon > td { background:var(--ad-primary-subtle); }
 @media (min-width: 1200px) {
-  .tab-don-hang.co-chi-tiet { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr); gap:1rem; align-items:start; }
-  .tab-don-hang.co-chi-tiet .bo-loc-don { grid-column: 1 / -1; }
-  .tab-don-hang .chi-tiet-ben { position:sticky; top:5rem; inset-inline:auto; bottom:auto; width:100%; height:auto; display:block; padding:0; background:transparent; backdrop-filter:none; z-index:1; }
-  .chi-tiet-ben .admin-modal-card { width:100%; max-height:80vh; border:1px solid var(--ad-border); box-shadow:none; }
-  .chi-tiet-ben .admin-modal-header { flex-wrap:wrap; gap:.5rem; }
-  .tab-don-hang.co-chi-tiet .bang-don-hang :is(td, th):is(:nth-child(3), :nth-child(6)) { display: none; }
-  .tab-don-hang.co-chi-tiet .bang-don-hang :is(td, th) { padding-inline: .65rem; }
-  .tab-don-hang.co-chi-tiet .bang-don-hang th:last-child { min-width: 8rem !important; }
-  .tab-don-hang.co-chi-tiet .bang-don-hang td:nth-child(4) { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .thanh-loc-nhanh button, .nav-link-item, .admin-card { transition: background-color .18s, box-shadow .2s; }
   .admin-card:hover { box-shadow:0 5px 20px #244f3814; }
-  .chi-tiet-ben .admin-modal-card { animation: mo-chi-tiet .22s ease-out; }
 }
 @keyframes mo-chi-tiet { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -1887,8 +1981,12 @@ onMounted(async () => {
 .bang-don-hang .admin-table tbody td { vertical-align: middle; padding-block: .85rem; }
 .ma-don-lien-ket { text-decoration: none; font-size: .78rem; }
 .ma-don-lien-ket:hover { text-decoration: underline; }
-.chi-tiet-ben .admin-modal-header { padding: .8rem 1rem; background: var(--ad-surface-subtle); }
-.chi-tiet-ben .admin-modal-body { padding: 1rem; }
+.chi-tiet-don-modal .admin-modal-header { padding: .8rem 1rem; background: var(--ad-surface-subtle); }
+.chi-tiet-don-modal .admin-modal-body { padding: 1rem; }
+@media (max-width: 575px) {
+  .chi-tiet-don-modal { padding: .5rem; }
+  .chi-tiet-don-modal .admin-modal-card { width: 100%; height: calc(100dvh - 1rem); max-height: none; }
+}
 @media (max-width: 1199px) { .tong-quan-chi-so { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 767px) {
   .mo-dau-quan-tri { grid-template-columns: minmax(0,1fr); gap: .85rem; border-radius: 14px; }

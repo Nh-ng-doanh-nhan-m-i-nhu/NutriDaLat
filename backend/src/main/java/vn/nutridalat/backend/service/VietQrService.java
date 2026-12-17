@@ -47,6 +47,10 @@ public class VietQrService {
         return moPhong || (soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
     }
 
+    public boolean khaDungChoCheckout() {
+        return khaDung();
+    }
+
     public boolean cheDoMoPhong() {
         return moPhong;
     }

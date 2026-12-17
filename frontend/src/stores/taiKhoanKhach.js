@@ -23,20 +23,9 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
     return res?.duLieu
   }
 
-  async function dangNhap(dinhDanh, matKhau) {
-    dangTai.value = true
-    try {
-      const res = await goiApi('/khach-hang/dang-nhap', {
-        method: 'POST', body: JSON.stringify({ dinhDanh, matKhau }),
-      })
-      if (res?.duLieu?.token) {
-        luuToken(res.duLieu.token)
-        taiKhoan.value = res.duLieu.taiKhoan
-      }
-      return res?.duLieu
-    } finally {
-      dangTai.value = false
-    }
+  function nhanPhien(phien) {
+    luuToken(phien.token)
+    taiKhoan.value = phien.taiKhoan
   }
 
   async function taiHoSo() {
@@ -46,7 +35,7 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
       taiKhoan.value = res?.duLieu || null
       return taiKhoan.value
     } catch (error) {
-      xoaPhien()
+      if (error.maTrangThai === 401) xoaPhien()
       throw error
     }
   }
@@ -61,6 +50,8 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
   async function dangXuat() {
     try {
       if (token.value) await goiApi('/khach-hang/dang-xuat', { method: 'POST' })
+    } catch {
+      // Đăng xuất trên thiết bị ngay cả khi máy chủ tạm mất kết nối.
     } finally {
       xoaPhien()
     }
@@ -71,5 +62,5 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
     taiKhoan.value = null
   }
 
-  return { token, taiKhoan, xoaPhien, dangTai, daDangNhap, dangKy, dangNhap, taiHoSo, capNhatHoSo, dangXuat }
+  return { token, taiKhoan, xoaPhien, dangTai, daDangNhap, dangKy, nhanPhien, taiHoSo, capNhatHoSo, dangXuat }
 })

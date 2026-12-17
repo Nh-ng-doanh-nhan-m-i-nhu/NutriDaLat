@@ -1,6 +1,13 @@
 package vn.nutridalat.backend.controller;
 
+import vn.nutridalat.backend.service.DinhDanhDangNhap;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.server.ResponseStatusException;
+import vn.nutridalat.backend.dto.khachhang.DangNhapTaiKhoanKhachRequest;
+import vn.nutridalat.backend.service.TaiKhoanKhachHangService;
+import vn.nutridalat.backend.service.GioiHanTanSuatService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -29,6 +36,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/xac-thuc")
 public class XacThucController {
+    private final DinhDanhDangNhap dinhDanhDangNhap;
+    private final TaiKhoanKhachHangService khach;
+    private final GioiHanTanSuatService gioiHan;
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
@@ -37,12 +47,18 @@ public class XacThucController {
     private final NhatKyHoatDongRepository nhatKyRepository;
 
     public XacThucController(
+            DinhDanhDangNhap dinhDanhDangNhap,
+            TaiKhoanKhachHangService khach,
+            GioiHanTanSuatService gioiHan,
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             TaiKhoanNoiBoRepository taiKhoanRepository,
             PasswordEncoder passwordEncoder,
             NhatKyHoatDongRepository nhatKyRepository
     ) {
+        this.dinhDanhDangNhap = dinhDanhDangNhap;
+        this.khach = khach;
+        this.gioiHan = gioiHan;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.taiKhoanRepository = taiKhoanRepository;
@@ -50,8 +66,37 @@ public class XacThucController {
         this.nhatKyRepository = nhatKyRepository;
     }
 
+    @PostMapping("/dang-nhap-chung")
+    public PhanHoiApi<?> dangNhapChung(@Valid @RequestBody DangNhapRequest request, HttpServletRequest http) {
+        gioiHan.kiemTraVaGhiNhan("khach:dang-nhap-ip:" + http.getRemoteAddr(), 30, 900,
+                "Đăng nhập quá nhiều lần. Vui lòng thử lại sau.");
+        String ten = dinhDanhDangNhap.chuanHoa(request.tenDangNhap());
+        var tenNoiBo = dinhDanhDangNhap.tenNoiBo(ten);
+        boolean coKhach = dinhDanhDangNhap.coKhach(ten);
+        // Chỉ xác thực khi xác định được duy nhất một tài khoản, kể cả tài khoản bị khóa.
+        if (tenNoiBo.size() + (coKhach ? 1 : 0) != 1) {
+            // Giữ chi phí băm tương tự trường hợp sai mật khẩu, không thử miền khác.
+            passwordEncoder.encode("khong-co-tai-khoan-duy-nhat");
+            throw new BadCredentialsException("Thông tin đăng nhập không chính xác");
+        }
+        try {
+            if (coKhach) {
+                var phien = khach.dangNhap(new DangNhapTaiKhoanKhachRequest(ten, request.matKhau()));
+                return PhanHoiApi.thanhCong(Map.of("loai", "KHACH_HANG", "phien", phien));
+            }
+            var phien = xacThucNoiBo(new DangNhapRequest(tenNoiBo.getFirst(), request.matKhau()));
+            return PhanHoiApi.thanhCong(Map.of("loai", "NOI_BO", "phien", phien));
+        } catch (AuthenticationException | ResponseStatusException ex) {
+            throw new BadCredentialsException("Thông tin đăng nhập không chính xác");
+        }
+    }
+
     @PostMapping("/dang-nhap")
     public ResponseEntity<PhanHoiApi<DangNhapResponse>> dangNhap(@Valid @RequestBody DangNhapRequest request) {
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(xacThucNoiBo(request)));
+    }
+
+    private DangNhapResponse xacThucNoiBo(DangNhapRequest request) {
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.tenDangNhap(), request.matKhau())
@@ -80,7 +125,7 @@ public class XacThucController {
                     .filter(a -> !a.startsWith("ROLE_"))
                     .toList();
 
-            DangNhapResponse response = new DangNhapResponse(
+            return new DangNhapResponse(
                     token,
                     "Bearer",
                     86400L,
@@ -92,8 +137,6 @@ public class XacThucController {
                     quyens,
                     principal.isDoiMatKhauLanDau()
             );
-
-            return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
         } catch (BadCredentialsException e) {
             ghiNhatKy(null, "DANG_NHAP_THAT_BAI", "tai_khoan_noi_bo", request.tenDangNhap(), "THAT_BAI");
             throw new BadCredentialsException("Tên đăng nhập hoặc mật khẩu không chính xác");
@@ -119,15 +162,11 @@ public class XacThucController {
         TaiKhoanNoiBoEntity tk = taiKhoanRepository.timTheoTenDangNhapKemVaiTroVaQuyen(principal.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin tài khoản"));
 
-        List<String> vaiTros = tk.getVaiTros().stream()
-                .map(v -> v.getMa())
-                .toList();
-
-        List<String> quyens = tk.getVaiTros().stream()
-                .flatMap(v -> v.getQuyens().stream())
-                .map(q -> q.getMa())
-                .distinct()
-                .toList();
+        List<String> vaiTros = principal.getAuthorities().stream()
+                .map(a -> a.getAuthority()).filter(a -> a.startsWith("ROLE_"))
+                .map(a -> a.substring(5)).toList();
+        List<String> quyens = principal.getAuthorities().stream()
+                .map(a -> a.getAuthority()).filter(a -> !a.startsWith("ROLE_")).toList();
 
         ThongTinNguoiDungResponse response = new ThongTinNguoiDungResponse(
                 tk.getId(),
