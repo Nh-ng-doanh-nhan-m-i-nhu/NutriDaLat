@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 import vn.nutridalat.backend.service.HoTroChatService;
@@ -29,8 +30,14 @@ public class ChatController {
 
     private final HoTroChatService chatService;
 
-    public ChatController(HoTroChatService chatService) {
+    private final vn.nutridalat.backend.service.KenhChatTrucTiep kenh;
+    private final vn.nutridalat.backend.security.DichVuChiTietNguoiDung nguoiDung;
+
+    public ChatController(HoTroChatService chatService, vn.nutridalat.backend.service.KenhChatTrucTiep kenh,
+                          vn.nutridalat.backend.security.DichVuChiTietNguoiDung nguoiDung) {
         this.chatService = chatService;
+        this.kenh = kenh;
+        this.nguoiDung = nguoiDung;
     }
 
     @PostMapping("/cong-khai/chat/gui-tin-nhan")
@@ -49,7 +56,39 @@ public class ChatController {
                     .path("/api/v1/cong-khai/chat").maxAge(Duration.ofDays(30)).build();
             response.header(HttpHeaders.SET_COOKIE, cookie.toString());
         }
-        return response.body(PhanHoiApi.thanhCong(chatService.khachGuiTinNhan(phienChatId, req)));
+        var tinNhan = chatService.khachGuiTinNhan(phienChatId, req);
+        kenh.coTinMoi(phienChatId);
+        return response.body(PhanHoiApi.thanhCong(tinNhan));
+    }
+
+    @GetMapping(value = "/cong-khai/chat/truc-tiep", produces = "text/event-stream")
+    public ResponseEntity<SseEmitter> theoDoiCuaKhach(@CookieValue(name = KHOA_CHAT, required = false) String khoa) {
+        String phien = chatService.maPhienTuKhoa(khoa);
+        if (phien == null) return ResponseEntity.noContent().build();
+        return moKenh(kenh.mo(phien, () -> true));
+    }
+
+    @GetMapping(value = "/quan-tri/chat/truc-tiep", produces = "text/event-stream")
+    @PreAuthorize(QUYEN_HO_TRO)
+    public ResponseEntity<SseEmitter> theoDoiNhanVien(@AuthenticationPrincipal TaiKhoanPrincipal principal) {
+        if (!coQuyenHoTro(principal)) throw new AccessDeniedException("Thiếu phiên nhân viên.");
+        return moKenh(kenh.mo(null, () -> {
+            var hienTai = nguoiDung.loadUserByUsername(principal.getUsername());
+            return hienTai instanceof TaiKhoanPrincipal tk && tk.isEnabled() && !tk.isDoiMatKhauLanDau()
+                    && tk.getUpdatedAt().toInstant().toEpochMilli() == principal.getUpdatedAt().toInstant().toEpochMilli()
+                    && coQuyenHoTro(tk);
+        }));
+    }
+
+    @GetMapping("/quan-tri/chat/moc-tin-khach")
+    @PreAuthorize(QUYEN_HO_TRO)
+    public ResponseEntity<?> mocTinKhach() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(chatService.layMocTinKhach()));
+    }
+
+    private ResponseEntity<SseEmitter> moKenh(SseEmitter emitter) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Accel-Buffering", "no").body(emitter);
     }
 
     @GetMapping("/cong-khai/chat/lich-su")
@@ -106,6 +145,7 @@ public class ChatController {
             tenNhanVien = tenNhanVien.substring(0, tenNhanVien.offsetByCodePoints(0, 100));
         }
         var tinNhan = chatService.nhanVienTraLoi(req.phienChatId(), tenNhanVien, req.noiDung());
+        kenh.coTinMoi(req.phienChatId());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(tinNhan));
     }
 

@@ -33,6 +33,18 @@ public class BienTheSanPhamEntity {
     @Column(name = "dang_kinh_doanh", nullable = false)
     private Boolean dangKinhDoanh = true;
 
+    @Column(name = "khoi_luong_gram", nullable = false)
+    private Integer khoiLuongGram = 250;
+
+    @Column(name = "chieu_dai_cm", nullable = false)
+    private Integer chieuDaiCm = 15;
+
+    @Column(name = "chieu_rong_cm", nullable = false)
+    private Integer chieuRongCm = 12;
+
+    @Column(name = "chieu_cao_cm", nullable = false)
+    private Integer chieuCaoCm = 8;
+
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
 
@@ -79,6 +91,18 @@ public class BienTheSanPhamEntity {
 
     public Boolean getDangKinhDoanh() { return dangKinhDoanh; }
     public void setDangKinhDoanh(Boolean dangKinhDoanh) { this.dangKinhDoanh = dangKinhDoanh; }
+
+    public Integer getKhoiLuongGram() { return khoiLuongGram; }
+    public void setKhoiLuongGram(Integer khoiLuongGram) { this.khoiLuongGram = khoiLuongGram; }
+
+    public Integer getChieuDaiCm() { return chieuDaiCm; }
+    public void setChieuDaiCm(Integer chieuDaiCm) { this.chieuDaiCm = chieuDaiCm; }
+
+    public Integer getChieuRongCm() { return chieuRongCm; }
+    public void setChieuRongCm(Integer chieuRongCm) { this.chieuRongCm = chieuRongCm; }
+
+    public Integer getChieuCaoCm() { return chieuCaoCm; }
+    public void setChieuCaoCm(Integer chieuCaoCm) { this.chieuCaoCm = chieuCaoCm; }
 
     public OffsetDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(OffsetDateTime deletedAt) { this.deletedAt = deletedAt; }

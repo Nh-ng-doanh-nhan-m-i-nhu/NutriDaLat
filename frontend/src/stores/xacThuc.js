@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { useTaiKhoanKhachStore } from './taiKhoanKhach'
 import { goiApi } from '@/services/apiClient'
 
 export const useXacThucStore = defineStore('xacThuc', () => {
@@ -17,8 +18,6 @@ export const useXacThucStore = defineStore('xacThuc', () => {
 
   function coQuyen(maQuyen) {
     if (!nguoiDung.value) return false
-    const vaiTros = nguoiDung.value.vaiTros || []
-    if (vaiTros.includes('ADMIN')) return true
     const quyens = nguoiDung.value.quyens || []
     return quyens.includes(maQuyen)
   }
@@ -26,26 +25,23 @@ export const useXacThucStore = defineStore('xacThuc', () => {
   async function dangNhap(tenDangNhap, matKhau) {
     dangTai.value = true
     try {
-      const res = await goiApi('/xac-thuc/dang-nhap', {
+      const res = await goiApi('/xac-thuc/dang-nhap-chung', {
         method: 'POST',
         body: JSON.stringify({ tenDangNhap, matKhau }),
       })
-      if (res?.duLieu?.token) {
-        token.value = res.duLieu.token
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('nutridalat_token', res.duLieu.token)
-        }
-        nguoiDung.value = {
-          id: res.duLieu.id,
-          tenDangNhap: res.duLieu.tenDangNhap,
-          hoTen: res.duLieu.hoTen,
-          email: res.duLieu.email,
-          vaiTros: res.duLieu.vaiTros || [],
-          quyens: res.duLieu.quyens || [],
-          doiMatKhauLanDau: res.duLieu.doiMatKhauLanDau,
-        }
-        return res.duLieu
+      const { loai, phien } = res.duLieu
+      if (!phien?.token) throw new Error()
+      if (loai === 'KHACH_HANG' && phien.taiKhoan) {
+        useTaiKhoanKhachStore().nhanPhien(phien)
+      } else if (loai === 'NOI_BO' && Array.isArray(phien.vaiTros)) {
+        const { token: moi, ...hoSo } = phien
+        token.value = moi
+        localStorage.setItem('nutridalat_token', moi)
+        nguoiDung.value = hoSo
+      } else {
+        throw new Error()
       }
+      return loai
     } finally {
       dangTai.value = false
     }
@@ -59,19 +55,25 @@ export const useXacThucStore = defineStore('xacThuc', () => {
         nguoiDung.value = res.duLieu
         return res.duLieu
       }
-    } catch {
-      dangXuat()
+    } catch (error) {
+      if (error.maTrangThai === 401) xoaPhien()
+      else throw error
     }
     return null
   }
 
-  async function dangXuat() {
-    const tokenCanThuHoi = token.value
+  function xoaPhien() {
     token.value = ''
     nguoiDung.value = null
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('nutridalat_token')
+      localStorage.removeItem('nutridalat_user')
     }
+  }
+
+  async function dangXuat() {
+    const tokenCanThuHoi = token.value
+    xoaPhien()
 
     if (tokenCanThuHoi) {
       try {
@@ -91,7 +93,6 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     nguoiDung.value = { ...nguoiDung.value, doiMatKhauLanDau: false }
     if (typeof localStorage !== 'undefined') {
       if (tokenMoi) localStorage.setItem('nutridalat_token', tokenMoi)
-      localStorage.setItem('nutridalat_user', JSON.stringify(nguoiDung.value))
     }
   }
 
@@ -101,6 +102,13 @@ export const useXacThucStore = defineStore('xacThuc', () => {
     dangTai,
     daDangNhap,
     laAdmin,
+    xoaPhien,
+    duongDanNoiBo: computed(() => {
+      if (!daDangNhap.value) return null
+      if (nguoiDung.value.doiMatKhauLanDau) return '/doi-mat-khau'
+      if (laAdmin.value) return '/admin'
+      return nguoiDung.value.vaiTros?.length && nguoiDung.value.quyens?.length ? '/nv' : null
+    }),
     coQuyen,
     dangNhap,
     layThongTinHienTai,

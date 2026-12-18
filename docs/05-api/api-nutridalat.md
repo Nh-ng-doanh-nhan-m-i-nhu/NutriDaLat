@@ -17,6 +17,7 @@
 ### 1.1. Base URL & Phân vùng định tuyến
 Mọi endpoint đều có tiền tố phiên bản `/api/v1`:
 - `/api/v1/cong-khai/**`: Endpoint dành cho khách hàng vãng lai (không yêu cầu đăng nhập).
+- `/api/v1/khach-hang/**`: API tài khoản khách; đăng ký/đăng nhập/xác minh/khôi phục công khai, hồ sơ và đơn hàng yêu cầu JWT khách riêng.
 - `/api/v1/quan-tri/**`: Endpoint dành cho nhân viên nội bộ và quản trị viên (yêu cầu đăng nhập, kiểm soát qua Spring Security và RBAC 32 quyền).
 - `/api/v1/he-thong/**`: Endpoint kiểm tra trạng thái sức khỏe, phiên bản nền tảng.
 
@@ -265,7 +266,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 ---
 
-### 2.3. Báo giá cước tạm tính & Đặt hàng COD (FR-012, FR-013, FR-045, DB-D14, DB-D15)
+### 2.3. Báo giá cước tạm tính và đặt hàng (FR-012, FR-013, FR-045, DB-D14, DB-D15)
 
 #### `POST /api/v1/cong-khai/van-chuyen/bao-gia-tam-tinh`
 - **Mục đích:** Tính cước vận chuyển Hybrid (ưu tiên cự ly km qua Geoapify Routing API, fallback biểu phí 3 cấp) và sinh `Quote Token` có chữ ký HMAC-SHA256, TTL 15 phút.
@@ -309,10 +310,9 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 }
 ```
 
-#### `POST /api/v1/cong-khai/don-hang/dat-cod`
-- **Mục đích:** Khách hàng xác nhận đặt đơn hàng COD không cần tài khoản (FR-013).
-- **Headers:**
-  - `X-Idempotency-Key` (string, bắt buộc): UUID v4 do Frontend sinh nhằm chống tạo đơn trùng (D-07).
+#### `POST /api/v1/cong-khai/don-hang`
+
+Khách đặt hàng bằng COD hoặc thanh toán online qua VietQR. Trường `phuongThucThanhToan` nhận `COD` hoặc `VIETQR` và mặc định là `COD`. Phương thức khác trả HTTP 400.
 - **Request Body:**
 ```json
 {
@@ -323,39 +323,46 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
   "phuongXaId": 15,
   "diaChiChiTiet": "Số 42 Lạch Tray",
   "ghiChuGiaoHang": "Giao giờ hành chính",
-  "danhSachMuc": [
+  "khoaIdempotency": "e0169f09-ff74-4dbb-89d6-8dc88267767f",
+  "danhSachDongHang": [
     { "bienTheId": 101, "soLuong": 2 }
   ],
-  "tongCodXacNhan": 195000
+  "tongCodXacNhan": 195000,
+  "phuongThucThanhToan": "VIETQR"
 }
 ```
 - **Quy trình thẩm định Backend:**
-  1. Kiểm tra `X-Idempotency-Key`: nếu đã tồn tại và cùng `hash_yeu_cau`, trả lại đơn hàng cũ ngay (Idempotent Replay).
-  2. Xác thực chữ ký HMAC của `quoteToken`: kiểm tra thời hạn (chưa quá TTL 15 phút), so khớp `cart_items_hash` và `shipping_address_hash`.
+  1. Kiểm tra `khoaIdempotency` trong body. Nếu khóa và hash trùng, trả kết quả đơn cũ.
+  2. Xác thực chữ ký HMAC của `quoteToken`: kiểm tra thời hạn và so khớp mã tỉnh, xã của báo giá với địa chỉ đặt hàng.
   3. Thẩm định lại toàn bộ tồn kho $> 10$ và tính lại tiền hàng + cước phí theo biểu phí đang áp dụng.
-  4. **Kiểm tra chênh lệch tổng tiền COD (TC-SHIP-08, DB-D14):** Nếu tổng COD tính lại **cao hơn** `tongCodXacNhan` (do biểu phí vừa đổi hoặc giá đổi) $\implies$ Trả `HTTP 409 Conflict` kèm bảng phân tích số tiền mới, từ chối tạo đơn âm thầm.
+  4. **Kiểm tra chênh lệch tổng tiền (TC-SHIP-08, DB-D14):** Nếu tổng tiền tính lại **cao hơn** `tongCodXacNhan` (do biểu phí vừa đổi hoặc giá đổi) $\implies$ Trả `HTTP 409 Conflict` kèm bảng phân tích số tiền mới, từ chối tạo đơn âm thầm.
   5. Tạo đơn ở trạng thái `CHO_XAC_NHAN`, snapshot cố định toàn bộ thông tin vận chuyển, sinh `token_xem_don` (32 bytes ngẫu nhiên) và lưu SHA-256 hash vào `quyen_truy_cap_don_hang`. **Chưa trừ tồn kho (BR-003).**
 - **Phản hồi thành công (HTTP 201 Created):**
 ```json
 {
   "thanhCong": true,
-  "thongDiep": "Đặt hàng thành công! Đơn hàng đang chờ nhân viên liên hệ xác nhận.",
   "duLieu": {
-    "maDonHang": "NDL20261119-0001",
-    "trangThai": "CHO_XAC_NHAN",
+    "maDonHang": "NDL-261127-00001",
     "tienHang": 170000,
     "phiVanChuyen": 25000,
     "tongCod": 195000,
-    "tokenXemDon": "c4ca4238a0b923820dcc509a6f75849b...",
-    "lienKetBillQr": "/don-hang?token=c4ca4238a0b923820dcc509a6f75849b...",
-    "thoiGianTao": "2026-11-19T04:32:00.000Z"
+    "billToken": "<token>",
+    "duongDanBill": "/tra-cuu-don-hang?token=<token>",
+    "soNgayGiaoMin": 1,
+    "soNgayGiaoMax": 3
   }
 }
 ```
 
+Với đơn VietQR đang chờ thanh toán, gọi `POST /api/v1/cong-khai/thanh-toan/vietqr/ma-qr` với body `{"token":"<billToken>"}` để lấy mã. Quản trị viên có quyền `DON_HANG_XAC_NHAN` gửi `{"soTienThucNhan":195000}` đến `POST /api/v1/quan-tri/don-hang/{id}/xac-nhan-vietqr`. Khi số tiền khớp, backend ghi nhận thanh toán và chuyển đơn sang `DANG_CHUAN_BI`.
+
 ---
 
 ### 2.4. Tra cứu đơn hàng Bill/QR & Đánh giá (FR-015 đến FR-017, FR-020 đến FR-022)
+
+#### `POST /api/v1/cong-khai/don-hang/tra-cuu-so-dien-thoai`
+
+Gửi JSON chứa `soDienThoai` ở dạng nội địa hoặc `+84`. Trả tối đa 5 đơn gần nhất, gồm mã đơn rút gọn và trạng thái xử lý. Các trường tên, địa chỉ và số điện thoại trả chuỗi `**`. Chi tiết Bill tiếp tục dùng liên kết có token. Phản hồi đặt `Cache-Control: no-store` và có giới hạn tần suất.
 
 #### `GET /api/v1/cong-khai/don-hang/tra-cuu`
 - **Mục đích:** Xem chi tiết đơn hàng thông qua liên kết Bill hoặc quét mã QR (FR-016, FR-017, D-02).
@@ -488,9 +495,34 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 
 - `GET /api/v1/cong-khai/khuyen-mai/hieu-luc` trả các mã đang bật trong khoảng `ngayBatDau <= thời điểm hiện tại < ngayKetThuc`.
 - `GET /api/v1/cong-khai/khuyen-mai/kiem-tra?ma=...&tongTienHang=...` tính tạm mức giảm trên tiền hàng. Mỗi mã là một khoản giảm theo phần trăm hoặc số tiền cố định, với ngưỡng đơn và mức giảm tối đa tùy cấu hình.
-- `POST /api/v1/cong-khai/don-hang` nhận một trường tùy chọn `maKhuyenMai`. Backend tính lại tiền hàng, giảm giá và phí giao. Tổng COD bằng tiền hàng trừ tiền giảm cộng phí giao. Nếu tổng tăng so với số tiền khách đã xác nhận, API trả HTTP 409. Đơn đã tạo giữ nguyên mã và số tiền giảm lúc đặt. Trường `phuongThucThanhToan` mặc định là `COD`; giá trị khác trả HTTP 400.
+- `POST /api/v1/cong-khai/don-hang` nhận một trường tùy chọn `maKhuyenMai`. Backend tính lại tiền hàng, giảm giá và phí giao. Tổng COD bằng tiền hàng trừ tiền giảm cộng phí giao. Nếu tổng tăng so với số tiền khách đã xác nhận, API trả HTTP 409. Đơn đã tạo giữ nguyên mã và số tiền giảm lúc đặt. Trường `phuongThucThanhToan` nhận `COD` hoặc `VIETQR` và mặc định là `COD`.
 - `POST /api/v1/cong-khai/chat/gui-tin-nhan` nhận `noiDung` tối đa 2.000 ký tự và `tenNguoiGui` tùy chọn. Lần gửi đầu cấp cookie phiên `nutridalat_chat` dạng HttpOnly, SameSite Strict và có hạn 30 ngày trên trình duyệt. CSDL chỉ lưu mã phiên dẫn xuất bằng SHA-256.
 - `GET /api/v1/cong-khai/chat/lich-su` đọc lịch sử theo cookie. `GET /api/v1/quan-tri/chat/phien-chat`, `GET /api/v1/quan-tri/chat/lich-su?phienChatId=...` và `POST /api/v1/quan-tri/chat/tra-loi` dành cho quản trị viên và nhân viên bán hàng. Tên người trả lời lấy từ tài khoản đã xác thực.
+
+### 2.7. Tài khoản khách hàng và đơn hàng của tôi (Issue #41, phần bổ sung DRAFT)
+
+Các endpoint này dùng `tai_khoan_khach_hang` riêng, không dùng tài khoản nội bộ. Khách vẫn có thể đặt COD không đăng nhập. Mật khẩu dài tối thiểu 12 ký tự, tối đa 72 byte UTF-8 và chỉ lưu BCrypt hash. Khách không có quyền gọi API nội bộ.
+
+| Method & endpoint | Xác thực | Mục đích |
+|---|---|---|
+| `POST /api/v1/khach-hang/dang-ky` | Công khai | Tạo tài khoản và mã xác minh kênh liên hệ |
+| `POST /api/v1/khach-hang/dang-nhap` | Công khai | Đăng nhập bằng email hoặc số điện thoại đã xác minh |
+| `POST /api/v1/khach-hang/xac-minh` | Công khai | Xác minh email hoặc số điện thoại bằng mã 6 chữ số |
+| `POST /api/v1/khach-hang/xac-minh/yeu-cau?dinhDanh=...&kenh=...` | Công khai | Yêu cầu gửi lại mã, phản hồi không tiết lộ tài khoản có tồn tại |
+| `POST /api/v1/khach-hang/xac-minh/gui-lai?kenh=EMAIL%7CSO_DIEN_THOAI` | JWT khách | Cấp mã xác minh mới |
+| `POST /api/v1/khach-hang/khoi-phuc/yeu-cau?dinhDanh=...` | Công khai | Yêu cầu mã khôi phục, không tiết lộ tài khoản có tồn tại |
+| `POST /api/v1/khach-hang/khoi-phuc/dat-lai` | Công khai | Đặt mật khẩu mới với mã một lần |
+| `GET/PUT /api/v1/khach-hang/ho-so` | JWT khách | Đọc/cập nhật hồ sơ; email/điện thoại mới cần xác minh lại |
+| `POST /api/v1/khach-hang/dang-xuat` | JWT khách | Thu hồi phiên khách hiện tại |
+| `GET /api/v1/khach-hang/don-hang` | JWT khách | Liệt kê đơn gắn với đúng tài khoản |
+| `GET /api/v1/khach-hang/don-hang/{id}` | JWT khách | Xem chi tiết khi đơn thuộc đúng tài khoản |
+| `POST /api/v1/khach-hang/don-hang/nhan-don-cu` | JWT khách + điện thoại đã xác minh | Gắn đơn vãng lai cũ sau khi kiểm tra số điện thoại, mã đơn và token Bill |
+
+Kênh gửi thật chưa được cấu hình. Trong profile `local`, có thể bật `nutridatalat.khach-hang.test-channel.enabled=true` để API trả `maThuNghiem` cho kiểm thử; mặc định false, không dùng cấu hình này khi triển khai thật. DB chỉ lưu HMAC-SHA-256 của mã, hết hạn sau 15 phút và chỉ dùng một lần. Đơn vãng lai cũ không tự gắn vào tài khoản.
+
+Ví dụ request nhận đơn cũ: `{ "maDonHang": "NDL-...", "tokenBill": "..." }`. Backend yêu cầu số điện thoại đã xác minh trên tài khoản trùng số điện thoại người nhận và Bill token phải mở đúng mã đơn; chỉ khi khớp mới cập nhật chủ tài khoản.
+
+**Hợp đồng định danh và quyền xem bàn giao cho #44:** JWT khách dùng `accountType=KHACH_HANG`, `userId=<tai_khoan_khach_hang.id>` và quyền `ROLE_KHACH_HANG`; không dùng ID hoặc quyền của tài khoản nội bộ. Checkout đã đăng nhập gắn `don_hang.tai_khoan_khach_hang_id` từ principal phía máy chủ, không nhận ID chủ đơn từ payload. Checkout vãng lai để trường này `NULL`. Danh sách và chi tiết đơn chỉ truy vấn theo `userId` trong JWT; không tìm thấy đơn hoặc đơn thuộc tài khoản khác đều bị từ chối. Nhận lại đơn cũ yêu cầu số điện thoại đã xác minh, mã đơn và Bill token cùng khớp; thao tác gắn chủ đơn được khóa trong giao dịch để tránh hai yêu cầu đồng thời ghi đè nhau. Hợp đồng này cung cấp định danh và quyền sở hữu đơn cho tích hợp thẻ/điểm ở #44; chính sách điểm, hạng và voucher chưa thuộc phạm vi #41.
 
 ## 3. PHÂN HỆ QUẢN TRỊ NỘI BỘ (`/api/v1/quan-tri`)
 
@@ -714,7 +746,7 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-010` | Xóa sản phẩm khỏi giỏ | Client | Quản lý tại Pinia Store `gioHang.js` | Công khai (`C`) |
 | `FR-011` | Xem tổng tiền tạm tính | Client | Computed property trong Pinia Store | Công khai (`C`) |
 | `FR-012` | Nhập thông tin giao hàng | Công khai | Dữ liệu nộp tại endpoint tính cước & đặt hàng | Công khai (`C`) |
-| `FR-013` | Đặt hàng COD | Công khai | `POST /api/v1/cong-khai/don-hang/dat-cod` | Công khai (`C`) |
+| `FR-013` | Đặt hàng COD hoặc VietQR | Công khai | `POST /api/v1/cong-khai/don-hang` | Công khai (`C`) |
 | `FR-014` | Kết quả đặt hàng & lưu Bill | Công khai | Payload phản hồi của `dat-cod` | Công khai (`C`) |
 | `FR-015` | Tạo Bill ảnh & QR | Công khai | Payload `dat-cod` trả `tokenXemDon` & QR URL | Công khai (`C`) |
 | `FR-016` | Kiểm tra quyền truy cập Bill | Công khai | Backend xác minh SHA-256 hash của token | Quyền xem (`V`) |
@@ -753,3 +785,176 @@ Mọi phản hồi từ máy chủ đều đóng gói theo record `PhanHoiApi<T>
 | `FR-049` | Xử lý giao thất bại | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/giao-that-bai` | `DON_HANG_XU_LY_GIAO_THAT_BAI` |
 | `FR-050` | Tiếp nhận kiểm tra hoàn | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/phieu-hoan-hang` | `DON_HANG_XU_LY_HOAN` |
 | `FR-051` | Cấp lại / thu hồi quyền Bill | Quản trị | `POST /api/v1/quan-tri/don-hang/{id}/cap-lai-bill` | `BILL_HO_TRO_TRUY_CAP` |
+
+
+---
+
+## Bổ sung Mốc 2 & Mốc 3 — Vận chuyển đa hãng & Hợp đồng bàn giao cho `#40` / `#42` / `#44` (Issue #43)
+
+### 1. Báo giá vận chuyển đa hãng (`POST /api/v1/cong-khai/van-chuyen/bao-gia`)
+- **Request (`BaoGiaVanChuyenRequest`):** Hỗ trợ đầy đủ danh sách dòng hàng (`danhSachDongHang`), phương thức thanh toán (`COD` hoặc `ONLINE`) và hãng/gói dịch vụ ưu tiên (`maHangVanChuyen`, `maDichVuVanChuyen`), đồng thời giữ tương thích ngược nếu chỉ gửi `tinhThanhId`, `phuongXaId`, `diaChiChiTiet`.
+
+```json
+{
+  "tinhThanhId": 1,
+  "phuongXaId": 15,
+  "diaChiChiTiet": "12 Lê Đại Hành",
+  "maHangVanChuyen": "GHN",
+  "maDichVuVanChuyen": "2",
+  "phuongThucThanhToan": "COD",
+  "danhSachDongHang": [
+    { "bienTheId": 101, "soLuong": 1 },
+    { "bienTheId": 102, "soLuong": 1 }
+  ]
+}
+```
+
+- **Response thành công — Phương án `COD` (HTTP `200 OK`, `BaoGiaVanChuyenResponse`):**
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Thành công",
+  "duLieu": {
+    "phiVanChuyen": 32000,
+    "phuongThucTinhPhi": "HANG_VAN_CHUYEN",
+    "khoangCachKm": null,
+    "nguonKhoangCach": "API_HANG",
+    "soNgayMin": 1,
+    "soNgayMax": 2,
+    "quoteToken": "eyJ0aW5oVGhhbmhJZCI6MSwicGh1b25nWGFJZCI6MTV9.hmac_sha256_signature",
+    "thongBaoGeoapify": "Cước tính trực tiếp từ API Giao Hàng Nhanh (Sandbox)",
+    "maHangVanChuyen": "GHN",
+    "tenHangVanChuyen": "Giao Hàng Nhanh (GHN)",
+    "maDichVuVanChuyen": "2",
+    "tenDichVuVanChuyen": "Hàng nhẹ (Chuẩn GHN)",
+    "khoiLuongGram": 1000,
+    "thoiGianGiaoDuKien": "2026-12-06T10:00:00+07:00",
+    "danhSachLuaChon": [
+      {
+        "maHangVanChuyen": "NOI_BO",
+        "tenHangVanChuyen": "Giao hàng nội bộ NutriDaLat",
+        "maDichVuVanChuyen": "TIEU_CHUAN",
+        "tenDichVuVanChuyen": "Giao hàng tiêu chuẩn NutriDaLat",
+        "phiVanChuyen": 25000,
+        "phuongThucTinhPhi": "FALLBACK_ZONE",
+        "khoangCachKm": null,
+        "nguonKhoangCach": "FALLBACK",
+        "soNgayMin": 1,
+        "soNgayMax": 2,
+        "thoiGianGiaoDuKien": "2026-12-06T09:00:00+07:00",
+        "quoteToken": "eyJtYUhhbmdWYW5DaHV5ZW4iOiJOT0lfQk8ifQ.hmac_sha256_signature",
+        "moTaDichVu": "Áp dụng biểu phí phân vùng dự phòng"
+      },
+      {
+        "maHangVanChuyen": "GHN",
+        "tenHangVanChuyen": "Giao Hàng Nhanh (GHN)",
+        "maDichVuVanChuyen": "2",
+        "tenDichVuVanChuyen": "Hàng nhẹ (Chuẩn GHN)",
+        "phiVanChuyen": 32000,
+        "phuongThucTinhPhi": "HANG_VAN_CHUYEN",
+        "khoangCachKm": null,
+        "nguonKhoangCach": "API_HANG",
+        "soNgayMin": 1,
+        "soNgayMax": 2,
+        "thoiGianGiaoDuKien": "2026-12-06T10:00:00+07:00",
+        "quoteToken": "eyJtYUhhbmdWYW5DaHV5ZW4iOiJHSE4ifQ.hmac_sha256_signature",
+        "moTaDichVu": "Cước tính trực tiếp từ API Giao Hàng Nhanh (Sandbox)"
+      }
+    ],
+    "hangKhongKhaDung": [
+      {
+        "maHang": "GHTK",
+        "tenHang": "Giao Hàng Tiết Kiệm (GHTK)",
+        "maLyDo": "CHUA_CAU_HINH_KHOA",
+        "lyDo": "Hãng GHTK chưa được bật trong cấu hình môi trường máy chủ (NUTRIDALAT_GHTK_ENABLED=false)."
+      }
+    ]
+  },
+  "thoiGian": "2026-12-04T12:00:00Z"
+}
+```
+
+- **Quy tắc đổi giỏ hàng hoặc đổi phương thức thanh toán (`COD` <-> `ONLINE`):**
+  - Khi thay đổi `danhSachDongHang` (SKU hoặc số lượng), `QuyDoiKienHangService` tính lại `khoiLuongGram`, kích thước và `giaTriKhaiGia` → `phiVanChuyen` và `quoteToken` thay đổi tương ứng (ví dụ kiện nặng hơn 1.000g phí GHN tăng từ `32000` lên `42000`).
+  - Khi đổi `phuongThucThanhToan` từ `"COD"` sang `"ONLINE"`:
+    - `GhnCongVanChuyen` truyền `cod_value = 0` thay vì `giaTriKhaiGia`, nên phí và `quoteToken` thay đổi (ví dụ `32000` → `29000`).
+    - Các hãng cấu hình `hoTroCod = false` sẽ bị loại khỏi `danhSachLuaChon` ở chế độ `COD` (xuất hiện trong `hangKhongKhaDung` với `maLyDo = "KHONG_HO_TRO_COD"`), nhưng khả dụng khi chọn `ONLINE`.
+- **Mã lý do hãng không khả dụng (`hangKhongKhaDung[].maLyDo`):**
+  - `DA_TAT_TRONG_QUAN_TRI`: Hãng đang tắt trong bảng `cau_hinh_hang_van_chuyen` (`dang_bat = false`).
+  - `KHONG_HO_TRO_COD`: Hãng không bật thu hộ COD (`ho_tro_cod = false`) khi đơn chọn `COD`.
+  - `CHUA_CAU_HINH_KHOA`: Biến môi trường kết nối của hãng chưa bật hoặc thiếu token/shopId/partnerCode.
+  - `KHONG_CO_DIA_GIOI_ANH_XA`: Chưa ánh xạ được phường/xã sang mã địa bàn của đối tác.
+  - `NGOAI_TUYEN_HO_TRO`: Tuyến giao ngoài phạm vi hỗ trợ của hãng hoặc thiếu biểu phí dự phòng.
+  - `TIMEOUT_HANG` / `LOI_KET_NOI_HANG`: Quá thời gian chờ hoặc lỗi kết nối API đối tác.
+
+### 2. Đặt hàng với `quoteToken` hết hạn (`POST /api/v1/cong-khai/don-hang`)
+- Nếu `quoteToken` quá TTL 15 phút: trả về HTTP **`400 Bad Request`** để Frontend tự động gọi lại API báo giá:
+```json
+{
+  "thanhCong": false,
+  "maLoi": "QUOTE_TOKEN_HET_HAN",
+  "thongDiep": "Báo giá cước vận chuyển đã hết hạn (quá 15 phút). Vui lòng báo giá lại trước khi đặt đơn.",
+  "duLieu": {
+    "yeuCauBaoGiaLai": true
+  },
+  "thoiGian": "2026-12-04T12:16:00Z"
+}
+```
+- Lưu ý tương thích checkout hiện có: `POST /api/v1/cong-khai/don-hang` giữ nguyên kiểm tra `COD` (`phuongThucThanhToan` khác `COD` trả HTTP `400`).
+
+### 3. Tương thích ngược đơn cũ (`NOI_BO` / `VIETQR`) chưa có mã vận đơn & ETA
+- Khi đọc đơn từ `GET /api/v1/quan-tri/don-hang/{id}` (`DonHangQuanTriDto`) hoặc `GET /api/v1/cong-khai/don-hang/tra-cuu?token=...` (`TraCuuBillResponse`), các trường `maVanDonDoiTac`, `trangThaiVanDonDoiTac`, `thoiGianGiaoDuKien` cho phép `null` (bị lược bỏ hoặc `null` trong JSON nhờ `@JsonInclude` / DTO nullable) mà không gây lỗi:
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Thành công",
+  "duLieu": {
+    "maDonHang": "NDL-OLD-123456",
+    "hoTenNguoiNhan": "Trần Thị B",
+    "soDienThoaiMasked": "091***5678",
+    "diaChiDayDu": "45 Phan Đình Phùng, Phường Xuân Hương - Đà Lạt, Lâm Đồng",
+    "trangThai": "CHO_XAC_NHAN",
+    "tienHang": 200000,
+    "tienGiamGia": 0,
+    "phiVanChuyen": 0,
+    "tongCod": 0,
+    "phuongThucThanhToan": "VIETQR",
+    "trangThaiThanhToan": "CHUA_THANH_TOAN",
+    "soNgayGiaoMin": 1,
+    "soNgayGiaoMax": 2,
+    "maHangVanChuyen": "NOI_BO"
+  },
+  "thoiGian": "2026-12-04T12:00:00Z"
+}
+```
+
+### 4. Quản trị cấu hình hãng vận chuyển, Đổi hãng theo đơn & Webhook bảo mật
+| Nhóm | Chức năng | Method & Endpoint | Quyền / Xác thực |
+|---|---|---|---|
+| Quản trị | Danh sách cấu hình hãng vận chuyển | `GET /api/v1/quan-tri/van-chuyen/hang` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bật/tắt hãng, chọn dịch vụ mặc định | `PUT /api/v1/quan-tri/van-chuyen/hang/{maHang}` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Xem bảng ánh xạ địa giới vận chuyển | `GET /api/v1/quan-tri/van-chuyen/anh-xa-dia-gioi` | `DON_HANG_XEM` / `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đổi hãng/dịch vụ trên đơn trước bàn giao | `PUT /api/v1/quan-tri/don-hang/{id}/doi-hang-van-chuyen` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Bàn giao vận chuyển (tùy chọn chỉ định hãng/dịch vụ) | `PUT /api/v1/quan-tri/don-hang/{id}/ban-giao` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Quản trị | Đồng bộ trạng thái vận đơn từ hãng (chống lùi trạng thái) | `POST /api/v1/quan-tri/don-hang/{id}/dong-bo-van-don` | `DON_HANG_CAP_NHAT_TRANG_THAI` |
+| Webhook | Nhận cập nhật trạng thái từ hãng (idempotent, chống lùi) | `POST /api/v1/cong-khai/van-chuyen/webhook/{maHang}` | Header `X-Webhook-Secret` / `X-Webhook-Token` / `Token` / `Authorization: Bearer` hoặc HMAC `X-Webhook-Signature` / `X-Hub-Signature-256` |
+
+- **Phản hồi mẫu Webhook hợp lệ (`200 OK`):**
+```json
+{
+  "thanhCong": true,
+  "maLoi": null,
+  "thongDiep": "Đã tiếp nhận webhook vận chuyển",
+  "duLieu": {
+    "daXuLyMoi": true,
+    "daCapNhatTrangThai": true,
+    "ketQuaXuLy": "DA_CAP_NHAT",
+    "trangThaiHienTai": "delivered",
+    "maVanDonDoiTac": "GHN-MOCK-999"
+  },
+  "thoiGian": "2026-12-04T12:05:00Z"
+}
+```
+- Khi thiếu hoặc sai token/chữ ký webhook: trả **`401 Unauthorized`** (`THIEU_XAC_THUC_WEBHOOK` hoặc `XAC_THUC_WEBHOOK_KHONG_HOP_LE`). Khi hãng chưa cấu hình secret ENV: trả **`403 Forbidden`** (`WEBHOOK_CHUA_CAU_HINH_SECRET`). Khi gửi trùng `maSuKien`: trả `200 OK` với `daXuLyMoi: false`, `ketQuaXuLy: "TRUNG_LAP"`. Khi sự kiện trễ kéo lùi trạng thái: trả `200 OK` với `daCapNhatTrangThai: false`, `ketQuaXuLy: "BO_QUA_LUI_TRANG_THAI"`.

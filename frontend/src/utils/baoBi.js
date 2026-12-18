@@ -32,10 +32,6 @@ export function anhSanPhamHienCo(giaTri) {
   return src.startsWith('https://images.unsplash.com/') ? '' : src
 }
 
-export function laAnhMinhHoaAi(src) {
-  return src?.startsWith('/products/') ?? false
-}
-
 export function anhTrungBay(sp, anhLoi) {
   const quyCach = anhTheoSanPham.get(sp.slug)?.values().next().value
   const anhChinh = quyCach?.find(anh => anh.laAnhDaiDien)

@@ -21,6 +21,10 @@ import vn.nutridalat.backend.repository.QuyenRepository;
 import vn.nutridalat.backend.repository.TaiKhoanNoiBoRepository;
 import vn.nutridalat.backend.repository.VaiTroRepository;
 
+import vn.nutridalat.backend.repository.TaiKhoanKhachHangRepository;
+import vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -261,6 +265,42 @@ class XacThucControllerTest {
                         .content(objectMapper.writeValueAsString(reqMoi)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.thanhCong").value(true));
+    }
+
+    @Autowired
+    private TaiKhoanKhachHangRepository khachRepository;
+
+    @Test
+    void dangNhapChungChuanHoaDinhDanhVaTuChoiTrungMien() throws Exception {
+        String matKhau = UUID.randomUUID().toString();
+        TaiKhoanKhachHangEntity khach = new TaiKhoanKhachHangEntity();
+        khach.setHoTen("Khách thử");
+        khach.setSoDienThoai("0900000001");
+        khach.setSoDienThoaiDaXacMinhAt(OffsetDateTime.now());
+        khach.setMatKhauHash(passwordEncoder.encode(matKhau));
+        khachRepository.saveAndFlush(khach);
+        dangNhapChung(" +84 900 000 001 ", matKhau)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.duLieu.loai").value("KHACH_HANG"));
+        var nhanVien = taiKhoanRepository.findByTenDangNhap("staff_test").orElseThrow();
+        nhanVien.setMatKhauHash(passwordEncoder.encode(matKhau));
+        taiKhoanRepository.saveAndFlush(nhanVien);
+        dangNhapChung(" STAFF_TEST ", matKhau)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.duLieu.loai").value("NOI_BO"))
+                .andExpect(jsonPath("$.duLieu.phien.vaiTros[0]").value("NHAN_VIEN_KHO"));
+
+        nhanVien.setTenDangNhap("0900.000.001");
+        taiKhoanRepository.saveAndFlush(nhanVien);
+        for (String ten : java.util.List.of("0900000001", "+84900000001", "khong_ton_tai", "admin_test")) {
+            dangNhapChung(ten, matKhau).andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.thongDiep").value("Thông tin đăng nhập không chính xác"))
+                    .andExpect(jsonPath("$.duLieu").doesNotExist());
+        }
+    }
+
+    private org.springframework.test.web.servlet.ResultActions dangNhapChung(String ten, String matKhau) throws Exception {
+        return mockMvc.perform(post("/api/v1/xac-thuc/dang-nhap-chung")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new DangNhapRequest(ten, matKhau))));
     }
 
     private String layJwtToken(String username, String password) throws Exception {

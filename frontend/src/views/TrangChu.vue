@@ -1,6 +1,6 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import { anhTheoQuyCach, anhTrungBay, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { anhTheoQuyCach, anhTrungBay } from '@/utils/baoBi'
 import KeDacSan from '@/components/KeDacSan.vue'
 import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -259,7 +259,6 @@ onUnmounted(() => window.clearTimeout(henThongBao))
                 <RouterLink class="anh-goi-noi-bat" :to="`/san-pham/${sp.slug}`" :aria-label="sp.ten">
                   <img :src="src" :alt="sp.ten" class="anh-san-pham-trang-chu" loading="lazy"
                     @error="anhSanPhamLoi.add($event.currentTarget.getAttribute('src'))" />
-                  <small v-if="laAnhMinhHoaAi(src)" class="nhan-anh-ai">Ảnh minh họa AI</small>
                 </RouterLink>
                 <!-- Huy hiệu phân loại -->
                 <span class="badge position-absolute top-0 start-0 m-2 huy-hieu-danh-muc-card">
@@ -1059,5 +1058,4 @@ onUnmounted(() => window.clearTimeout(henThongBao))
   padding-block: 48px;
   padding-inline: clamp(0px, calc((100% - 280px) / 2), 48px);
 }
-.nhan-anh-ai { position: absolute; bottom: .4rem; left: .4rem; padding: .15rem .35rem; border-radius: .4rem; background: var(--nen-the); color: var(--chu-cua-hang); font-size: .65rem; }
 </style>

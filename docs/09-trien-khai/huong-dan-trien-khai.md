@@ -38,6 +38,18 @@ FROM (
 ) AS nhom_trung;
 ```
 
+### Thanh toán khi nhận hàng và thanh toán online
+
+Cửa hàng hỗ trợ COD và thanh toán online qua VietQR Techcombank.
+
+Cấu hình `NUTRIDALAT_VIETQR_ACCOUNT_NO` và `NUTRIDALAT_VIETQR_ACCOUNT_NAME` trong môi trường backend. Khi cả hai hợp lệ, checkout hiển thị VietQR. API NutriDaLat sinh ảnh theo số tiền và mã đơn. Người có quyền xem Bill được tải QR của đơn đang chờ thanh toán.
+
+Trong chi tiết đơn, quản trị viên nhập **Số tiền thực nhận** rồi bấm **Xác nhận đơn**. Khi số tiền khớp, backend ghi nhận thanh toán, trừ tồn và chuyển đơn sang **Đang chuẩn bị** trong cùng giao dịch. Phiếu giao hàng của đơn trả trước ghi thu hộ bằng 0.
+
+Để thử VietQR, chạy backend với profile `local`, địa chỉ bind `127.0.0.1` và `NUTRIDALAT_VIETQR_DEMO_ENABLED=true` trên cơ sở dữ liệu demo. Đặt đơn VietQR, lấy số tiền trên trang kết quả đặt hàng và nhập số tiền đó trong màn hình quản trị. Sau khi tạo đơn online, mã VietQR hiển thị trong khung **Đơn hàng của bạn** trên trang thanh toán. Bấm **Thanh toán** để mở Bill và xem trạng thái xác nhận tiền. Chế độ thử hiển thị QR văn bản có ghi rõ là mã thử nghiệm. Trong chế độ thật, mã VietQR chuyển khoản được tạo riêng cho từng đơn.
+
+Giữ nguyên migration V5 và V6 để Flyway xác minh các bản đã áp dụng và giữ lịch sử thanh toán của đơn đã lưu.
+
 ### Cấu hình `application.yml` (hoặc biến môi trường):
 ```yaml
 spring:
@@ -123,3 +135,27 @@ Kết quả file thực thi JAR nằm tại `backend/target/nutridalat-backend-0
 ```powershell
 java -jar -Dspring.profiles.active=prod backend/target/nutridalat-backend-0.1.0-SNAPSHOT.jar
 ```
+
+
+## Tài khoản khách, thanh toán và vận chuyển
+
+Khách có thể đặt hàng COD hoặc thanh toán online mà không cần tài khoản. Người đăng nhập thấy các đơn thuộc tài khoản trong **Đơn hàng của tôi**. Liên kết Bill vẫn dùng được cho đơn khách vãng lai.
+
+### Tài khoản và thanh toán
+
+- Chạy profile local để xem mã xác minh thử trong ứng dụng. Trên môi trường thật, cấu hình NUTRIDALAT_RESEND_API_KEY và NUTRIDALAT_EMAIL_FROM bằng khóa gửi mail và địa chỉ thuộc tên miền đã xác minh. Mã được gửi qua email. Số điện thoại ở hồ sơ vẫn có thể dùng để giao hàng.
+- Cấu hình JWT_SECRET và QUOTE_SECRET riêng cho từng môi trường. Dùng thông tin giả khi thử địa chỉ và đơn hàng trên máy phát triển.
+- COD có sẵn theo mặc định. Bật ZaloPay bằng NUTRIDALAT_ZALOPAY_ENABLED và cấu hình mã ứng dụng, Key1, Key2, callback, return URL theo từng môi trường. Dùng sandbox và HTTPS cho ca kiểm chứng callback. Đơn mới chờ thanh toán cho tới khi backend đối soát kết quả. Bật VietQR thử bằng NUTRIDALAT_VIETQR_DEMO_ENABLED khi cần trình diễn mã QR.
+
+### GHTK khi chưa có GHN Sandbox
+
+GHTK có thể kết nối trực tiếp môi trường Production mà không phụ thuộc Sandbox GHN. Cấu hình trên máy chủ và dùng kho hợp lệ trước khi bật ở trang quản trị.
+
+1. Cấu hình NUTRIDALAT_GHTK_ENABLED=true, NUTRIDALAT_GHTK_SANDBOX=false, NUTRIDALAT_GHTK_TOKEN và NUTRIDALAT_GHTK_PARTNER_CODE. Cấu hình tên, số điện thoại, địa chỉ, tỉnh và phường của kho. Khi dùng danh sách kho GHTK, đặt NUTRIDALAT_GHTK_PICK_ADDRESS_ID. Bỏ tên huyện nếu địa chỉ kho đã dùng địa giới hai cấp.
+2. Mở **Giao hàng** trong trang quản trị, bật GHTK và đánh dấu **Ưu tiên tại thanh toán**. Chạy báo giá thử với địa chỉ mẫu trước khi cho khách chọn. Nếu kết nối báo lỗi, giữ giao hàng nội bộ khi cửa hàng còn phục vụ tuyến đó.
+3. Kiểm tra khối lượng đóng gói và kích thước của các SKU trước khi đưa cước ra cửa hàng thật. Các quy cách chưa thiết lập dùng kích thước mặc định của dữ liệu demo. Cước GHTK sử dụng báo giá và bảo hiểm API trả về. Thời gian giao GHTK là ước tính của cửa hàng.
+4. Khi staff bấm bàn giao đơn, backend mới tạo vận đơn. Staff có thể tra cứu trạng thái từ trang chi tiết đơn. Nếu yêu cầu tạo vận đơn bị gián đoạn, tra mã đơn NutriDaLat tại cổng hãng trước khi thử lại. Khi staff đổi hãng và cập nhật phí, chi phí của hãng được lưu riêng để giữ nguyên tổng tiền đã chốt với khách.
+
+GHN là lựa chọn thứ hai. Dùng NUTRIDALAT_GHN_SANDBOX=false khi đã có Token và Shop ID Production, cùng mã phường kho theo GHN hoặc cặp mã huyện/phường tương thích. Phân tách cơ sở dữ liệu thử và thật để mã vận đơn luôn được tra đúng môi trường.
+
+Tài liệu hãng [GHTK](https://api.ghtk.vn/docs/submit-order/calculate-shipping-fee/) và [GHN](https://developer.ghn.vn/en/docs/getting-started/overview).

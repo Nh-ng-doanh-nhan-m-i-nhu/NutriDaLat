@@ -1,0 +1,78 @@
+package vn.nutridalat.backend.service;
+
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.RGBLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
+import vn.nutridalat.backend.entity.DonHangEntity;
+
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.util.Base64;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class VietQrServiceTest {
+
+    @Test
+    void payloadChuaTaiKhoanSoTienNoiDungVaCrc() {
+        String payload = VietQrService.taoPayload("0123456789012", "79000", "NDLTEST001");
+
+        assertTrue(payload.startsWith("00020101021238"));
+        assertTrue(payload.contains("0010A00000072701270006970407011301234567890120208QRIBFTTA"));
+        assertTrue(payload.contains("53037045405790005802VN62140810NDLTEST0016304"));
+        assertEquals(VietQrService.crc16(payload.substring(0, payload.length() - 4)),
+                payload.substring(payload.length() - 4));
+        assertEquals("29B1", VietQrService.crc16("123456789"));
+    }
+
+    @Test
+    void checkoutChiHienVietQrKhiCoCauHinhHopLe() {
+        var env = new MockEnvironment();
+        env.setActiveProfiles("prod");
+        var thieuCauHinh = new VietQrService("", "", true, env);
+        assertTrue(new ThanhToanOnlineService(null, null, thieuCauHinh, null, List.of()).danhSach().isEmpty());
+
+        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", false, env);
+        var cacKenh = new ThanhToanOnlineService(null, null, vietQr, null, List.of()).danhSach();
+        assertEquals(List.of(new ThanhToanOnlineService.LuaChon("VIETQR", "Chuyển khoản qua VietQR", false)), cacKenh);
+
+        var don = new DonHangEntity();
+        don.setMaDonHang("NDL-TEST-002");
+        don.setPhuongThucThanhToan("VIETQR");
+        don.setTongCod(BigDecimal.valueOf(79_000));
+        vietQr.ganTaiKhoanNhan(don, don.getTongCod());
+        var qr = vietQr.taoQr(don);
+        assertEquals("Quà tặng và đặc sản NutriDaLat", qr.thuongHieu());
+        assertEquals("CHU TAI KHOAN THU", qr.tenChuTaiKhoan());
+    }
+
+    @Test
+    void qrMoPhongChiChuaVanBanKeCaKhiTatCheDoMoPhong() throws Exception {
+        var env = new MockEnvironment();
+        env.setActiveProfiles("local");
+        var don = new DonHangEntity();
+        don.setMaDonHang("NDL-TEST-001");
+        don.setTongCod(BigDecimal.valueOf(79_000));
+        don.setPhuongThucThanhToan("VIETQR");
+        new VietQrService("", "", true, env).ganTaiKhoanNhan(don, don.getTongCod());
+
+        var ketQua = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, env).taoQr(don);
+
+        assertTrue(ketQua.moPhong());
+        assertNull(ketQua.soTaiKhoan());
+        assertEquals(don.getTongCod(), ketQua.soTien());
+        String prefix = "data:image/png;base64,";
+        assertTrue(ketQua.anhQr().startsWith(prefix));
+        var anh = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(ketQua.anhQr().substring(prefix.length()))));
+        int rong = anh.getWidth();
+        int cao = anh.getHeight();
+        int[] mau = anh.getRGB(0, 0, rong, cao, null, 0, rong);
+        var ma = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(rong, cao, mau))));
+        assertEquals("NUTRIDALAT-DEMO:NDLTEST001", ma.getText());
+    }
+}

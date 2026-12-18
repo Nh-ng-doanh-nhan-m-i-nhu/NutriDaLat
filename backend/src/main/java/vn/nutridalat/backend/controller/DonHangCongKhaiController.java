@@ -7,12 +7,14 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import vn.nutridalat.backend.common.PhanHoiApi;
 import vn.nutridalat.backend.dto.donhang.*;
 import vn.nutridalat.backend.repository.PhuongXaRepository;
 import vn.nutridalat.backend.repository.TinhThanhRepository;
 import vn.nutridalat.backend.service.DonHangService;
 import vn.nutridalat.backend.service.VanChuyenService;
+import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -71,35 +73,45 @@ public class DonHangCongKhaiController {
      */
     @PostMapping("/van-chuyen/bao-gia")
     public ResponseEntity<PhanHoiApi<BaoGiaVanChuyenResponse>> baoGiaVanChuyen(
-            @Valid @RequestBody BaoGiaVanChuyenRequest request
+            @Valid @RequestBody BaoGiaVanChuyenRequest request,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
-        BaoGiaVanChuyenResponse response = vanChuyenService.tinhPhiVanChuyen(request);
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(response));
+        BaoGiaVanChuyenResponse response = vanChuyenService.tinhPhiVanChuyen(request, khachHang != null);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(response));
     }
 
     /**
      * FR-013, FR-014, FR-015: Đặt hàng COD không cần tài khoản
      */
+    public ResponseEntity<PhanHoiApi<KetQuaDatHangResponse>> datHangCod(
+            TaoDonHangRequest request, HttpServletRequest servletRequest
+    ) {
+        return datHangCod(request, servletRequest, null);
+    }
+
     @PostMapping("/don-hang")
     public ResponseEntity<PhanHoiApi<KetQuaDatHangResponse>> datHangCod(
             @Valid @RequestBody TaoDonHangRequest request,
-            HttpServletRequest servletRequest
+            HttpServletRequest servletRequest,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
-        String clientIp = servletRequest.getHeader("X-Forwarded-For");
-        if (clientIp == null || clientIp.isEmpty()) {
-            clientIp = servletRequest.getRemoteAddr();
-        }
+        String clientIp = servletRequest.getRemoteAddr();
         KetQuaDatHangResponse response;
         try {
-            response = donHangService.taoDonHangCod(request, clientIp);
+            response = khachHang == null
+                    ? donHangService.taoDonHangCod(request, clientIp)
+                    : donHangService.taoDonHangCod(request, clientIp, khachHang.getId());
         } catch (DataIntegrityViolationException loi) {
             if (!(loi.getMostSpecificCause() instanceof SQLException sql) || !"23505".equals(sql.getSQLState())) {
                 throw loi;
             }
             // Transaction tạo đơn đã rollback. Đọc kết quả đã commit của yêu cầu gửi đồng thời.
-            response = donHangService.layDonDaDat(request).orElseThrow(() -> loi);
+            response = (khachHang == null
+                    ? donHangService.layDonDaDat(request)
+                    : donHangService.layDonDaDat(request, khachHang.getId())).orElseThrow(() -> loi);
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(PhanHoiApi.thanhCong(response));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(PhanHoiApi.thanhCong(response));
     }
 
     /**
@@ -108,13 +120,14 @@ public class DonHangCongKhaiController {
     @GetMapping("/don-hang/tra-cuu")
     public ResponseEntity<PhanHoiApi<TraCuuBillResponse>> traCuuBill(
             @RequestParam(name = "token", required = false) String token,
-            @RequestParam(name = "maDonHang", required = false) String maDonHang
+            @RequestParam(name = "maDonHang", required = false) String maDonHang,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khachHang
     ) {
         if (token == null || token.isBlank()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore())
                     .body(PhanHoiApi.thatBai("CAN_QUYEN_XEM_BILL", "Vui lòng mở liên kết hoặc quét mã QR trên Bill để xem đơn hàng."));
         }
-        TraCuuBillResponse bill = donHangService.traCuuBillCongKhai(token, maDonHang);
+        TraCuuBillResponse bill = donHangService.traCuuBillCongKhai(token, maDonHang, khachHang == null ? null : khachHang.getId());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(bill));
     }
 
@@ -125,15 +138,9 @@ public class DonHangCongKhaiController {
                 .body(PhanHoiApi.thatBai("LIEN_HE_DE_HUY_DON", "Vui lòng liên hệ cửa hàng để yêu cầu hủy đơn."));
     }
 
-    /**
-     * FR-020, FR-021, D-03: Gửi nhận xét sản phẩm có xác minh số điện thoại 10 chữ số
-     */
     @PostMapping("/nhan-xet")
-    public ResponseEntity<PhanHoiApi<Void>> guiNhanXet(
-            @Valid @RequestBody GuiNhanXetRequest request
-    ) {
-        donHangService.guiNhanXetKhachHang(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(PhanHoiApi.thanhCong(null, "Gửi nhận xét thành công, cảm ơn bạn đã đóng góp ý kiến!"));
+    public ResponseEntity<PhanHoiApi<Void>> guiNhanXet() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(PhanHoiApi.thatBai("CAN_TAI_KHOAN", "Hãy gửi nhận xét từ Đơn hàng của tôi."));
     }
 }

@@ -20,7 +20,7 @@ import { useGioHangStore } from '@/stores/gioHang'
 
 import AnhBaoBi from '@/components/AnhBaoBi.vue'
 import CauChuyenNguonGoc from '@/components/CauChuyenNguonGoc.vue'
-import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom } from '@/utils/baoBi'
 
 const route = useRoute()
 const router = useRouter()
@@ -174,7 +174,6 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
             <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Chưa có ảnh sản phẩm</span></div>
           </figure>
 
-          <p v-if="laAnhMinhHoaAi(anhChinh)" class="small text-muted mb-2">Ảnh bao bì minh họa AI</p>
           <div
             v-if="danhSachAnh.length > 1"
             class="d-flex gap-2 overflow-auto"

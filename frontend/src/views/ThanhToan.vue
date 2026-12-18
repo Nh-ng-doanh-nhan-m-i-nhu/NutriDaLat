@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { ref, computed, inject, onMounted, watch } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
   Truck,
   ShieldCheck,
@@ -16,15 +16,21 @@ import {
   ExternalLink,
 } from 'lucide-vue-next'
 import { useGioHangStore } from '@/stores/gioHang'
-import { anhTrongGio, laAnhMinhHoaAi, tenTrongGio } from '@/utils/baoBi'
+import { useTaiKhoanKhachStore } from '@/stores/taiKhoanKhach'
+import { anhTrongGio, tenTrongGio } from '@/utils/baoBi'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
+const moBangDangNhap = inject('moBangDangNhap')
 const router = useRouter()
+const route = useRoute()
 const gioHangStore = useGioHangStore()
+const taiKhoanKhach = useTaiKhoanKhachStore()
 
 // Dữ liệu biểu mẫu
 const hoTen = ref('')
 const soDienThoai = ref('')
+const emailNhanXacNhan = ref('')
+const oEmailNhanXacNhan = ref(null)
 const tinhThanhId = ref('')
 const phuongXaId = ref('')
 const diaChiChiTiet = ref('')
@@ -37,14 +43,30 @@ const dangTaiDiaChi = ref(false)
 
 // Thông tin báo giá vận chuyển Hybrid (M-04, DB-D13, DB-D14)
 const dangTinhCuoc = ref(false)
-const thongTinBaoGia = ref(null)
+const baoGia = ref(null)
+const hangDaChon = ref('')
 const loiBaoGia = ref('')
+const maLuaChon = (gia) => gia ? [gia.maHangVanChuyen, gia.maDichVuVanChuyen].join(':') : ''
+const cacLuaChonVanChuyen = computed(() => baoGia.value?.danhSachLuaChon ?? [])
+const thongTinBaoGia = computed(() => cacLuaChonVanChuyen.value.find(gia => maLuaChon(gia) === hangDaChon.value) ?? baoGia.value)
+const dongHang = computed(() => gioHangStore.danhSachMuc.map(({ bienTheId, soLuong }) => ({ bienTheId, soLuong })))
+let yeuCauDatHangTruoc = null
 
 // Trạng thái đặt hàng
 const dangGuiDon = ref(false)
 const thongBaoLoi = ref('')
 const xungDotGiaCuoc = ref(false)
 const phuongThucThanhToan = ref('COD')
+const cacCongThanhToan = ref([])
+const thanhToanOnline = computed(() => phuongThucThanhToan.value !== 'COD')
+const nhanTongThanhToan = computed(() =>
+  thanhToanOnline.value ? 'Tổng thanh toán online' : 'Tổng tiền khi nhận hàng',
+)
+const nhanNutDatHang = computed(() => {
+  if (!thanhToanOnline.value) return 'Đặt hàng COD'
+  const ten = cacCongThanhToan.value.find(cong => cong.ma === phuongThucThanhToan.value)?.ten
+  return ten ? 'Đặt hàng · ' + ten : 'Đặt hàng và tiếp tục thanh toán'
+})
 
 // Tính tổng tiền thanh toán cuối cùng
 const tongCod = computed(() => {
@@ -111,35 +133,44 @@ watch(tinhThanhId, (moi) => {
   danhSachPhuongXa.value = []
   phuongXaId.value = ''
   dangTinhCuoc.value = false
-  thongTinBaoGia.value = null
+  baoGia.value = null
+  hangDaChon.value = ''
+  loiBaoGia.value = ''
   taiDanhSachPhuongXa(moi)
 })
 
 let cacLanBaoGia = 0
-watch([phuongXaId, diaChiChiTiet], () => {
+watch([phuongXaId, diaChiChiTiet, phuongThucThanhToan, dongHang], (_, __, onCleanup) => {
   cacLanBaoGia++
-  thongTinBaoGia.value = null
-  if (tinhThanhId.value && phuongXaId.value) {
-    tinhPhiVanChuyen()
-  }
+  baoGia.value = null
+  loiBaoGia.value = ''
+  dangTinhCuoc.value = Boolean(tinhThanhId.value && phuongXaId.value && diaChiDayDuHopLe.value && dongHang.value.length)
+  if (!dangTinhCuoc.value) return
+  const henGio = setTimeout(tinhPhiVanChuyen, 350)
+  onCleanup(() => clearTimeout(henGio))
 })
 
 async function tinhPhiVanChuyen() {
-  if (!tinhThanhId.value || !phuongXaId.value) return
+  if (!diaChiDayDuHopLe.value || !dongHang.value.length) return
   const lanNay = ++cacLanBaoGia
   dangTinhCuoc.value = true
   loiBaoGia.value = ''
-  xungDotGiaCuoc.value = false
   try {
     const res = await goiApi('/cong-khai/van-chuyen/bao-gia', {
       method: 'POST',
       body: JSON.stringify({
         tinhThanhId: Number(tinhThanhId.value),
         phuongXaId: Number(phuongXaId.value),
-        diaChiChiTiet: diaChiChiTiet.value?.trim() || 'Nội thành',
+        diaChiChiTiet: diaChiChiTiet.value.trim(),
+        phuongThucThanhToan: phuongThucThanhToan.value,
+        danhSachDongHang: dongHang.value,
       }),
     })
-    if (lanNay === cacLanBaoGia) thongTinBaoGia.value = res?.duLieu || null
+    if (lanNay !== cacLanBaoGia) return
+    baoGia.value = res?.duLieu || null
+    if (!cacLuaChonVanChuyen.value.some(gia => maLuaChon(gia) === hangDaChon.value)) {
+      hangDaChon.value = maLuaChon(baoGia.value)
+    }
   } catch (err) {
     if (lanNay === cacLanBaoGia) loiBaoGia.value = err.message || 'Không thể tính cước vận chuyển cho địa chỉ này.'
   } finally {
@@ -148,6 +179,7 @@ async function tinhPhiVanChuyen() {
 }
 
 async function xacNhanDatHang() {
+  if (dangGuiDon.value || dangTinhCuoc.value) return
   thongBaoLoi.value = ''
   xungDotGiaCuoc.value = false
 
@@ -171,6 +203,11 @@ async function xacNhanDatHang() {
     return
   }
 
+  if (oEmailNhanXacNhan.value && !oEmailNhanXacNhan.value.checkValidity()) {
+    oEmailNhanXacNhan.value.reportValidity()
+    return
+  }
+
   // Validate địa chỉ
   if (!tinhThanhId.value || !phuongXaId.value || !diaChiChiTiet.value.trim()) {
     thongBaoLoi.value = 'Vui lòng chọn Tỉnh/Thành, Phường/Xã và nhập địa chỉ chi tiết số nhà, tên đường.'
@@ -184,16 +221,13 @@ async function xacNhanDatHang() {
   }
 
   dangGuiDon.value = true
+  const laThanhVien = taiKhoanKhach.daDangNhap
 
   try {
-    const khoaIdempotency = typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `idemp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
-
     const payload = {
-      khoaIdempotency,
       hoTenNguoiNhan: hoTen.value.trim(),
       soDienThoai: sdtChuanHoa,
+      emailNhanXacNhan: emailNhanXacNhan.value.trim() || undefined,
       tinhThanhId: Number(tinhThanhId.value),
       phuongXaId: Number(phuongXaId.value),
       diaChiChiTiet: diaChiChiTiet.value.trim(),
@@ -202,33 +236,31 @@ async function xacNhanDatHang() {
       tongCodXacNhan: tongCod.value,
       maKhuyenMai: gioHangStore.thongTinVoucher?.maKhuyenMai || null,
       phuongThucThanhToan: phuongThucThanhToan.value,
-      danhSachDongHang: gioHangStore.danhSachMuc.map((m) => ({
-        bienTheId: m.bienTheId,
-        soLuong: m.soLuong,
-      })),
+      danhSachDongHang: dongHang.value,
+    }
+    const noiDung = JSON.stringify(payload)
+    if (yeuCauDatHangTruoc?.noiDung !== noiDung) {
+      const khoa = globalThis.crypto?.randomUUID?.() ?? `idemp-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      yeuCauDatHangTruoc = { noiDung, khoa }
     }
 
     const res = await goiApi('/cong-khai/don-hang', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, khoaIdempotency: yeuCauDatHangTruoc.khoa }),
     })
 
     if (res?.duLieu?.maDonHang) {
       // Đặt hàng thành công!
       const billToken = res.duLieu.billToken || ''
       const maDonHang = res.duLieu.maDonHang
+      await router.push({
+        name: 'tra-cuu-don-hang',
+        query: laThanhVien
+          ? { donCuaToi: maDonHang, datThanhCong: 'true' }
+          : { token: billToken || undefined, maDonHang, datThanhCong: 'true' },
+      })
       gioHangStore.lamTrongGio()
       gioHangStore.goBoVoucher()
-
-      // Dự án mặc định 100% COD đồng kiểm
-      router.push({
-        path: '/tra-cuu-don-hang',
-        query: {
-          token: billToken,
-          maDonHang: maDonHang,
-          datThanhCong: 'true',
-        },
-      })
     }
   } catch (err) {
     if (err instanceof LoiApi && err.maTrangThai === 409) {
@@ -249,6 +281,9 @@ onMounted(() => {
     router.replace('/gio-hang')
   } else {
     taiDanhSachTinhThanh()
+    goiApi('/cong-khai/thanh-toan/phuong-thuc')
+      .then((res) => { cacCongThanhToan.value = res.duLieu || [] })
+      .catch(() => { cacCongThanhToan.value = [] })
   }
 })
 </script>
@@ -263,7 +298,14 @@ onMounted(() => {
           <span aria-current="step">Thanh toán</span>
         </nav>
         <h1 class="tieu-de-cua-hang mb-2">Thanh toán</h1>
-        <p class="mo-ta-cua-hang">Điền địa chỉ để xem phí giao hàng. Bạn thanh toán khi nhận hàng.</p>
+        <p class="mo-ta-cua-hang">Điền thông tin giao hàng và chọn phương thức thanh toán.</p>
+        <p v-if="!taiKhoanKhach.daDangNhap" class="small mb-0">
+          Bạn có thể mua hàng không cần tài khoản.
+          <button type="button" class="btn btn-link align-baseline p-0 border-0 text-success"
+            aria-controls="bang-dang-nhap" @click="moBangDangNhap($event.currentTarget)">
+            Đăng nhập hoặc đăng ký
+          </button> để lưu đơn vào tài khoản.
+        </p>
       </div>
 
       <div class="row g-4">
@@ -329,8 +371,14 @@ onMounted(() => {
                     />
                   </div>
                   <small class="text-muted" style="font-size: 0.72rem;">
-                    Bưu tá sẽ gọi số này trước khi giao hàng và nhận tiền COD.
+                    Bưu tá sẽ gọi số này trước khi giao hàng.
                   </small>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label fw-semibold small" for="email-nhan-xac-nhan">Email nhận xác nhận (không bắt buộc)</label>
+                  <input id="email-nhan-xac-nhan" ref="oEmailNhanXacNhan" v-model="emailNhanXacNhan"
+                    type="email" autocomplete="email" maxlength="254" class="form-control" />
                 </div>
 
                 <!-- Tỉnh / Thành phố -->
@@ -430,7 +478,7 @@ onMounted(() => {
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 extra-small text-muted">
                       <span>✓ Đóng gói tại Xưởng Đà Lạt / Showroom Hải Phòng</span>
-                      <span class="text-success fw-semibold">Được đồng kiểm hàng trước khi thanh toán COD</span>
+                      <span v-if="thongTinBaoGia?.maHangVanChuyen === 'NOI_BO'" class="text-success fw-semibold">Được đồng kiểm hàng trước khi thanh toán COD</span>
                     </div>
                   </div>
                 </div>
@@ -458,14 +506,14 @@ onMounted(() => {
                 />
                 <label for="cod" class="form-check-label w-100 cursor-pointer">
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <span class="fw-bold text-success fs-6">Thanh toán tiền mặt khi nhận hàng (COD)</span>
-                    <span class="badge bg-success-subtle text-success border border-success">Đồng kiểm 100%</span>
+                    <span class="fw-bold text-success fs-6">Thanh toán khi nhận hàng (COD)</span>
+                    <span v-if="thongTinBaoGia?.maHangVanChuyen === 'NOI_BO'" class="badge bg-success-subtle text-success border border-success">Đồng kiểm</span>
                   </div>
                   <p class="text-muted small mb-2 mt-1">
-                    Quý khách nhận kiện hàng, được quyền mở kiểm tra đúng sản phẩm, tem niêm phong và hóa đơn trước khi thanh toán tiền mặt cho bưu tá shipper.
+                    Thanh toán cho nhân viên giao hàng khi nhận kiện. Điều kiện đồng kiểm tùy theo dịch vụ vận chuyển.
                   </p>
                   <div class="d-flex flex-wrap gap-3 pt-2 border-top border-light-subtle extra-small text-muted">
-                    <span class="d-inline-flex align-items-center gap-1 text-success fw-medium">
+                    <span v-if="thongTinBaoGia?.maHangVanChuyen === 'NOI_BO'" class="d-inline-flex align-items-center gap-1 text-success fw-medium">
                       <CheckCircle2 :size="14" /> Kiểm tra hàng trước khi trả tiền
                     </span>
                     <span class="d-inline-flex align-items-center gap-1 text-success fw-medium">
@@ -478,13 +526,31 @@ onMounted(() => {
                 </label>
               </div>
             </div>
+            <fieldset v-if="cacCongThanhToan.length" class="mt-4">
+              <legend class="h6 fw-semibold mb-2">Thanh toán online</legend>
+              <div v-for="cong in cacCongThanhToan" :key="cong.ma" class="p-3 mb-2 border rounded-3 bg-white">
+              <div class="d-flex align-items-start gap-3">
+                <input :id="cong.ma.toLowerCase()" v-model="phuongThucThanhToan" type="radio"
+                  name="pttt" :value="cong.ma" class="form-check-input mt-1" />
+                <label :for="cong.ma.toLowerCase()" class="form-check-label w-100 cursor-pointer">
+                  <span class="fw-bold text-success fs-6">{{ cong.ten }}</span>
+                  <span class="d-block small text-muted mt-1">
+                    {{ cong.moPhong ? 'Mã QR chỉ dùng thử. Vui lòng không chuyển tiền.'
+                      : cong.ma === 'VIETQR' ? 'Dùng ứng dụng ngân hàng để chuyển khoản theo số tiền và mã đơn.'
+                      : 'Hoàn tất giao dịch trên cổng thanh toán đã chọn.' }}
+                  </span>
+                </label>
+              </div>
+              </div>
+            </fieldset>
           </div>
         </div>
 
-        <!-- Cột Tóm tắt đơn hàng & Cước vận chuyển Real-time -->
+        <!-- Cột tóm tắt đơn hàng và thanh toán -->
         <div class="col-12 col-lg-5">
           <div class="card card-bo-goc p-4 khoi-thanh-toan-don">
             <h2 class="mb-3">Đơn hàng của bạn</h2>
+            <div>
 
             <!-- Danh sách rút gọn các sản phẩm -->
             <div class="d-flex flex-column gap-2 mb-3 max-h-240 overflow-auto pe-1">
@@ -508,7 +574,6 @@ onMounted(() => {
                     <small class="text-muted d-block" style="font-size: 0.72rem;">
                       {{ item.tenBienThe }} &times; {{ item.soLuong }}
                     </small>
-                    <small v-if="laAnhMinhHoaAi(anhTrongGio(item))" class="text-muted d-block">Ảnh minh họa AI</small>
                   </div>
                 </div>
                 <span class="fw-bold small">
@@ -544,11 +609,29 @@ onMounted(() => {
               </div>
             </div>
 
+            <div v-if="taiKhoanKhach.daDangNhap && cacLuaChonVanChuyen.length > 1" class="mb-3">
+              <label for="checkout-hang-van-chuyen" class="form-label small fw-semibold">Đơn vị vận chuyển</label>
+              <select id="checkout-hang-van-chuyen" v-model="hangDaChon" class="form-select form-select-sm" :disabled="dangGuiDon || dangTinhCuoc">
+                <option v-for="gia in cacLuaChonVanChuyen" :key="maLuaChon(gia)" :value="maLuaChon(gia)">
+                  {{ gia.tenHangVanChuyen }} · {{ dinhDangTienVnd(gia.phiVanChuyen) }} · {{ gia.soNgayMin }}–{{ gia.soNgayMax }} ngày
+                </option>
+              </select>
+            </div>
+            <p v-else-if="thongTinBaoGia?.tenHangVanChuyen" class="small text-muted mb-2">
+              {{ taiKhoanKhach.daDangNhap ? thongTinBaoGia.tenHangVanChuyen : 'Cửa hàng chọn đơn vị giao hàng' }}
+              <span v-if="thongTinBaoGia.nguonKhoangCach !== 'API_HANG'"> · Theo biểu phí cửa hàng</span>
+            </p>
+            <div v-if="loiBaoGia" class="small mb-2" role="alert">
+              <p class="text-danger mb-1">{{ loiBaoGia }}</p>
+              <button type="button" class="btn btn-sm nut-phu" :disabled="dangTinhCuoc" @click="tinhPhiVanChuyen">Tính lại phí</button>
+            </div>
+
             <!-- Ước tính thời gian giao -->
             <div v-if="thongTinBaoGia" class="d-flex align-items-center gap-1 text-muted small mb-2 bg-white p-2 rounded border">
               <Clock :size="14" class="text-success flex-shrink-0" />
               <span>
-                Thời gian giao dự kiến: <strong>{{ thongTinBaoGia.soNgayMin }} - {{ thongTinBaoGia.soNgayMax }} ngày làm việc</strong>.
+                {{ thongTinBaoGia.maHangVanChuyen === 'GHTK' ? 'Cửa hàng ước tính' : 'Thời gian giao dự kiến' }}
+                <strong>{{ thongTinBaoGia.soNgayMin }}–{{ thongTinBaoGia.soNgayMax }} {{ thongTinBaoGia.maHangVanChuyen === 'GHTK' ? 'ngày' : 'ngày làm việc' }}</strong>.
               </span>
             </div>
 
@@ -556,7 +639,7 @@ onMounted(() => {
 
             <!-- Tổng tiền thanh toán -->
             <div class="d-flex justify-content-between align-items-baseline mb-4">
-              <span class="fw-bold">Tổng tiền COD nhận hàng:</span>
+              <span class="fw-bold">{{ nhanTongThanhToan }}</span>
               <span class="h3 fw-bold text-success mb-0">
                 {{ dinhDangTienVnd(tongCod) }}
               </span>
@@ -572,13 +655,17 @@ onMounted(() => {
               <span v-if="dangGuiDon" class="spinner-border spinner-border-sm" role="status"></span>
               <CheckCircle2 v-else :size="20" />
               <span v-if="dangGuiDon">Đang xử lý đơn hàng...</span>
-              <span v-else>Đặt hàng COD</span>
+              <span v-else>{{ nhanNutDatHang }}</span>
             </button>
 
             <div class="text-center mt-3">
               <small class="text-muted" style="font-size: 0.75rem;">
-                Nhân viên chăm sóc khách hàng NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn và tiến hành đóng gói.
+                {{ phuongThucThanhToan === 'VIETQR'
+                  ? 'Mã chuyển khoản sẽ có trong phần Đơn hàng của bạn sau khi đặt.'
+                  : thanhToanOnline ? 'Bạn sẽ nhận được liên kết thanh toán sau khi tạo đơn.'
+                  : 'Nhân viên NutriDaLat sẽ liên hệ qua điện thoại để xác nhận đơn.' }}
               </small>
+            </div>
             </div>
           </div>
         </div>
@@ -619,5 +706,5 @@ onMounted(() => {
 .thanh-toan .form-control, .thanh-toan .form-select { border-color:#bfc9be; }
 .thanh-toan .form-control:focus, .thanh-toan .form-select:focus { border-color:#4a7655; box-shadow:0 0 0 3px #244f381a; }
 
-.thanh-toan .khoi-thanh-toan-don img { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
+.thanh-toan .anh-san-pham-checkout { width: 56px !important; height: 56px !important; object-fit: contain !important; background: var(--nen-the); }
 </style>

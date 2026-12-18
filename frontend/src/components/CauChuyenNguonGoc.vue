@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { baoBiTheoNhom, laAnhMinhHoaAi } from '@/utils/baoBi'
+import { baoBiTheoNhom } from '@/utils/baoBi'
 
 const props = defineProps({
   nhom: { type: String, required: true },
@@ -30,7 +30,7 @@ const canh = computed(() => props.nhom === 'ca-phe-cau-dat'
   <section v-if="baoBi" class="chuyen-nguon-goc" aria-labelledby="ten-chuyen">
     <header>
       <h2 id="ten-chuyen">Câu chuyện nguồn gốc</h2>
-      <p>{{ baoBi.ten }} · {{ laAnhMinhHoaAi(src) ? 'Đồ họa và ảnh bao bì minh họa AI' : 'Minh họa bằng đồ họa và bao bì đại diện' }}</p>
+      <p>{{ baoBi.ten }}</p>
     </header>
     <ol>
       <li v-for="muc in canh" :key="muc.ten" class="canh">

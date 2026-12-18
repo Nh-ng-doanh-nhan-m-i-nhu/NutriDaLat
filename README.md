@@ -9,6 +9,17 @@ NutriDaLat là đồ án tốt nghiệp của nhóm 5 sinh viên, tập trung x�
 
 Dự án hướng đến việc xây dựng một hệ thống có khả năng triển khai thực tế, hỗ trợ khách hàng mua sắm thuận tiện và giúp doanh nghiệp quản lý hoạt động kinh doanh hiệu quả.
 
+## Chạy bản bảo vệ trên Windows
+
+1. Cài Git, Java 21, Maven và Node.js 22.
+2. Sau khi PR bảo vệ được duyệt và gộp, clone kho này từ `main` và ghi SHA bằng `git rev-parse HEAD`. Nếu đang kiểm thử một PR, dùng đúng nhánh và SHA ghi trong PR, không dùng bản đang sửa dở.
+3. Làm theo đúng [lệnh chạy backend và frontend](docs/09-trien-khai/demo-bao-ve-hp19.md#chạy-backend-và-frontend). Chờ backend khởi tạo xong dữ liệu mẫu trước khi mở web.
+4. Mở [cửa hàng](http://localhost:1573/), [quản trị đơn hàng](http://localhost:1573/admin?tab=don-hang) hoặc [quản trị kho](http://localhost:1573/admin?tab=kho). Nếu đổi máy, dựng lại từ cùng SHA thay vì sao chép thư mục làm việc.
+
+Bản chạy thử dùng dữ liệu mẫu H2 trong bộ nhớ, VietQR mô phỏng và vận chuyển do cửa hàng quản lý. Đơn phát sinh trong phiên không được giữ khi khởi động lại backend. Hình bao bì hiện có gồm ảnh minh họa tạo bằng AI, không phải bằng chứng ảnh sản phẩm thật. Không dùng tài khoản hoặc dịch vụ thanh toán thật khi demo.
+
+Xem [bảng việc và bằng chứng đóng góp HP-19](docs/09-trien-khai/bang-dong-gop-hp19.md).
+
 ## 1. Mục tiêu dự án
 
 - Xây dựng website thương mại điện tử responsive.
@@ -129,7 +140,7 @@ Dự án định hướng áp dụng:
 
 Các biện pháp trên là yêu cầu thiết kế và triển khai, không phải xác nhận rằng chúng đã được hoàn thành.
 
-## 7. Cấu trúc dự án dự kiến
+## 7. Cấu trúc dự án
 
 NutriDaLat/
 ├── frontend/
@@ -138,7 +149,7 @@ NutriDaLat/
 ├── .gitignore
 └── README.md
 
-Các thư mục frontend, backend và docs sẽ được tạo trong các giai đoạn tiếp theo.
+Mã nguồn giao diện nằm trong `frontend/`, dịch vụ và migration nằm trong `backend/`, tài liệu vận hành nằm trong `docs/`.
 
 ## 8. Quy tắc đặt tên
 
@@ -205,33 +216,11 @@ Phong cách: Tự nhiên, tinh tế, hiện đại và mang bản sắc Đà L�
 
 Dự án được thực hiện bởi nhóm 5 sinh viên.
 
-Hiện có 4 thành viên tham gia GitHub Organization. Thành viên thứ 5 sẽ được bổ sung sau.
-
-Vai trò và nhiệm vụ cụ thể sẽ được cập nhật trong tài liệu phân công chính thức.
+Chi tiết đầu việc và cách kiểm chứng xem trong bảng đóng góp ở trên.
 
 ## 12. Trạng thái phát triển
 
-Dự án đang trong giai đoạn thiết lập nền tảng và chuẩn hóa tài liệu.
-
-Đã thực hiện:
-- Tạo GitHub Organization.
-- Tạo repository Private.
-- Tạo nhóm phát triển trên GitHub.
-- Thiết lập nhánh main và develop.
-- Thiết lập .gitignore.
-- Cấu hình phương thức Pull Request.
-- Tạo Ruleset protect-main (chưa được thực thi trên gói GitHub hiện tại).
-
-Đang thực hiện:
-- Chuẩn hóa tài liệu dự án.
-- Thiết lập quy trình làm việc nhóm và bảo mật.
-
-Chưa xác nhận hoàn thành:
-- Khởi tạo Frontend và Backend mới.
-- Thiết kế database và migrations.
-- Phát triển chức năng nghiệp vụ.
-- Kiểm thử hệ thống.
-- Triển khai website.
+Có bản chạy thử local. Việc đạt kiểm thử trên máy phát triển không thay cho kiểm thử tích hợp trên SHA được duyệt, và không đồng nghĩa với triển khai thực tế.
 
 ---
 

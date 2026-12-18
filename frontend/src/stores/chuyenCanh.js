@@ -18,10 +18,10 @@ export const useChuyenCanhStore = defineStore('chuyenCanh', () => {
     vuaChuyenVao.value = true
 
     // Điều hướng sang trang đích ngay khi màn hình đang được che kín
-    await router.push(dichDen)
+    await router.replace(dichDen)
 
     // Chờ thời lượng quét mở hoàn tất (~1100ms)
-    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await new Promise((resolve) => setTimeout(resolve, 270))
 
     // Kết thúc chuyển cảnh, gỡ bỏ lớp phủ
     dangChuyenCanh.value = false
