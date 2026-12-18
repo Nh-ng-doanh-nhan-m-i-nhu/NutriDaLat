@@ -226,6 +226,23 @@ public class QuanTriSanPhamController {
         return ResponseEntity.ok(PhanHoiApi.thanhCong(page));
     }
 
+    @GetMapping("/ton-kho/{bienTheId}/lich-su")
+    @PreAuthorize("hasAuthority('TON_KHO_XEM')")
+    public ResponseEntity<PhanHoiApi<Page<BienDongKhoDto>>> lichSuTonKho(
+            @PathVariable Long bienTheId,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "20") int kichThuoc) {
+        var pageable = PageRequest.of(Math.max(0, trang), Math.max(1, Math.min(50, kichThuoc)));
+        var lichSu = tonKhoRepository.findByBienTheSanPhamIdOrderByCreatedAtDescIdDesc(bienTheId, pageable)
+                .map(bd -> new BienDongKhoDto(bd.getId(), bd.getCreatedAt(), bd.getLoaiBienDong(), bd.getLyDo(),
+                        bd.getSoLuongThayDoi(), bd.getTonSau(), bd.getActorTaiKhoanId(),
+                        bd.getActor() == null ? null : bd.getActor().getHoTen()));
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(lichSu));
+    }
+
+    public record BienDongKhoDto(Long id, OffsetDateTime thoiDiem, String loaiBienDong, String lyDo,
+                                Integer soLuongThayDoi, Integer tonSau, Long actorId, String actorHoTen) {}
+
     @PostMapping("/ton-kho/dieu-chinh")
     @PreAuthorize("hasAuthority('TON_KHO_DIEU_CHINH')")
     @Transactional

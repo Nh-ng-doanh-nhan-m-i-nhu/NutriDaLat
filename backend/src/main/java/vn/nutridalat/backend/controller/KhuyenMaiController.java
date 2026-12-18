@@ -1,6 +1,9 @@
 package vn.nutridalat.backend.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.CacheControl;
+import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,19 +32,20 @@ public class KhuyenMaiController {
     @GetMapping("/cong-khai/khuyen-mai/kiem-tra")
     public ResponseEntity<PhanHoiApi<KiemTraKhuyenMaiResponse>> kiemTra(
             @RequestParam("ma") String ma,
-            @RequestParam("tongTienHang") BigDecimal tongTienHang
+            @RequestParam("tongTienHang") BigDecimal tongTienHang,
+            @AuthenticationPrincipal TaiKhoanKhachHangPrincipal khach
     ) {
-        KiemTraKhuyenMaiResponse res = khuyenMaiService.kiemTraVaTinhGiamGia(ma, tongTienHang);
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(res));
+        KiemTraKhuyenMaiResponse res = khuyenMaiService.kiemTraVaTinhGiamGia(ma, tongTienHang, khach != null);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(res));
     }
 
     /**
      * API công khai: Xem danh sách các voucher đang có hiệu lực cho khách hàng chọn
      */
     @GetMapping("/cong-khai/khuyen-mai/hieu-luc")
-    public ResponseEntity<PhanHoiApi<List<KhuyenMaiDto>>> danhSachHieuLuc() {
-        List<KhuyenMaiDto> list = khuyenMaiService.layDanhSach(true);
-        return ResponseEntity.ok(PhanHoiApi.thanhCong(list));
+    public ResponseEntity<PhanHoiApi<List<KhuyenMaiDto>>> danhSachHieuLuc(@AuthenticationPrincipal TaiKhoanKhachHangPrincipal khach) {
+        List<KhuyenMaiDto> list = khuyenMaiService.layDanhSach(true, khach != null);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PhanHoiApi.thanhCong(list));
     }
 
     /**

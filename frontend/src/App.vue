@@ -1,19 +1,19 @@
 <script setup>
-import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { computed, provide, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import DauTrang from '@/components/DauTrang.vue'
 import ChanTrang from '@/components/ChanTrang.vue'
 import HoTroChatWidget from '@/components/HoTroChatWidget.vue'
-import ChuyenCanhDangNhap from '@/components/ChuyenCanhDangNhap.vue'
 
 const route = useRoute()
+const dauTrang = ref(null)
+provide('moBangDangNhap', nutMo => dauTrang.value?.moBangDangNhap(nutMo))
 const tienDoCuon = ref(0)
 let quanSatCuon = null
 
 // Trang đăng nhập và các trang quản trị nội bộ không hiển thị header/footer của khách hàng
 const anDauChanTrang = computed(() => {
-  const p = route.path || ''
-  return p === '/login' || p.startsWith('/admin') || p.startsWith('/nv') || p.startsWith('/quan-tri')
+  return Boolean(route.meta.noiBo || route.meta.chiCanDangNhap)
 })
 
 watch(anDauChanTrang, laNoiBo => {
@@ -84,11 +84,8 @@ onUnmounted(() => {
       :style="{ width: `${tienDoCuon}%` }"
     ></div>
 
-    <!-- Hiệu ứng chuyển cảnh điện ảnh toàn màn hình sau khi đăng nhập thành công -->
-    <ChuyenCanhDangNhap />
-
-    <DauTrang v-if="!anDauChanTrang" />
-    <div class="flex-grow-1" :role="route.path === '/login' || route.path === '/nv' ? 'main' : undefined">
+    <DauTrang v-if="!anDauChanTrang" ref="dauTrang" />
+    <div class="flex-grow-1" :role="route.path === '/nv' ? 'main' : undefined">
       <RouterView />
     </div>
     <ChanTrang v-if="!anDauChanTrang" />

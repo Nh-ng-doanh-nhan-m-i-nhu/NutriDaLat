@@ -38,8 +38,25 @@ public class JwtService {
         return Jwts.builder()
                 .subject(principal.getUsername())
                 .claim("userId", principal.getId())
+                .claim("accountType", "NOI_BO")
                 .claim("hoTen", principal.getHoTen())
                 .claim("authorities", authorities)
+                .claim("accountVersion", principal.getUpdatedAt() == null
+                        ? 0L : principal.getUpdatedAt().toInstant().toEpochMilli())
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(key)
+                .compact();
+    }
+
+    public String sinhToken(TaiKhoanKhachHangPrincipal principal) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + expirationMs);
+        return Jwts.builder()
+                .subject(principal.getUsername())
+                .claim("userId", principal.getId())
+                .claim("accountType", "KHACH_HANG")
+                .claim("authorities", List.of("ROLE_KHACH_HANG"))
                 .claim("accountVersion", principal.getUpdatedAt() == null
                         ? 0L : principal.getUpdatedAt().toInstant().toEpochMilli())
                 .issuedAt(now)
@@ -55,6 +72,16 @@ public class JwtService {
     public long layPhienBanTaiKhoanTuToken(String token) {
         Number version = parseClaims(token).get("accountVersion", Number.class);
         return version == null ? -1L : version.longValue();
+    }
+
+    public String layLoaiTaiKhoanTuToken(String token) {
+        String accountType = parseClaims(token).get("accountType", String.class);
+        return accountType == null ? "NOI_BO" : accountType;
+    }
+
+    public Long layIdTaiKhoanTuToken(String token) {
+        Number id = parseClaims(token).get("userId", Number.class);
+        return id == null ? null : id.longValue();
     }
 
     public boolean hopLeToken(String token) {

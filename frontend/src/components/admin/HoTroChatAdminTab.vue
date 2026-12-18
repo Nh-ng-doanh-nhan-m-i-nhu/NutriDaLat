@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import {
   MessageSquare,
   Send,
@@ -13,11 +13,35 @@ import {
   AlertCircle,
 } from 'lucide-vue-next'
 import { goiApi } from '@/services/apiClient'
+import { theoDoiHopThuChat, docMocChat, luuMocChat } from '@/services/chatTrucTiep'
 import { useXacThucStore } from '@/stores/xacThuc'
 
 const xacThucStore = useXacThucStore()
 
+const props = defineProps({ dangHien: Boolean })
+const emit = defineEmits(['chuaDoc'])
 const danhSachPhienChat = ref([])
+const mocTin = ref({})
+const khoaDoc = 'nutri-chat-noi-bo-' + xacThucStore.nguoiDung?.id
+const daDoc = ref(docMocChat(khoaDoc))
+const chuaDoc = computed(() => danhSachPhienChat.value.filter(p => (mocTin.value[p] || 0) > (daDoc.value[p] || 0)))
+watch(chuaDoc, (danhSach) => emit('chuaDoc', danhSach.length))
+let dongKenh
+let lanTai = 0
+let lanTaiHopThu = 0
+
+function danhDauDaDoc(phien) {
+  if (!props.dangHien || document.hidden || phien !== phienDuocChon.value) return
+  const moiNhat = Math.max(0, ...danhSachTinNhan.value.filter(t => t.vaiTroNguoiGui === 'KHACH_HANG').map(t => t.id))
+  daDoc.value[phien] = Math.max(moiNhat, daDoc.value[phien] || 0)
+  luuMocChat(khoaDoc, daDoc.value)
+}
+
+function dongBoTinDangMo() {
+  if (props.dangHien && !document.hidden && phienDuocChon.value) chonPhien(phienDuocChon.value, false)
+}
+watch(() => props.dangHien, dongBoTinDangMo)
+
 const phienDuocChon = ref(null)
 const danhSachTinNhan = ref([])
 const dangTaiPhien = ref(false)
@@ -36,14 +60,15 @@ async function cuonXuongCuoi() {
 }
 
 async function taiDanhSachPhienChat() {
+  const lanNay = ++lanTaiHopThu
   dangTaiPhien.value = true
   thongBaoLoi.value = ''
   try {
-    const res = await goiApi('/quan-tri/chat/phien-chat')
-    danhSachPhienChat.value = res?.duLieu || []
-    if (danhSachPhienChat.value.length > 0 && !phienDuocChon.value) {
-      chonPhien(danhSachPhienChat.value[0])
-    }
+    const res = await goiApi('/quan-tri/chat/moc-tin-khach')
+    if (lanNay !== lanTaiHopThu) return
+    danhSachPhienChat.value = (res.duLieu || []).map(muc => muc.phienChatId)
+    mocTin.value = Object.fromEntries((res.duLieu || []).map(muc => [muc.phienChatId, muc.tinMoiNhat]))
+    dongBoTinDangMo()
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể tải danh sách phiên chat'
   } finally {
@@ -51,13 +76,17 @@ async function taiDanhSachPhienChat() {
   }
 }
 
-async function chonPhien(phienId) {
+async function chonPhien(phienId, bangTay = true) {
+  const lanNay = ++lanTai
+  if (phienDuocChon.value !== phienId) danhSachTinNhan.value = []
   phienDuocChon.value = phienId
-  dangTaiTinNhan.value = true
+  dangTaiTinNhan.value = bangTay
   thongBaoLoiChat.value = ''
   try {
-    const res = await goiApi(`/cong-khai/chat/lich-su?phienChatId=${phienId}`)
+    const res = await goiApi(`/quan-tri/chat/lich-su?phienChatId=${encodeURIComponent(phienId)}`)
+    if (lanNay !== lanTai) return
     danhSachTinNhan.value = res?.duLieu || []
+    danhDauDaDoc(phienId)
     cuonXuongCuoi()
   } catch (err) {
     thongBaoLoiChat.value = err.message || 'Lỗi khi tải lịch sử tin nhắn'
@@ -71,21 +100,19 @@ async function guiTraLoi() {
   dangGui.value = true
   thongBaoLoiChat.value = ''
 
-  const tenNhanVien = xacThucStore.nguoiDung?.hoTen || 'Tư vấn viên NutriDaLat'
+  const phienDaGui = phienDuocChon.value
 
   try {
     const res = await goiApi('/quan-tri/chat/tra-loi', {
       method: 'POST',
       body: JSON.stringify({
-        phienChatId: phienDuocChon.value,
-        tenNhanVien: tenNhanVien,
+        phienChatId: phienDaGui,
         noiDung: noiDungTraLoi.value.trim(),
       }),
     })
-    if (res?.duLieu) {
-      danhSachTinNhan.value.push(res.duLieu)
+    if (res?.duLieu && phienDaGui === phienDuocChon.value) {
       noiDungTraLoi.value = ''
-      cuonXuongCuoi()
+      await chonPhien(phienDaGui, false)
     }
   } catch (err) {
     thongBaoLoiChat.value = err.message || 'Lỗi gửi tin nhắn trả lời'
@@ -106,6 +133,12 @@ function dinhDangThoiGian(isoString) {
 
 onMounted(() => {
   taiDanhSachPhienChat()
+  dongKenh = theoDoiHopThuChat(() => xacThucStore.token, taiDanhSachPhienChat)
+  document.addEventListener('visibilitychange', dongBoTinDangMo)
+})
+onBeforeUnmount(() => {
+  dongKenh?.()
+  document.removeEventListener('visibilitychange', dongBoTinDangMo)
 })
 </script>
 
@@ -175,7 +208,8 @@ onMounted(() => {
                 </div>
                 <div class="extra-small text-muted mt-0.5">Khách vãng lai quan tâm sản phẩm</div>
               </div>
-              <div v-if="phienDuocChon === phien" class="active-dot"></div>
+              <span v-if="chuaDoc.includes(phien)" class="admin-badge admin-badge-warning" role="status">Chưa đọc</span>
+              <div v-else-if="phienDuocChon === phien" class="active-dot"></div>
             </button>
 
             <div v-if="danhSachPhienChat.length === 0 && !dangTaiPhien" class="p-5 text-center text-muted small">

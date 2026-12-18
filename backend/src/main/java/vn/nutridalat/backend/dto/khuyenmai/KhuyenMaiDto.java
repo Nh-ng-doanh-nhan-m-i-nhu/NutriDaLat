@@ -16,5 +16,6 @@ public record KhuyenMaiDto(
         OffsetDateTime ngayKetThuc,
         Boolean kichHoat,
         boolean hopLeHienTai,
+        boolean chiThanhVien,
         OffsetDateTime createdAt
 ) {}

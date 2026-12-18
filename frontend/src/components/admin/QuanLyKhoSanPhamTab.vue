@@ -9,6 +9,7 @@ import {
   Archive,
   AlertCircle,
   Sliders,
+  History,
   X,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
@@ -23,6 +24,49 @@ const thongBaoLoi = ref('')
 const thongBaoThanhCong = ref('')
 
 const tuKhoa = ref('')
+const bienTheXemLichSu = ref(null)
+const lichSuKho = ref(null)
+const dangTaiLichSu = ref(false)
+const loiLichSu = ref('')
+let lanTaiLichSu = 0
+
+const nhanBienDong = {
+  XUAT_BAN_DON: 'Xuất bán theo đơn',
+  HOAN_TRA_DON_HUY: 'Hoàn tồn do hủy đơn',
+  NHAP_HANG_HOAN_DAT_CHUAN: 'Nhập hàng hoàn đạt chuẩn',
+  NHAP_KHO_MOI: 'Nhập kho',
+  XUAT_HU_HONG: 'Xuất hàng hỏng',
+  DIEU_CHINH_KIEM_KE: 'Điều chỉnh kiểm kê',
+}
+const dinhDangThoiGianKho = new Intl.DateTimeFormat('vi-VN', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
+})
+
+async function taiLichSuKho(trang = 0) {
+  const lanNay = ++lanTaiLichSu
+  dangTaiLichSu.value = true
+  loiLichSu.value = ''
+  try {
+    const { duLieu } = await goiApi(`/quan-tri/ton-kho/${bienTheXemLichSu.value.id}/lich-su?trang=${trang}`)
+    if (lanNay === lanTaiLichSu) lichSuKho.value = duLieu
+  } catch (err) {
+    if (lanNay === lanTaiLichSu) loiLichSu.value = err.message || 'Không tải được lịch sử tồn kho.'
+  } finally {
+    if (lanNay === lanTaiLichSu) dangTaiLichSu.value = false
+  }
+}
+
+function dongMoLichSuKho(bienThe) {
+  if (bienTheXemLichSu.value?.id === bienThe.id) {
+    lanTaiLichSu++
+    bienTheXemLichSu.value = null
+    return
+  }
+  bienTheXemLichSu.value = bienThe
+  lichSuKho.value = null
+  taiLichSuKho()
+}
+
 const boLocTrangThai = ref('tat-ca') // 'tat-ca', 'sap-het', 'het-hang', 'con-hang'
 
 // Modal Điều Chỉnh Tồn Kho (DB-T01, FR-030)
@@ -130,6 +174,7 @@ async function thucHienDieuChinhTonKho() {
     baoThanhCong(`Điều chỉnh tồn kho cho [${bienTheDuocChon.value.sku}] thành công! Đã ghi sổ cái BR-011.`)
     moModalDieuChinh.value = false
     taiDanhSachTonKho()
+    if (bienTheXemLichSu.value?.id === bienTheDuocChon.value.id) taiLichSuKho()
   } catch (err) {
     loiDieuChinh.value = err.message || 'Không thể điều chỉnh tồn kho.'
   } finally {
@@ -319,7 +364,8 @@ onMounted(() => {
                 <p class="extra-small text-muted mb-0">Thử thay đổi từ khóa hoặc bộ lọc trạng thái kho</p>
               </td>
             </tr>
-            <tr v-for="bt in danhSachHienThi" :key="bt.id">
+            <template v-for="bt in danhSachHienThi" :key="bt.id">
+            <tr>
               <td>
                 <span class="fw-semibold text-heading small px-2 py-1 rounded" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
                   {{ bt.sku }}
@@ -368,13 +414,56 @@ onMounted(() => {
                   type="button"
                   class="admin-btn admin-btn-secondary admin-btn-sm"
                   title="Điều chỉnh số lượng tồn kho (BR-011)"
+                  v-if="xacThucStore.coQuyen('TON_KHO_DIEU_CHINH')"
                   @click="moDialogDieuChinh(bt)"
                 >
                   <Sliders :size="13" />
                   <span>Chỉnh kho</span>
                 </button>
+                <button type="button" class="admin-btn admin-btn-subtle admin-btn-sm"
+                  :aria-label="'Lịch sử kho · ' + bt.sku"
+                  :aria-expanded="bienTheXemLichSu?.id === bt.id"
+                  :aria-controls="'lich-su-kho-' + bt.id" @click="dongMoLichSuKho(bt)">
+                  <History :size="13" aria-hidden="true" />
+                  <span>Lịch sử kho</span>
+                </button>
               </td>
             </tr>
+            <tr v-if="bienTheXemLichSu?.id === bt.id" :id="'lich-su-kho-' + bt.id">
+              <td colspan="7" class="p-3">
+                <h3 class="h6 mb-2">Biến động tồn kho · {{ bt.sku }}</h3>
+                <p v-if="dangTaiLichSu" role="status" class="small mb-0">Đang tải lịch sử…</p>
+                <p v-else-if="loiLichSu" role="alert" class="small text-danger mb-0">{{ loiLichSu }}</p>
+                <p v-else-if="!lichSuKho?.content?.length" class="small text-muted mb-0">Chưa ghi nhận biến động cho biến thể này.</p>
+                <template v-else>
+                  <div class="table-responsive">
+                    <table class="admin-table">
+                      <thead><tr><th>Thời điểm</th><th>Lý do</th><th>Thay đổi</th><th>Tồn sau</th><th>Người thực hiện</th></tr></thead>
+                      <tbody>
+                        <tr v-for="muc in lichSuKho.content" :key="muc.id">
+                          <td><time :datetime="muc.thoiDiem">{{ dinhDangThoiGianKho.format(new Date(muc.thoiDiem)) }}</time></td>
+                          <td>
+                            <span>{{ nhanBienDong[muc.loaiBienDong] || muc.loaiBienDong }}</span>
+                            <small v-if="muc.lyDo" class="d-block text-muted">{{ muc.lyDo }}</small>
+                          </td>
+                          <td class="text-nowrap">{{ muc.soLuongThayDoi > 0 ? '+' : '' }}{{ muc.soLuongThayDoi }}</td>
+                          <td>{{ muc.tonSau ?? '—' }}</td>
+                          <td>{{ muc.actorHoTen || (muc.actorId ? '#' + muc.actorId : '—') }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <nav v-if="lichSuKho.totalPages > 1" class="d-flex flex-wrap align-items-center gap-2 mt-2" aria-label="Trang lịch sử kho">
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" :disabled="lichSuKho.first"
+                      @click="taiLichSuKho(lichSuKho.number - 1)">Trang trước</button>
+                    <span class="small">{{ lichSuKho.number + 1 }} / {{ lichSuKho.totalPages }}</span>
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" :disabled="lichSuKho.last"
+                      @click="taiLichSuKho(lichSuKho.number + 1)">Trang sau</button>
+                  </nav>
+                </template>
+              </td>
+            </tr>
+            </template>
           </tbody>
         </table>
       </div>

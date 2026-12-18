@@ -13,6 +13,18 @@ public interface TinNhanChatRepository extends JpaRepository<TinNhanChatEntity, 
 
     boolean existsByPhienChatId(String phienChatId);
 
+    interface MocTinKhach {
+        String getPhienChatId();
+        Long getTinMoiNhat();
+    }
+
+    @Query("""
+            select t.phienChatId as phienChatId, max(t.id) as tinMoiNhat
+            from TinNhanChatEntity t where t.vaiTroNguoiGui = 'KHACH_HANG'
+            group by t.phienChatId order by max(t.id) desc
+            """)
+    List<MocTinKhach> layMocTinKhach();
+
     @Query("SELECT t.phienChatId FROM TinNhanChatEntity t GROUP BY t.phienChatId ORDER BY MAX(t.createdAt) DESC")
     List<String> findRecentPhienChatIds();
 }

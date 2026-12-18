@@ -130,6 +130,7 @@ function moFormTaoMoi() {
     ngayBatDau: now.toISOString().slice(0, 16),
     ngayKetThuc: sau30Ngay.toISOString().slice(0, 16),
     kichHoat: true,
+    chiThanhVien: false,
   }
   moModalLuu.value = true
 }
@@ -150,6 +151,7 @@ function moFormSua(item) {
     ngayBatDau: item.ngayBatDau ? item.ngayBatDau.slice(0, 16) : '',
     ngayKetThuc: item.ngayKetThuc ? item.ngayKetThuc.slice(0, 16) : '',
     kichHoat: item.kichHoat ?? true,
+    chiThanhVien: item.chiThanhVien ?? false,
   }
   moModalLuu.value = true
 }
@@ -183,6 +185,7 @@ async function luuKhuyenMai() {
       ngayBatDau: new Date(formData.value.ngayBatDau).toISOString(),
       ngayKetThuc: new Date(formData.value.ngayKetThuc).toISOString(),
       kichHoat: formData.value.kichHoat,
+      chiThanhVien: formData.value.chiThanhVien,
     }
 
     await goiApi('/quan-tri/khuyen-mai', {
@@ -395,7 +398,7 @@ onMounted(() => {
 
             <!-- Tên & Mô tả -->
             <td>
-              <div class="fw-bold chu-uu-dai">{{ item.tenKhuyenMai }}</div>
+              <div class="fw-bold chu-uu-dai">{{ item.tenKhuyenMai }} <small v-if="item.chiThanhVien" class="text-muted">· Khách có tài khoản</small></div>
               <div class="small text-muted text-truncate mt-0.5" v-if="item.moTa">
                 {{ item.moTa }}
               </div>
@@ -604,6 +607,11 @@ onMounted(() => {
             </div>
 
             <div class="col-12">
+              <label for="pham-vi-voucher" class="form-label small fw-bold">Đối tượng áp dụng</label>
+              <select id="pham-vi-voucher" v-model="formData.chiThanhVien" class="form-select mb-3">
+                <option :value="false">Tất cả khách hàng</option>
+                <option :value="true">Khách có tài khoản</option>
+              </select>
               <div class="form-check form-switch mt-1">
                 <input
                   v-model="formData.kichHoat"

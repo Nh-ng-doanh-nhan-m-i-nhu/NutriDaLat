@@ -17,7 +17,7 @@ function chayQuetMo() {
       { clipPath: 'polygon(0% 0%, 74% 0%, 26% 100%, 0% 100%)', offset: 0.55 },
       { clipPath: offLeft, offset: 1 }
     ], {
-      duration: 1050,
+      duration: 240,
       easing: 'linear',
       fill: 'forwards'
     })
@@ -66,7 +66,7 @@ onMounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(119deg, #103c2b 10%, #426139 52%, #8d7b35 100%);
+  background: linear-gradient(119deg, #f5efe0, #dde8da);
   clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
   will-change: clip-path;
 }

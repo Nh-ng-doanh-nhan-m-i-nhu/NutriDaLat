@@ -61,6 +61,14 @@ public class XuLyLoiToanCuc {
                 )));
     }
 
+    @ExceptionHandler(QuoteTokenHetHanException.class)
+    public ResponseEntity<PhanHoiApi<Map<String, Object>>> xuLyQuoteTokenHetHan(QuoteTokenHetHanException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("QUOTE_TOKEN_HET_HAN", ex.getMessage(), Map.of(
+                        "yeuCauBaoGiaLai", true
+                )));
+    }
+
     @ExceptionHandler(KhongTimThayException.class)
     public ResponseEntity<PhanHoiApi<Void>> xuLyKhongTimThay(KhongTimThayException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -112,6 +120,17 @@ public class XuLyLoiToanCuc {
                     .body(PhanHoiApi.thatBai("EMAIL_DA_DUOC_SU_DUNG", "Email đã được sử dụng."));
         }
         return xuLyLoiHeThong(ex);
+    }
+
+    @ExceptionHandler({
+            org.springframework.web.context.request.async.AsyncRequestTimeoutException.class,
+            org.springframework.web.context.request.async.AsyncRequestNotUsableException.class
+    })
+    public void xuLyKetNoiBatDongBo(Exception ex, jakarta.servlet.http.HttpServletResponse response) {
+        // Kết nối đã đóng hoặc đã gửi header SSE. Không ghi thêm JSON vào luồng.
+        if (!response.isCommitted() && ex instanceof org.springframework.web.context.request.async.AsyncRequestTimeoutException) {
+            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+        }
     }
 
     @ExceptionHandler(Exception.class)

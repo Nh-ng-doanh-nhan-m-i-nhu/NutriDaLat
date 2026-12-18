@@ -62,7 +62,6 @@ async function chonBangPhim(suKien, viTriNut) {
         <span>{{ muc.ten }}</span>
       </button>
     </div>
-    <p class="ghi-chu-anh">Ảnh minh họa AI</p>
   </div>
 </template>
 
@@ -129,7 +128,6 @@ async function chonBangPhim(suKien, viTriNut) {
   font: 550 .75rem/1.1 var(--font-chinh);
 }
 .chon-ke button img { object-fit: cover; border-radius: .2rem; }
-.ghi-chu-anh { margin: 0; padding: 0 .95rem .65rem; color: var(--chu-phu-cua-hang); font-size: .73rem; }
 .chon-ke button:hover { border-color: var(--nhan-cua-hang); }
 .chon-ke button[aria-pressed='true'] { background: var(--nen-phu); border-color: var(--nhan-cua-hang); }
 .chon-ke button:focus-visible, .lien-ket-ke:focus-visible { outline: 2px solid var(--nhan-cua-hang); outline-offset: 2px; }

@@ -26,7 +26,7 @@ public class KhuyenMaiService {
     /**
      * Kiểm tra và tính số tiền giảm giá cho đơn hàng (Áp dụng logic từ Fitfood)
      */
-    public KiemTraKhuyenMaiResponse kiemTraVaTinhGiamGia(String ma, BigDecimal tongTienHang) {
+    public KiemTraKhuyenMaiResponse kiemTraVaTinhGiamGia(String ma, BigDecimal tongTienHang, boolean thanhVien) {
         if (ma == null || ma.isBlank()) {
             return KiemTraKhuyenMaiResponse.thatBai("Vui lòng nhập mã khuyến mãi!");
         }
@@ -38,7 +38,7 @@ public class KhuyenMaiService {
         KhuyenMaiEntity km = repository.findByMaKhuyenMaiIgnoreCase(normalizedCode)
                 .orElse(null);
 
-        if (km == null) {
+        if (km == null || km.isChiThanhVien() && !thanhVien) {
             return KiemTraKhuyenMaiResponse.thatBai("Mã khuyến mãi [" + normalizedCode + "] không tồn tại!");
         }
 
@@ -92,11 +92,16 @@ public class KhuyenMaiService {
     }
 
     public List<KhuyenMaiDto> layDanhSach(Boolean chiHoatDong) {
+        return layDanhSach(chiHoatDong, false);
+    }
+
+    public List<KhuyenMaiDto> layDanhSach(Boolean chiHoatDong, boolean thanhVien) {
         List<KhuyenMaiEntity> list = Boolean.TRUE.equals(chiHoatDong)
                 ? repository.findByKichHoatTrueOrderByCreatedAtDesc()
                 : repository.findAllByOrderByCreatedAtDesc();
         return list.stream()
                 .filter(km -> !Boolean.TRUE.equals(chiHoatDong) || km.isHieuLuc())
+                .filter(km -> !Boolean.TRUE.equals(chiHoatDong) || thanhVien || !km.isChiThanhVien())
                 .map(this::chuyenDto)
                 .toList();
     }
@@ -130,6 +135,7 @@ public class KhuyenMaiService {
         entity.setNgayKetThuc(req.ngayKetThuc());
         entity.setKichHoat(req.kichHoat() != null ? req.kichHoat() : true);
 
+        if (req.chiThanhVien() != null) entity.setChiThanhVien(req.chiThanhVien());
         return chuyenDto(repository.save(entity));
     }
 
@@ -161,6 +167,7 @@ public class KhuyenMaiService {
                 e.getNgayKetThuc(),
                 e.getKichHoat(),
                 e.isHieuLuc(),
+                e.isChiThanhVien(),
                 e.getCreatedAt()
         );
     }

@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { MessageSquare, X, Send, Bot, User, Sparkles, HelpCircle } from 'lucide-vue-next'
 import { goiApi } from '@/services/apiClient'
+import { docMocChat, luuMocChat } from '@/services/chatTrucTiep'
 
 const dangMo = ref(false)
 const dangGui = ref(false)
@@ -9,8 +10,30 @@ const tinNhanNhap = ref('')
 const danhSachTinNhan = ref([])
 const khungTinNhanRef = ref(null)
 
-const TEN_KHOA_PHIEN = 'NDL_CHAT_SESSION_ID'
-const phienChatId = ref('')
+const khoaDoc = 'nutri-chat-khach-da-doc'
+const daDoc = ref(docMocChat(khoaDoc))
+let kenh
+let lanTai = 0
+const chuaDoc = computed(() => danhSachTinNhan.value.filter(tin =>
+  tin.vaiTroNguoiGui === 'TU_VAN_VIEN' && tin.id > (daDoc.value[tin.phienChatId] || 0)).length)
+
+function danhDauDaDoc() {
+  if (!dangMo.value || document.hidden) return
+  for (const tin of danhSachTinNhan.value) {
+    if (tin.vaiTroNguoiGui === 'TU_VAN_VIEN') {
+      daDoc.value[tin.phienChatId] = Math.max(daDoc.value[tin.phienChatId] || 0, tin.id)
+    }
+  }
+  luuMocChat(khoaDoc, daDoc.value)
+}
+
+function moKenh() {
+  kenh?.close()
+  const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+  kenh = new EventSource(base + '/cong-khai/chat/truc-tiep', { withCredentials: true })
+  kenh.addEventListener('san-sang', taiLichSuChat)
+  kenh.addEventListener('co-tin-moi', taiLichSuChat)
+}
 
 const cauHoiGoiY = [
   '☕ Tư vấn cà phê Cầu Đất',
@@ -21,15 +44,6 @@ const cauHoiGoiY = [
   '🎟️ Đang có mã giảm giá nào?',
 ]
 
-function khoiTaoPhienChat() {
-  let ma = localStorage.getItem(TEN_KHOA_PHIEN)
-  if (!ma) {
-    ma = 'CHAT-' + Math.random().toString(36).substring(2, 9).toUpperCase()
-    localStorage.setItem(TEN_KHOA_PHIEN, ma)
-  }
-  phienChatId.value = ma
-}
-
 async function cuonXuongCuoi() {
   await nextTick()
   if (khungTinNhanRef.value) {
@@ -38,12 +52,13 @@ async function cuonXuongCuoi() {
 }
 
 async function taiLichSuChat() {
-  if (!phienChatId.value) return
+  const lanNay = ++lanTai
   try {
-    const res = await goiApi(`/cong-khai/chat/lich-su?phienChatId=${phienChatId.value}`)
-    if (res?.duLieu && Array.isArray(res.duLieu)) {
+    const res = await goiApi('/cong-khai/chat/lich-su')
+    if (lanNay === lanTai && Array.isArray(res?.duLieu)) {
       danhSachTinNhan.value = res.duLieu
-      cuonXuongCuoi()
+      danhDauDaDoc()
+      if (dangMo.value) cuonXuongCuoi()
     }
   } catch (e) {
     console.error('Không thể tải lịch sử chat', e)
@@ -57,33 +72,23 @@ async function guiTinNhan(noiDungTuyChon = null) {
   tinNhanNhap.value = ''
   dangGui.value = true
 
-  // Optimistic UI for customer message
-  danhSachTinNhan.value.push({
-    id: Date.now(),
-    phienChatId: phienChatId.value,
-    tenNguoiGui: 'Bạn',
-    vaiTroNguoiGui: 'KHACH_HANG',
-    noiDung: noiDung,
-    createdAt: new Date().toISOString(),
-  })
-  cuonXuongCuoi()
-
   try {
     const res = await goiApi('/cong-khai/chat/gui-tin-nhan', {
       method: 'POST',
       body: JSON.stringify({
-        phienChatId: phienChatId.value,
         tenNguoiGui: 'Khách hàng',
         noiDung: noiDung,
       }),
     })
-    if (res?.duLieu && Array.isArray(res.duLieu)) {
+    if (Array.isArray(res?.duLieu)) {
+      ++lanTai
       danhSachTinNhan.value = res.duLieu
+      danhDauDaDoc()
+      moKenh()
     }
   } catch (err) {
     danhSachTinNhan.value.push({
       id: Date.now() + 1,
-      phienChatId: phienChatId.value,
       tenNguoiGui: 'Hệ thống',
       vaiTroNguoiGui: 'TRO_LY_AO',
       noiDung: 'Xin lỗi, kết nối tới tư vấn viên bị gián đoạn. Bạn vui lòng thử lại sau ít giây nhé!',
@@ -102,9 +107,8 @@ function chonGoiY(cauHoi) {
 function batTatChat() {
   dangMo.value = !dangMo.value
   if (dangMo.value) {
-    if (danhSachTinNhan.value.length === 0) {
-      taiLichSuChat()
-    }
+    danhDauDaDoc()
+    taiLichSuChat()
     cuonXuongCuoi()
   }
 }
@@ -120,7 +124,13 @@ function dinhDangGio(isoString) {
 }
 
 onMounted(() => {
-  khoiTaoPhienChat()
+  moKenh()
+  document.addEventListener('visibilitychange', danhDauDaDoc)
+})
+onBeforeUnmount(() => {
+  ++lanTai
+  kenh?.close()
+  document.removeEventListener('visibilitychange', danhDauDaDoc)
 })
 </script>
 
@@ -132,11 +142,11 @@ onMounted(() => {
       type="button"
       class="nut-bong-chat d-flex align-items-center gap-2"
       @click="batTatChat"
-      aria-label="Tư vấn"
+      :aria-label="chuaDoc ? 'Tư vấn, có tin chưa đọc' : 'Tư vấn'"
     >
       <div class="bieu-tuong-chat position-relative">
         <MessageSquare :size="24" />
-        <span class="cham-xanh"></span>
+        <span v-if="chuaDoc" class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger" role="status">{{ chuaDoc }}</span>
       </div>
       <span class="chu-goi-y d-none d-sm-inline">Tư vấn</span>
     </button>
@@ -157,7 +167,7 @@ onMounted(() => {
             <div class="text-white-50 extra-small">Tư vấn đặc sản Đà Lạt 24/7</div>
           </div>
         </div>
-        <button type="button" class="btn btn-sm btn-link text-white p-1 text-decoration-none" @click="dangMo = false">
+        <button type="button" class="btn btn-sm btn-link text-white p-1 text-decoration-none" aria-label="Đóng tư vấn" @click="dangMo = false">
           <X :size="20" />
         </button>
       </div>
@@ -233,7 +243,7 @@ onMounted(() => {
         />
         <button
           type="button"
-          class="btn btn-sm btn-success rounded-circle nut-gui-tin d-flex align-items-center justify-content-center shadow-sm"
+          aria-label="Gửi tin nhắn" class="btn btn-sm btn-success rounded-circle nut-gui-tin d-flex align-items-center justify-content-center shadow-sm"
           :disabled="!tinNhanNhap.trim() || dangGui"
           @click="guiTinNhan()"
         >

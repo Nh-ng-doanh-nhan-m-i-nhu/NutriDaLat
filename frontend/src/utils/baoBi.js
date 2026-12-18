@@ -1,17 +1,20 @@
 import anhThuVien from 'virtual:thu-vien-anh-san-pham'
 import { duongDanNoiDung } from './noiDungWebsite'
 
-// Bao bì đại diện nhóm cho các sản phẩm chưa có bộ ảnh riêng.
-export const baoBiTheoNhom = {
-  'tra-da-lat': { src: '/images/bao-tra-nutridalat.webp', ten: 'Trà Đà Lạt' },
-  'ca-phe-cau-dat': { src: '/images/bao-ca-phe-nutridalat.webp', ten: 'Cà phê Cầu Đất' },
-}
+// Không dùng ảnh minh họa dưới dạng ảnh bao bì thật.
+export const anhMinhHoaSanPham = '/images/minh-hoa-san-pham.svg'
+export const baoBiTheoNhom = {}
 
 const anhTheoSanPham = new Map()
 const anhChinhTheoSku = new Map()
+const cacAnhDaXacMinh = new Set()
 const tenGocAnh = { hero: 'Chính diện', angle: 'Góc nghiêng', detail: 'Cận nhãn' }
 
 for (const anh of anhThuVien) {
+  for (const src of [anh.src, anh.srcNho, anh.srcTachNen]) {
+    const url = duongDanNoiDung(src)
+    if (url) cacAnhDaXacMinh.add(url)
+  }
   if (!anhTheoSanPham.has(anh.slug)) anhTheoSanPham.set(anh.slug, new Map())
   const quyCach = anhTheoSanPham.get(anh.slug)
   if (!quyCach.has(anh.sku)) quyCach.set(anh.sku, [])
@@ -29,22 +32,19 @@ export function anhTheoQuyCach(slug, sku) {
 
 export function anhSanPhamHienCo(giaTri) {
   const src = duongDanNoiDung(giaTri)
-  return src.startsWith('https://images.unsplash.com/') ? '' : src
-}
-
-export function laAnhMinhHoaAi(src) {
-  return src?.startsWith('/products/') ?? false
+  return cacAnhDaXacMinh.has(src) ? src : ''
 }
 
 export function anhTrungBay(sp, anhLoi) {
   const quyCach = anhTheoSanPham.get(sp.slug)?.values().next().value
   const anhChinh = quyCach?.find(anh => anh.laAnhDaiDien)
-  return [anhChinh?.srcNho, anhSanPhamHienCo(sp.anhDaiDien)]
+  return [anhChinh?.srcNho || anhChinh?.src, anhSanPhamHienCo(sp.anhDaiDien), anhMinhHoaSanPham]
     .find(src => src && !anhLoi?.has(src))
 }
 
 export function anhTrongGio(muc) {
-  return anhChinhTheoSku.get(muc.sku)?.srcNho || anhSanPhamHienCo(muc.anhDaiDien)
+  const anh = anhChinhTheoSku.get(muc.sku)
+  return anh?.srcNho || anh?.src || anhSanPhamHienCo(muc.anhDaiDien) || anhMinhHoaSanPham
 }
 
 // Nhận diện từ đánh dấu trong giỏ đã lưu trước khi chuẩn hóa tên sản phẩm.
@@ -75,5 +75,12 @@ const skuDaiDien = {
 }
 
 export const anhKeTheoNhom = Object.fromEntries(
-  Object.entries(skuDaiDien).map(([nhom, sku]) => [nhom, anhChinhTheoSku.get(sku)]),
+  Object.entries(skuDaiDien).map(([nhom, sku]) => {
+    const anh = anhChinhTheoSku.get(sku)
+    return [nhom, {
+      srcTachNen: anh?.srcTachNen || anh?.src || anhMinhHoaSanPham,
+      srcNho: anh?.srcNho || anh?.src || anhMinhHoaSanPham,
+      laMinhHoa: !anh,
+    }]
+  }),
 )

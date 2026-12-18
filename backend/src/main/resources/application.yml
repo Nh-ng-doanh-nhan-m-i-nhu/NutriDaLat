@@ -46,8 +46,57 @@ nutridalat:
   quote:
     secret: ${QUOTE_SECRET:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}
     ttl-minutes: ${QUOTE_TTL_MINUTES:15}
+  vietqr:
+    account-no: ${NUTRIDALAT_VIETQR_ACCOUNT_NO:}
+    account-name: ${NUTRIDALAT_VIETQR_ACCOUNT_NAME:}
+    demo-enabled: ${NUTRIDALAT_VIETQR_DEMO_ENABLED:false}
+    live-enabled: ${NUTRIDALAT_VIETQR_LIVE_ENABLED:false}
+  zalopay:
+    enabled: ${NUTRIDALAT_ZALOPAY_ENABLED:false}
+    sandbox: ${NUTRIDALAT_ZALOPAY_SANDBOX:true}
+    app-id: ${NUTRIDALAT_ZALOPAY_APP_ID:0}
+    key1: ${NUTRIDALAT_ZALOPAY_KEY1:}
+    key2: ${NUTRIDALAT_ZALOPAY_KEY2:}
+    callback-url: ${NUTRIDALAT_ZALOPAY_CALLBACK_URL:}
+    return-url: ${NUTRIDALAT_ZALOPAY_RETURN_URL:}
   geoapify:
     api-key: ${GEOAPIFY_API_KEY:}
     timeout-ms: ${GEOAPIFY_TIMEOUT_MS:3000}
     warehouse-lat: 11.940419
     warehouse-lon: 108.458313
+  cua-hang:
+    url: ${NUTRIDALAT_STOREFRONT_URL:}
+  khach-hang:
+    email:
+      resend-api-key: ${NUTRIDALAT_RESEND_API_KEY:}
+      from: ${NUTRIDALAT_EMAIL_FROM:}
+  van-chuyen:
+    timeout-ms: ${NUTRIDALAT_VAN_CHUYEN_TIMEOUT_MS:5000}
+    kho:
+      ten: ${NUTRIDALAT_KHO_TEN:NutriDaLat}
+      sdt: ${NUTRIDALAT_KHO_SDT:}
+      dia-chi: ${NUTRIDALAT_KHO_DIA_CHI:Số 1 Lê Đại Hành}
+      tinh-thanh-ten: ${NUTRIDALAT_KHO_TINH_TEN:Lâm Đồng}
+      quan-huyen-ten: ${NUTRIDALAT_KHO_HUYEN_TEN:Đà Lạt}
+      phuong-xa-ten: ${NUTRIDALAT_KHO_PHUONG_TEN:Phường 1}
+    noi-bo:
+      webhook-secret: ${NUTRIDALAT_NOI_BO_WEBHOOK_SECRET:}
+    ghn:
+      enabled: ${NUTRIDALAT_GHN_ENABLED:false}
+      sandbox: ${NUTRIDALAT_GHN_SANDBOX:true}
+      token: ${NUTRIDALAT_GHN_TOKEN:}
+      shop-id: ${NUTRIDALAT_GHN_SHOP_ID:}
+      from-province-name: ${NUTRIDALAT_GHN_FROM_PROVINCE_NAME:Lâm Đồng}
+      from-ward-id-v2: ${NUTRIDALAT_GHN_FROM_WARD_ID_V2:}
+      from-district-id: ${NUTRIDALAT_GHN_FROM_DISTRICT_ID:}
+      from-ward-code: ${NUTRIDALAT_GHN_FROM_WARD_CODE:}
+      webhook-secret: ${NUTRIDALAT_GHN_WEBHOOK_SECRET:}
+      api-base-url: ${NUTRIDALAT_GHN_API_BASE_URL:}
+    ghtk:
+      enabled: ${NUTRIDALAT_GHTK_ENABLED:false}
+      sandbox: ${NUTRIDALAT_GHTK_SANDBOX:false}
+      token: ${NUTRIDALAT_GHTK_TOKEN:}
+      partner-code: ${NUTRIDALAT_GHTK_PARTNER_CODE:}
+      pick-address-id: ${NUTRIDALAT_GHTK_PICK_ADDRESS_ID:}
+      webhook-secret: ${NUTRIDALAT_GHTK_WEBHOOK_SECRET:}
+      api-base-url: ${NUTRIDALAT_GHTK_API_BASE_URL:}

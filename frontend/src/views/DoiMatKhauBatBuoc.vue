@@ -67,9 +67,7 @@ async function xuLyDoiMatKhau() {
       body: JSON.stringify({ matKhauCu: matKhauCu.value, matKhauMoi: matKhauMoi.value }),
     })
     xacThuc.danhDauDaDoiMatKhauLanDau(res?.duLieu?.token)
-    const vaiTros = xacThuc.nguoiDung?.vaiTros || []
-    const dichDen = vaiTros.includes('ADMIN') || vaiTros.includes('ROLE_ADMIN') ? '/admin' : '/nv'
-    await router.replace(dichDen)
+    await router.replace(xacThuc.duongDanNoiBo || '/login')
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể đổi mật khẩu. Vui lòng thử lại.'
   } finally {

@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 
 public record DangNhapRequest(
     @NotBlank(message = "Tên đăng nhập không được để trống")
-    String tenDangNhap,
+    @jakarta.validation.constraints.Size(max = 254) String tenDangNhap,
 
     @NotBlank(message = "Mật khẩu không được để trống")
-    String matKhau
+    @jakarta.validation.constraints.Size(max = 100) String matKhau
 ) {}

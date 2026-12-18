@@ -24,5 +24,12 @@ public record LuuKhuyenMaiRequest(
         OffsetDateTime ngayBatDau,
         @NotNull(message = "Ngày kết thúc không được để trống")
         OffsetDateTime ngayKetThuc,
-        Boolean kichHoat
-) {}
+        Boolean kichHoat,
+        Boolean chiThanhVien
+) {
+    public LuuKhuyenMaiRequest(Long id, String ma, String ten, String moTa, BigDecimal phanTram, BigDecimal soTien,
+                              BigDecimal toiThieu, BigDecimal toiDa, OffsetDateTime batDau, OffsetDateTime ketThuc,
+                              Boolean kichHoat) {
+        this(id, ma, ten, moTa, phanTram, soTien, toiThieu, toiDa, batDau, ketThuc, kichHoat, null);
+    }
+}

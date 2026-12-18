@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480" role="img">
+<title>Hình minh họa, chưa có ảnh sản phẩm thật</title>
+<rect x="50" y="50" width="380" height="380" rx="42" fill="#f5efe0" stroke="#c9b89c" stroke-width="3"/>
+<path d="m170 168 70-34 70 34v76l-70 36-70-36zm0 0 70 37 70-37m-70 37v75" fill="none" stroke="#385443" stroke-width="8" stroke-linejoin="round"/>
+<text x="240" y="337" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" font-weight="700" fill="#203f32">Hình minh họa</text>
+</svg>

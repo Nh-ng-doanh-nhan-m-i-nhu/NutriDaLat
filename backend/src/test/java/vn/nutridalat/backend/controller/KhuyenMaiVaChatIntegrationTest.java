@@ -80,6 +80,47 @@ class KhuyenMaiVaChatIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void chiThanhVienCoTheDungMaRieng() throws Exception {
+        OffsetDateTime now = OffsetDateTime.now();
+        var req = new LuuKhuyenMaiRequest(null, "MA-THANH-VIEN", "Ưu đãi thử", null, BigDecimal.TEN,
+                null, BigDecimal.ZERO, null, now.minusDays(1), now.plusDays(1), true, true);
+        mockMvc.perform(post("/api/v1/quan-tri/khuyen-mai").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(req))).andExpect(status().isOk());
+        var khach = new vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal(
+                new vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity());
+        var auth = new UsernamePasswordAuthenticationToken(khach, null, khach.getAuthorities());
+        mockMvc.perform(get("/api/v1/cong-khai/khuyen-mai/hieu-luc"))
+                .andExpect(jsonPath("$.duLieu[?(@.maKhuyenMai == 'MA-THANH-VIEN')]", hasSize(0)));
+        mockMvc.perform(get("/api/v1/cong-khai/khuyen-mai/kiem-tra")
+                        .param("ma", req.maKhuyenMai()).param("tongTienHang", "30000"))
+                .andExpect(jsonPath("$.duLieu.hopLe").value(false));
+        mockMvc.perform(get("/api/v1/cong-khai/khuyen-mai/kiem-tra").with(authentication(auth))
+                        .param("ma", req.maKhuyenMai()).param("tongTienHang", "30000"))
+                .andExpect(jsonPath("$.duLieu.tienGiamThucTe").value(3000));
+    }
+
+    @Test
+    void kenhTrucTiepDungCookieVaQuyenNhanVien() throws Exception {
+        mockMvc.perform(get("/api/v1/cong-khai/chat/truc-tiep"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/quan-tri/chat/truc-tiep"))
+                .andExpect(status().isUnauthorized());
+
+        var response = mockMvc.perform(post("/api/v1/cong-khai/chat/gui-tin-nhan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"noiDung\":\"Xin tư vấn một sản phẩm.\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String cookie = response.getResponse().getHeader(HttpHeaders.SET_COOKIE).split(";", 2)[0].split("=", 2)[1];
+        var stream = mockMvc.perform(get("/api/v1/cong-khai/chat/truc-tiep")
+                        .cookie(new Cookie("nutridalat_chat", cookie)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                .andReturn();
+        stream.getRequest().getAsyncContext().complete();
+    }
+
+    @Test
     void moiTrinhDuyetChiDocDuocPhienCuaMinhVaNhanVienTraLoiDungDanhTinh() throws Exception {
         var taoPhien = mockMvc.perform(post("/api/v1/cong-khai/chat/gui-tin-nhan").secure(true)
                         .contentType(MediaType.APPLICATION_JSON)

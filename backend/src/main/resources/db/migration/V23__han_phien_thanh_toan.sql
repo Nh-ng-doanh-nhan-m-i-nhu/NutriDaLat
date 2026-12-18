@@ -1,0 +1,1 @@
+ALTER TABLE don_hang ADD COLUMN thanh_toan_het_han_at TIMESTAMPTZ;
