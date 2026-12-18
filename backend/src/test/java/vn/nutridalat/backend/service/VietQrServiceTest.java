@@ -34,10 +34,13 @@ class VietQrServiceTest {
     void checkoutChiHienVietQrKhiCoCauHinhHopLe() {
         var env = new MockEnvironment();
         env.setActiveProfiles("prod");
-        var thieuCauHinh = new VietQrService("", "", true, env);
+        var thieuCauHinh = new VietQrService("", "", true, false, env);
         assertTrue(new ThanhToanOnlineService(null, null, thieuCauHinh, null, List.of()).danhSach().isEmpty());
 
-        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", false, env);
+        var chuaBat = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, false, env);
+        assertFalse(chuaBat.khaDungChoCheckout());
+
+        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", false, true, env);
         var cacKenh = new ThanhToanOnlineService(null, null, vietQr, null, List.of()).danhSach();
         assertEquals(List.of(new ThanhToanOnlineService.LuaChon("VIETQR", "Chuyển khoản qua VietQR", false)), cacKenh);
 
@@ -59,9 +62,9 @@ class VietQrServiceTest {
         don.setMaDonHang("NDL-TEST-001");
         don.setTongCod(BigDecimal.valueOf(79_000));
         don.setPhuongThucThanhToan("VIETQR");
-        new VietQrService("", "", true, env).ganTaiKhoanNhan(don, don.getTongCod());
+        new VietQrService("", "", true, false, env).ganTaiKhoanNhan(don, don.getTongCod());
 
-        var ketQua = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, env).taoQr(don);
+        var ketQua = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, true, env).taoQr(don);
 
         assertTrue(ketQua.moPhong());
         assertNull(ketQua.soTaiKhoan());

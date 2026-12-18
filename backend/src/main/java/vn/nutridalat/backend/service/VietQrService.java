@@ -33,18 +33,21 @@ public class VietQrService {
     private final String soTaiKhoan;
     private final String tenTaiKhoan;
     private final boolean moPhong;
+    private final boolean batNhanTienThat;
 
     public VietQrService(@Value("${nutridalat.vietqr.account-no:}") String soTaiKhoan,
                          @Value("${nutridalat.vietqr.account-name:}") String tenTaiKhoan,
                          @Value("${nutridalat.vietqr.demo-enabled:false}") boolean batMoPhong,
+                         @Value("${nutridalat.vietqr.live-enabled:false}") boolean batNhanTienThat,
                          Environment environment) {
         this.soTaiKhoan = soTaiKhoan.trim();
         this.tenTaiKhoan = tenTaiKhoan.trim();
+        this.batNhanTienThat = batNhanTienThat;
         this.moPhong = batMoPhong && environment.acceptsProfiles(Profiles.of("local & !prod & !production"));
     }
 
     public boolean khaDung() {
-        return moPhong || (soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
+        return moPhong || (batNhanTienThat && soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
     }
 
     public boolean khaDungChoCheckout() {

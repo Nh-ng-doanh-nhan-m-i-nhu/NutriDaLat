@@ -47,6 +47,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
+        "nutridalat.vietqr.live-enabled=true",
         "nutridalat.vietqr.account-no=0123456789012",
         "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU",
         "nutridalat.zalopay.enabled=true",

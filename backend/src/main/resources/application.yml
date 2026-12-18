@@ -50,6 +50,7 @@ nutridalat:
     account-no: ${NUTRIDALAT_VIETQR_ACCOUNT_NO:}
     account-name: ${NUTRIDALAT_VIETQR_ACCOUNT_NAME:}
     demo-enabled: ${NUTRIDALAT_VIETQR_DEMO_ENABLED:false}
+    live-enabled: ${NUTRIDALAT_VIETQR_LIVE_ENABLED:false}
   zalopay:
     enabled: ${NUTRIDALAT_ZALOPAY_ENABLED:false}
     sandbox: ${NUTRIDALAT_ZALOPAY_SANDBOX:true}
