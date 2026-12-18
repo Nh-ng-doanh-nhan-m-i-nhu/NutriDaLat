@@ -16,7 +16,7 @@ Dự án hướng đến việc xây dựng một hệ thống có khả năng t
 3. Làm theo đúng [lệnh chạy backend và frontend](docs/09-trien-khai/demo-bao-ve-hp19.md#chạy-backend-và-frontend). Chờ backend khởi tạo xong dữ liệu mẫu trước khi mở web.
 4. Mở [cửa hàng](http://localhost:1573/), [quản trị đơn hàng](http://localhost:1573/admin?tab=don-hang) hoặc [quản trị kho](http://localhost:1573/admin?tab=kho). Nếu đổi máy, dựng lại từ cùng SHA thay vì sao chép thư mục làm việc.
 
-Bản chạy thử dùng dữ liệu mẫu H2 trong bộ nhớ, VietQR mô phỏng và vận chuyển do cửa hàng quản lý. Đơn phát sinh trong phiên không được giữ khi khởi động lại backend. Hình bao bì hiện có gồm ảnh minh họa tạo bằng AI, không phải bằng chứng ảnh sản phẩm thật. Không dùng tài khoản hoặc dịch vụ thanh toán thật khi demo.
+Bản chạy thử dùng dữ liệu mẫu H2 trong bộ nhớ, VietQR mô phỏng và vận chuyển do cửa hàng quản lý. Đơn phát sinh trong phiên không được giữ khi khởi động lại backend. Trang bán hàng dùng ảnh sản phẩm chỉ khi nguồn và quyền sử dụng đã được xác minh. Nếu chưa có, hiển thị hình minh họa có nhãn. Tài sản ảnh cũ trong lịch sử Git không phải ảnh sản phẩm thật. Không dùng tài khoản hoặc dịch vụ thanh toán thật khi demo.
 
 Xem [bảng việc và bằng chứng đóng góp HP-19](docs/09-trien-khai/bang-dong-gop-hp19.md).
 

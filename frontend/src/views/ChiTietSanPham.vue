@@ -171,7 +171,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
           <figure v-else class="anh-chi-tiet mb-3">
             <img v-if="anhChinh" :key="anhChinh" :src="anhChinh" :alt="sanPham.ten" width="1600" height="1600"
               @error="anhLoi.add($event.currentTarget.getAttribute('src'))" />
-            <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Chưa có ảnh sản phẩm</span></div>
+            <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Minh họa · Chưa có ảnh sản phẩm thật</span></div>
           </figure>
 
           <div
