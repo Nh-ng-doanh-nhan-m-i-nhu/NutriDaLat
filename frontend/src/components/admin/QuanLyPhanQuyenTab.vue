@@ -223,11 +223,6 @@
               </td>
               <td>
                 <div class="fw-semibold text-heading">{{ q.ten }}</div>
-                <div class="d-flex align-items-center gap-1.5 mt-0.5">
-                  <span class="badge bg-pine-subtle text-heading border border-pine-subtle x-small">
-                    {{ q.ma }}
-                  </span>
-                </div>
               </td>
               <td>
                 <div class="small text-dark">{{ q.moTa }}</div>
