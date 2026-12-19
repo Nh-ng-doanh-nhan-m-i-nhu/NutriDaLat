@@ -106,7 +106,7 @@ const danhSachMenu = computed(() => {
     { ma: 'san-pham', ten: 'Sản phẩm', icon: Layers, hien: coQuyen('SAN_PHAM_XEM') },
     { ma: 'kho', ten: 'Kho', icon: Warehouse, hien: coQuyen('TON_KHO_XEM') },
     { ma: 'voucher', ten: 'Khuyến mãi', icon: Tag, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') || vaiTro.includes('QUAN_LY_KHO') },
-    { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: laAdmin },
+    { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: false },
     { ma: 'nhan-xet', ten: 'Kiểm duyệt nhận xét', icon: MessageSquare, hien: coQuyen('DANH_GIA_KIEM_DUYET') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
     { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') || coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI') },
