@@ -240,54 +240,85 @@ const cacCapDo = [
               </div>
 
               <form v-else @submit.prevent="guiDangKy" class="d-flex flex-column gap-3">
-                <div class="row g-3">
-                  <div class="col-12 col-md-6">
-                    <label class="form-label small fw-semibold">Họ và tên Quý đối tác *</label>
-                  </div>
-                  <div class="col-12 col-md-6">
-                    <label class="form-label small fw-semibold">Số điện thoại liên hệ *</label>
-                  </div>
-                </div>
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <label class="form-label small fw-semibold">Họ và tên Quý đối tác *</label>
+      <input
+        v-model="hoTen"
+        type="text"
+        class="form-control"
+        placeholder="Nhập họ và tên"
+        required
+      />
+    </div>
 
-                <div class="row g-3">
-                  <div class="col-12 col-md-6">
-                    <label class="form-label small fw-semibold">Email</label>
-                  </div>
-                  <div class="col-12 col-md-6">
-                    <label class="form-label small fw-semibold">Tỉnh / Thành phố dự kiến kinh doanh</label>
-                    <select v-model="khuVuc" class="form-select">
-                    <option value="">Chọn tỉnh / thành phố</option>
-                    <option
-                      v-for="tinhThanh in cacTinhThanh"
-                      :key="tinhThanh"
-                      :value="tinhThanh"
-                    >
-                      {{ tinhThanh }}
-                    </option>
-                  </select>
-                  </div>
-                </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label small fw-semibold">Số điện thoại liên hệ *</label>
+      <input
+        v-model="soDienThoai"
+        type="tel"
+        class="form-control"
+        placeholder="Nhập số điện thoại"
+        required
+      />
+    </div>
+  </div>
 
-                <div>
-                  <label class="form-label small fw-semibold">Hình thức hợp tác quan tâm</label>
-                  <select v-model="loaiHinh" class="form-select">
-                    <option value="CUA_HANG">Đại lý Cửa hàng / Siêu thị đặc sản</option>
-                    <option value="NHA_PHAN_PHOI">Nhà phân phối độc quyền cấp tỉnh</option>
-                    <option value="DROPSHIP">Cộng tác viên bán hàng Online (Dropship)</option>
-                    <option value="DOANH_NGHIEP">Đơn hàng quà tặng sự kiện doanh nghiệp</option>
-                  </select>
-                </div>
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <label class="form-label small fw-semibold">Email</label>
+      <input
+        v-model="email"
+        type="email"
+        class="form-control"
+        placeholder="Nhập địa chỉ email"
+      />
+    </div>
 
-                <div>
-                  <label class="form-label small fw-semibold">Nhu cầu hoặc câu hỏi cụ thể</label>
-                  <textarea v-model="ghiChu" class="form-control" rows="3" placeholder="Nhập câu hỏi hoặc nhu cầu cần tư vấn..."></textarea>
-                </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label small fw-semibold">Tỉnh / Thành phố dự kiến kinh doanh</label>
+      <select v-model="khuVuc" class="form-select">
+        <option value="">Chọn tỉnh / thành phố</option>
+        <option
+          v-for="tinhThanh in cacTinhThanh"
+          :key="tinhThanh"
+          :value="tinhThanh"
+        >
+          {{ tinhThanh }}
+        </option>
+      </select>
+    </div>
+  </div>
 
-                <button type="submit" class="btn btn-success py-3 fw-bold mt-2 d-flex align-items-center justify-content-center gap-2" :disabled="dangGui">
-                  <Send :size="18" />
-                  <span>{{ dangGui ? 'Đang gửi thông tin...' : 'GỬI ĐĂNG KÝ HỢP TÁC ĐẠI LÝ' }}</span>
-                </button>
-              </form>
+  <div>
+    <label class="form-label small fw-semibold">Hình thức hợp tác quan tâm</label>
+    <select v-model="loaiHinh" class="form-select">
+      <option value="CUA_HANG">Đại lý Cửa hàng / Siêu thị đặc sản</option>
+      <option value="NHA_PHAN_PHOI">Nhà phân phối độc quyền cấp tỉnh</option>
+      <option value="DROPSHIP">Cộng tác viên bán hàng Online (Dropship)</option>
+      <option value="DOANH_NGHIEP">Đơn hàng quà tặng sự kiện doanh nghiệp</option>
+    </select>
+  </div>
+
+  <div>
+    <label class="form-label small fw-semibold">Nhu cầu hoặc câu hỏi cụ thể</label>
+    <textarea
+      v-model="ghiChu"
+      class="form-control"
+      rows="3"
+      placeholder="Nhập câu hỏi hoặc nhu cầu cần tư vấn..."
+    ></textarea>
+  </div>
+
+  <button
+    type="submit"
+    class="btn btn-success py-3 fw-bold mt-2 d-flex align-items-center justify-content-center gap-2"
+    :disabled="dangGui"
+  >
+    <Send :size="18" />
+    <span>{{ dangGui ? 'Đang gửi thông tin...' : 'GỬI ĐĂNG KÝ HỢP TÁC ĐẠI LÝ' }}</span>
+  </button>
+</form>
             </div>
           </div>
         </div>
