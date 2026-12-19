@@ -227,7 +227,7 @@ onMounted(() => taiDuLieu())
           <thead><tr><th>Tên {{ tenPhanHe }}</th><th>{{ laSanPham ? 'Danh mục' : 'Thứ tự' }}</th><th>Hiển thị</th><th class="text-end">Thao tác</th></tr></thead>
           <tbody>
             <tr v-for="muc in danhSach" :key="muc.id">
-              <td><strong class="d-block">{{ muc.ten }}</strong><span class="text-muted small">{{ muc.slug }}</span></td>
+              <td><strong class="d-block">{{ muc.ten }}</strong><span v-if="laSanPham" class="text-muted small">{{ muc.slug }}</span></td>
               <td>{{ laSanPham ? danhMuc.find(dm => dm.id === muc.danhMucId)?.ten || '—' : muc.thuTu }}</td>
               <td><span class="admin-badge" :class="(laSanPham ? muc.trangThai === 'CONG_KHAI' : muc.dangHoatDong) ? 'admin-badge-success' : 'admin-badge-neutral'">{{ (laSanPham ? muc.trangThai === 'CONG_KHAI' : muc.dangHoatDong) ? 'Công khai' : 'Đã ẩn' }}</span></td>
               <td class="text-end"><button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" :disabled="dangLuu" @click="moBieuMau(muc)"><Pencil :size="14" /> Chi tiết</button></td>
