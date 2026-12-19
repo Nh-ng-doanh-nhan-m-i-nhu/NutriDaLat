@@ -54,10 +54,10 @@ function dongBoCheDo() {
 function timTheGanGiua() {
   const day = daySanPham.value
   if (!day || !cheDoDay.value) return
-  const tam = day.scrollLeft + day.clientWidth / 2
+  const tam = day.scrollLeft + 16
   let ganNhat = Infinity
   for (const [i, the] of Array.from(day.children).entries()) {
-    const cachTam = Math.abs(the.offsetLeft + the.offsetWidth / 2 - tam)
+    const cachTam = Math.abs(the.offsetLeft - tam)
     if (cachTam < ganNhat) {
       ganNhat = cachTam
       viTriDangXem.value = i
@@ -75,7 +75,10 @@ function xemThe(viTri, chuyenFocus = false) {
   if (!the) return
   viTriDangXem.value = i
   if (chuyenFocus) the.querySelector('h3 a')?.focus({ preventScroll: true })
-  day.scrollTo({ left: the.offsetLeft + the.offsetWidth / 2 - day.clientWidth / 2, behavior: 'smooth' })
+  day.scrollTo({
+  left: Math.max(0, the.offsetLeft - 16),
+  behavior: 'smooth',
+})
 }
 function dieuKhienDay(e) {
   if (!cheDoDay.value || e.altKey || e.ctrlKey || e.metaKey) return
@@ -370,7 +373,7 @@ watch(() => route.fullPath, () => {
   gap: 1rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   background: var(--nen-phu);
   border-radius: 1.2rem;
   scrollbar-color: #a7b49d transparent;
