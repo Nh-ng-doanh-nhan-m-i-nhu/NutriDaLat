@@ -235,7 +235,7 @@ watch(() => route.fullPath, () => {
           <form class="tim-kiem-danh-muc" role="search" @submit.prevent="capNhatBoLoc">
             <div class="o-tim-dac-san">
               <Search :size="18" aria-hidden="true" />
-              <input v-model="tuKhoa" class="form-control" type="search" placeholder="Tìm trà, cà phê, hồng treo gió…" aria-label="Tìm theo tên đặc sản" />
+              <input v-model="tuKhoa" class="form-control" type="search" placeholder="Tìm sản phẩm..." aria-label="Tìm theo tên đặc sản" />
             </div>
             <button class="btn nut-chinh px-3" type="submit">Tìm kiếm</button>
           </form>
