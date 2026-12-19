@@ -19,6 +19,43 @@ const hoTen = ref('')
 const soDienThoai = ref('')
 const email = ref('')
 const khuVuc = ref('')
+
+const cacTinhThanh = [
+  'An Giang',
+  'Bắc Ninh',
+  'Cà Mau',
+  'Cao Bằng',
+  'Cần Thơ',
+  'Đà Nẵng',
+  'Đắk Lắk',
+  'Điện Biên',
+  'Đồng Nai',
+  'Đồng Tháp',
+  'Gia Lai',
+  'Hà Nội',
+  'Hà Tĩnh',
+  'Hải Phòng',
+  'Huế',
+  'Hưng Yên',
+  'Khánh Hòa',
+  'Lai Châu',
+  'Lâm Đồng',
+  'Lạng Sơn',
+  'Lào Cai',
+  'Nghệ An',
+  'Ninh Bình',
+  'Phú Thọ',
+  'Quảng Ngãi',
+  'Quảng Ninh',
+  'Quảng Trị',
+  'Sơn La',
+  'Tây Ninh',
+  'Thái Nguyên',
+  'Thanh Hóa',
+  'TP. Hồ Chí Minh',
+  'Tuyên Quang',
+  'Vĩnh Long',
+]
 const loaiHinh = ref('CUA_HANG')
 const ghiChu = ref('')
 const daGui = ref(false)
@@ -206,22 +243,28 @@ const cacCapDo = [
                 <div class="row g-3">
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Họ và tên Quý đối tác *</label>
-                    <input v-model="hoTen" type="text" class="form-control" placeholder="Nguyễn Văn A" required />
                   </div>
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Số điện thoại liên hệ *</label>
-                    <input v-model="soDienThoai" type="tel" class="form-control" placeholder="0987xxxxxx" required />
                   </div>
                 </div>
 
                 <div class="row g-3">
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Email</label>
-                    <input v-model="email" type="email" class="form-control" placeholder="daily@example.com" />
                   </div>
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Tỉnh / Thành phố dự kiến kinh doanh</label>
-                    <input v-model="khuVuc" type="text" class="form-control" placeholder="Hải Phòng, Hà Nội, TP.HCM..." />
+                    <select v-model="khuVuc" class="form-select">
+                    <option value="">Chọn tỉnh / thành phố</option>
+                    <option
+                      v-for="tinhThanh in cacTinhThanh"
+                      :key="tinhThanh"
+                      :value="tinhThanh"
+                    >
+                      {{ tinhThanh }}
+                    </option>
+                  </select>
                   </div>
                 </div>
 
