@@ -291,7 +291,7 @@ const cacCapDo = [
   </div>
 
   <div>
-    <label class="form-label small fw-semibold">Hình thức hợp tác quan tâm</label>
+    <label class="form-label small fw-semibold">Hình thức hợp tác</label>
     <select v-model="loaiHinh" class="form-select">
       <option value="CUA_HANG">Đại lý Cửa hàng / Siêu thị đặc sản</option>
       <option value="NHA_PHAN_PHOI">Nhà phân phối độc quyền cấp tỉnh</option>
@@ -301,12 +301,12 @@ const cacCapDo = [
   </div>
 
   <div>
-    <label class="form-label small fw-semibold">Nhu cầu hoặc câu hỏi cụ thể</label>
+    <label class="form-label small fw-semibold">Ghi chú</label>
     <textarea
       v-model="ghiChu"
       class="form-control"
       rows="3"
-      placeholder="Nhập câu hỏi hoặc nhu cầu cần tư vấn..."
+      placeholder="Nhập ghi chú"
     ></textarea>
   </div>
 
