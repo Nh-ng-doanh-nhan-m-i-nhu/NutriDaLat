@@ -24,3 +24,19 @@ Chỉ bật sau khi xác minh tài khoản MB hoặc ACB nhận tiền đã kế
 - Trên [SePay](https://docs.sepay.vn/tich-hop-webhooks.html), chọn đúng tài khoản ngân hàng, sự kiện **Có tiền vào**, JSON, xác thực **API Key** và URL HTTPS của backend kết thúc bằng `/api/v1/cong-khai/thanh-toan/sepay/thong-bao`. Localhost không phải địa chỉ SePay truy cập được.
 - Chỉ khi thông báo đến đúng tài khoản, nội dung có duy nhất một mã đơn dạng `NDLYYMMDDNNNNN`, đúng số tiền, đúng thời gian và tham chiếu ngân hàng chưa dùng, hệ thống mới ghi nhận thanh toán. Đủ tồn thì chuyển sang chuẩn bị hàng; nếu thiếu tồn vẫn ghi đã nhận tiền và chờ kho xử lý. Các khoản lệch, không nhận diện được, hoặc về sau khi đơn không còn chờ phải đối soát ngoại lệ trên sao kê. Các lần gửi lại không ghi hai lần.
 - Nghiệm thu callback bằng chức năng Gửi thử trong môi trường kiểm thử riêng; sau đó chỉ khi chủ tài khoản cho phép mới thử một giao dịch thật có kiểm soát và đối chiếu sao kê. Dùng HTTPS ở môi trường triển khai, không dùng cấu hình thật cho môi trường của người khác.
+
+## Local automatic SePay reconciliation (no webhook)
+
+Use an existing persistent PostgreSQL database, not the in-memory demo profile. Keep the frontend at http://localhost:1573 and bind the backend to 127.0.0.1. The server makes outbound HTTPS GET requests only; no tunnel, no incoming callback, and no hosting are required. Keep separate databases for demo and live orders. Set the live MB account number and official recipient name in the local backend environment, not on GitHub:
+
+    NUTRIDALAT_VIETQR_BANK_CODE=MB
+    NUTRIDALAT_VIETQR_DEMO_ENABLED=false
+    NUTRIDALAT_VIETQR_LIVE_ENABLED=true
+    NUTRIDALAT_VIETQR_SEPAY_WEBHOOK_ENABLED=false
+    NUTRIDALAT_VIETQR_SEPAY_POLL_ENABLED=true
+    NUTRIDALAT_VIETQR_SEPAY_POLL_BANK_ACCOUNT_ID=<linked MB account UUID in SePay>
+    NUTRIDALAT_VIETQR_SEPAY_POLL_TOKEN=<production token on this computer only>
+
+The MB account UUID is not the bank account number. Use the official SePay transactions API and the API Access token (not a webhook key). SePay documents that tokens are not scope-restricted, so do not put the token in a terminal command history, the frontend, logs, or GitHub. Revoke it if disclosed.
+
+While the backend is running it periodically reads incoming transactions for the configured account, matching the existing bank, account, order memo, amount, time, and unique bank reference checks. It looks back three days and caps work per run; review older transactions or overloaded batches manually. A stopped local process cannot check payments. Before the first real transfer, confirm PostgreSQL preserves orders, the bank account in the QR is correct, and the read API succeeds with the selected account. The customer only sees Paid after server-side reconciliation.

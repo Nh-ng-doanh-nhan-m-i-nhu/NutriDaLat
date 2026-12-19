@@ -54,6 +54,9 @@ nutridalat:
     live-enabled: ${NUTRIDALAT_VIETQR_LIVE_ENABLED:false}
     sepay-webhook-enabled: ${NUTRIDALAT_VIETQR_SEPAY_WEBHOOK_ENABLED:false}
     sepay-webhook-api-key: ${NUTRIDALAT_VIETQR_SEPAY_WEBHOOK_API_KEY:}
+    sepay-poll-enabled: ${NUTRIDALAT_VIETQR_SEPAY_POLL_ENABLED:false}
+    sepay-poll-token: ${NUTRIDALAT_VIETQR_SEPAY_POLL_TOKEN:}
+    sepay-poll-bank-account-id: ${NUTRIDALAT_VIETQR_SEPAY_POLL_BANK_ACCOUNT_ID:}
   zalopay:
     enabled: ${NUTRIDALAT_ZALOPAY_ENABLED:false}
     sandbox: ${NUTRIDALAT_ZALOPAY_SANDBOX:true}
