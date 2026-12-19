@@ -187,7 +187,103 @@ public class QuanTriSanPhamController {
         ghiAudit(principal.getId(), "XOA_MEM_SAN_PHAM", "san_pham", id.toString(), "THANH_CONG");
         return ResponseEntity.ok(PhanHoiApi.thanhCong(Map.of("thongBao", "Đã ngừng kinh doanh sản phẩm thành công")));
     }
+    
+    @PostMapping("/bien-the")
+    @PreAuthorize("hasAuthority('BIEN_THE_QUAN_LY')")
+    @Transactional
+    public ResponseEntity<PhanHoiApi<BienTheSanPhamEntity>> taoBienThe(
+            @Valid @RequestBody TaoBienTheRequest request,
+            @AuthenticationPrincipal TaiKhoanPrincipal principal
+    ) {
+        if (bienTheRepository.existsBySku(request.sku())) {
+            throw new IllegalArgumentException("SKU đã tồn tại");
+        }
+        if (!sanPhamRepository.existsById(request.sanPhamId())) {
+            throw new IllegalArgumentException("Sản phẩm không tồn tại");
+        }
 
+        BienTheSanPhamEntity bt = new BienTheSanPhamEntity();
+        bt.setSanPhamId(request.sanPhamId());
+        bt.setSku(request.sku());
+        bt.setTenBienThe(request.tenBienThe());
+        bt.setQuyCach(request.quyCach());
+        bt.setGiaBan(request.giaBan());
+        bt.setSoLuongTon(request.soLuongTon());
+        bt.setDangKinhDoanh(true);
+        BienTheSanPhamEntity saved = bienTheRepository.save(bt);
+
+        ghiAudit(principal.getId(), "TAO_BIEN_THE", "bien_the_san_pham", saved.getId().toString(), "THANH_CONG");
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(saved));
+    }
+
+    @GetMapping("/ton-kho")
+    @PreAuthorize("hasAuthority('TON_KHO_XEM')")
+    public ResponseEntity<PhanHoiApi<Page<BienTheSanPhamEntity>>> xemTonKho(
+            @RequestParam(required = false, defaultValue = "0") int trang,
+            @RequestParam(required = false, defaultValue = "20") int kichThuoc
+    ) {
+        Page<BienTheSanPhamEntity> page = bienTheRepository.findAll(PageRequest.of(Math.max(0, trang), Math.min(100, Math.max(1, kichThuoc)), Sort.by("id")));
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(page));
+    }
+
+    @GetMapping("/ton-kho/{bienTheId}/lich-su")
+    @PreAuthorize("hasAuthority('TON_KHO_XEM')")
+    public ResponseEntity<PhanHoiApi<Page<BienDongKhoDto>>> lichSuTonKho(
+            @PathVariable Long bienTheId,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "20") int kichThuoc) {
+        var pageable = PageRequest.of(Math.max(0, trang), Math.max(1, Math.min(50, kichThuoc)));
+        var lichSu = tonKhoRepository.findByBienTheSanPhamIdOrderByCreatedAtDescIdDesc(bienTheId, pageable)
+                .map(bd -> new BienDongKhoDto(bd.getId(), bd.getCreatedAt(), bd.getLoaiBienDong(), bd.getLyDo(),
+                        bd.getSoLuongThayDoi(), bd.getTonSau(), bd.getActorTaiKhoanId(),
+                        bd.getActor() == null ? null : bd.getActor().getHoTen()));
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(lichSu));
+    }
+
+    public record BienDongKhoDto(Long id, OffsetDateTime thoiDiem, String loaiBienDong, String lyDo,
+                                Integer soLuongThayDoi, Integer tonSau, Long actorId, String actorHoTen) {}
+
+    @PostMapping("/ton-kho/dieu-chinh")
+    @PreAuthorize("hasAuthority('TON_KHO_DIEU_CHINH')")
+    @Transactional
+    public ResponseEntity<PhanHoiApi<BienDongTonKhoEntity>> dieuChinhTonKho(
+            @Valid @RequestBody DieuChinhTonKhoRequest request,
+            @AuthenticationPrincipal TaiKhoanPrincipal principal
+    ) {
+        if (request.soLuongThayDoi() == 0) {
+            throw new IllegalArgumentException("Số lượng thay đổi phải khác 0");
+        }
+
+        // Khóa bi quan biến thể (DB-T01)
+        BienTheSanPhamEntity bt = bienTheRepository.findByIdWithLock(request.bienTheId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể"));
+
+        int tonTruoc = bt.getSoLuongTon();
+        int tonSau = tonTruoc + request.soLuongThayDoi();
+
+        if (tonSau < 0) {
+            throw new IllegalArgumentException("Số lượng tồn kho sau điều chỉnh không thể âm (Tồn hiện tại: " + tonTruoc + ")");
+        }
+
+        bt.setSoLuongTon(tonSau);
+        bt.setUpdatedAt(OffsetDateTime.now());
+        bienTheRepository.save(bt);
+
+        // Ghi sổ cái biến động kho
+        BienDongTonKhoEntity bd = new BienDongTonKhoEntity();
+        bd.setBienTheSanPhamId(bt.getId());
+        bd.setLoaiBienDong(request.loaiBienDong());
+        bd.setSoLuongThayDoi(request.soLuongThayDoi());
+        bd.setTonTruoc(tonTruoc);
+        bd.setTonSau(tonSau);
+        bd.setKhoaIdempotency(UUID.randomUUID().toString());
+        bd.setLyDo(request.lyDo());
+        bd.setActorTaiKhoanId(principal.getId());
+        BienDongTonKhoEntity saved = tonKhoRepository.save(bd);
+
+        ghiAudit(principal.getId(), "DIEU_CHINH_TON_KHO", "bien_dong_ton_kho", saved.getId().toString(), "THANH_CONG");
+        return ResponseEntity.ok(PhanHoiApi.thanhCong(saved));
+    }
     @PostMapping("/bien-the")
     @PreAuthorize("hasAuthority('BIEN_THE_QUAN_LY')")
     @Transactional
