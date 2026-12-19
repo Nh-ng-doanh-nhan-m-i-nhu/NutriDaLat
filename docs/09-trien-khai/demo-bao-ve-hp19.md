@@ -55,3 +55,13 @@ Chỉ dùng địa chỉ đuôi `@example.test`. Có thể chạy một HTTP sin
 Chạy Maven test theo profile test với H2 và tắt PostgreSQL thử nếu chưa chuẩn bị máy chủ riêng; chạy `npm test` và `npm run build` trong frontend. Kiểm checkout khách/thành viên, COD/VietQR mô phỏng, quyền Bill, đối soát, vận đơn thủ công, giao thất bại và hàng hoàn, lịch sử SKU, email giả. PostgreSQL Flyway cần môi trường thử riêng. Chế độ hiện tại dành cho demo, các thanh toán, gửi thư, giao vận và xử lý hoàn tiền thật cần cấu hình và nghiệm thu riêng trước khi đưa vào sử dụng.
 
 Môi trường đóng băng trước khi tạo nhánh đã có 73 ca backend đạt, 24 ca PostgreSQL được bỏ qua theo điều kiện môi trường, 8 ca frontend đạt và build thành công. Dùng `git rev-parse HEAD` để in mã nhận diện chính xác của bản đang chạy.
+
+### Kiểm thử checkout khi tắt GHN/GHTK và cách phân biệt fallback nội bộ
+
+- **Lệnh chạy bài kiểm thử hồi quy mục tiêu** (từ thư mục gốc repo, trỏ tới JDK 21+ và `mvn`):
+  `mvn -f backend/pom.xml test -Dtest=VanChuyenKhongCauHinhHangIntegrationTest`
+  Có thể chạy kèm các bài kiểm thử đơn hàng và vận chuyển liên quan:
+  `mvn -f backend/pom.xml test -Dtest=VanChuyenKhongCauHinhHangIntegrationTest,DonHangIntegrationTest,VanChuyenDaHangIntegrationTest,DonHangCongKhaiControllerTest`
+- **Phân biệt fallback nội bộ với tích hợp hãng vận chuyển thật** (qua JSON báo giá `/api/v1/cong-khai/van-chuyen/bao-gia`, dữ liệu đơn hàng và `/api/v1/cong-khai/don-hang/tra-cuu`):
+  - **Fallback nội bộ (`NOI_BO`):** `maHangVanChuyen = "NOI_BO"`, `phuongThucTinhPhi = "FALLBACK_ZONE"` (khi không cấu hình Geoapify), `nguonKhoangCach = "FALLBACK"`, `moTaDichVu = "Phí và thời gian dự kiến theo biểu phí cửa hàng"`, và sau khi bàn giao (`PUT /api/v1/quan-tri/don-hang/{id}/ban-giao`) trường `maVanDonDoiTac` vẫn là `null`.
+  - **Tích hợp hãng vận chuyển (`GHN` / `GHTK`):** `maHangVanChuyen = "GHN"` hoặc `"GHTK"`, `phuongThucTinhPhi = "HANG_VAN_CHUYEN"`, `nguonKhoangCach = "API_HANG"`, và sau khi bàn giao trường `maVanDonDoiTac` có mã vận đơn do đối tác cấp (khác `null`).
