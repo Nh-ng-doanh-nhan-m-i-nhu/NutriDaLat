@@ -47,10 +47,13 @@ nutridalat:
     secret: ${QUOTE_SECRET:NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!}
     ttl-minutes: ${QUOTE_TTL_MINUTES:15}
   vietqr:
+    bank-code: ${NUTRIDALAT_VIETQR_BANK_CODE:TCB}
     account-no: ${NUTRIDALAT_VIETQR_ACCOUNT_NO:}
     account-name: ${NUTRIDALAT_VIETQR_ACCOUNT_NAME:}
     demo-enabled: ${NUTRIDALAT_VIETQR_DEMO_ENABLED:false}
     live-enabled: ${NUTRIDALAT_VIETQR_LIVE_ENABLED:false}
+    sepay-webhook-enabled: ${NUTRIDALAT_VIETQR_SEPAY_WEBHOOK_ENABLED:false}
+    sepay-webhook-api-key: ${NUTRIDALAT_VIETQR_SEPAY_WEBHOOK_API_KEY:}
   zalopay:
     enabled: ${NUTRIDALAT_ZALOPAY_ENABLED:false}
     sandbox: ${NUTRIDALAT_ZALOPAY_SANDBOX:true}

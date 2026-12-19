@@ -144,6 +144,9 @@ public class DonHangEntity {
     @Column(name = "vietqr_so_tai_khoan", length = 19)
     private String vietqrSoTaiKhoan;
 
+    @Column(name = "vietqr_ngan_hang", length = 8)
+    private String vietqrNganHang;
+
     @Column(name = "vietqr_ten_tai_khoan", length = 180)
     private String vietqrTenTaiKhoan;
 
@@ -368,6 +371,8 @@ public class DonHangEntity {
 
     public String getVietqrSoTaiKhoan() { return vietqrSoTaiKhoan; }
     public void setVietqrSoTaiKhoan(String vietqrSoTaiKhoan) { this.vietqrSoTaiKhoan = vietqrSoTaiKhoan; }
+    public String getVietqrNganHang() { return vietqrNganHang; }
+    public void setVietqrNganHang(String vietqrNganHang) { this.vietqrNganHang = vietqrNganHang; }
     public String getVietqrTenTaiKhoan() { return vietqrTenTaiKhoan; }
     public void setVietqrTenTaiKhoan(String vietqrTenTaiKhoan) { this.vietqrTenTaiKhoan = vietqrTenTaiKhoan; }
     public String getVietqrMaGiaoDich() { return vietqrMaGiaoDich; }
