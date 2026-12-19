@@ -6,6 +6,7 @@ import ChanTrang from '@/components/ChanTrang.vue'
 import HoTroChatWidget from '@/components/HoTroChatWidget.vue'
 
 const route = useRoute()
+const hienAnhDemo = import.meta.env.DEV && import.meta.env.MODE === 'development'
 const dauTrang = ref(null)
 provide('moBangDangNhap', nutMo => dauTrang.value?.moBangDangNhap(nutMo))
 const tienDoCuon = ref(0)
@@ -85,6 +86,9 @@ onUnmounted(() => {
     ></div>
 
     <DauTrang v-if="!anDauChanTrang" ref="dauTrang" />
+    <div v-if="!anDauChanTrang && hienAnhDemo" class="container text-muted small pt-2">
+      Hình bao bì minh họa cho bản đồ án.
+    </div>
     <div class="flex-grow-1" :role="route.path === '/nv' ? 'main' : undefined">
       <RouterView />
     </div>
