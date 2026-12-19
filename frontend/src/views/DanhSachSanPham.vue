@@ -362,10 +362,18 @@ watch(() => route.fullPath, () => {
 .dieu-khien-day button:focus-visible, .the-dac-san a:focus-visible { outline: 3px solid var(--nhan-cua-hang); outline-offset: -3px; }
 .day-trung-bay {
   --rong-the: clamp(210px, 22vw, 280px);
-  position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--rong-the);
-  padding: 1.1rem calc((100% - var(--rong-the)) / 2) 1.45rem; gap: 1rem; overflow-x: auto;
-  overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-  background: var(--nen-phu); border-radius: 1.2rem; scrollbar-color: #a7b49d transparent;
+  position: relative;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--rong-the);
+  padding: 1.1rem 1rem 1.45rem;
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  background: var(--nen-phu);
+  border-radius: 1.2rem;
+  scrollbar-color: #a7b49d transparent;
 }
 .day-trung-bay .the-dac-san { scroll-snap-align: center; transform: perspective(950px) rotateY(4deg) scale(.96); transition: transform .22s ease; }
 .day-trung-bay .the-dac-san.o-giua { transform: none; box-shadow: 0 .45rem 1.25rem #25442f14; border-color: #9aac93; }
