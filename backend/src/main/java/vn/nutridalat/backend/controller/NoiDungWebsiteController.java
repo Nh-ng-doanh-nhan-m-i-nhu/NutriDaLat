@@ -5,12 +5,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import vn.nutridalat.backend.common.KhongTimThayException;
 import vn.nutridalat.backend.common.KiemTraDuLieuAnToan;
 import vn.nutridalat.backend.common.PhanHoiApi;
@@ -18,35 +25,57 @@ import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 import vn.nutridalat.backend.security.TaiKhoanPrincipal;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1")
 public class NoiDungWebsiteController {
 
     private static final Set<String> TRANG_THAI_BAI_VIET = Set.of("BAN_NHAP", "XUAT_BAN", "AN");
+    private static final long KICH_THUOC_ANH_TOI_DA_BYTES = 2L * 1024 * 1024;
+    private static final Set<String> MIME_ANH_HOP_LE = Set.of(
+            "image/jpeg", "image/jpg", "image/pjpeg",
+            "image/png", "image/x-png",
+            "image/webp",
+            "application/octet-stream"
+    );
+    private static final java.util.regex.Pattern TEN_TEP_ANH_HOP_LE =
+            java.util.regex.Pattern.compile("^[a-f0-9]{32}\\.(jpg|png|webp)$");
 
     private final BannerRepository bannerRepository;
     private final BaiVietRepository baiVietRepository;
     private final CauHinhTrangChuRepository trangChuRepository;
     private final NhatKyHoatDongRepository auditRepository;
     private final ObjectMapper objectMapper;
+    private final Path thuMucLuuAnh;
 
     public NoiDungWebsiteController(
             BannerRepository bannerRepository,
             BaiVietRepository baiVietRepository,
             CauHinhTrangChuRepository trangChuRepository,
             NhatKyHoatDongRepository auditRepository,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            @Value("${nutridalat.noi-dung.thu-muc-anh:uploads/noi-dung}") String thuMucLuuAnhRaw
     ) {
         this.bannerRepository = bannerRepository;
         this.baiVietRepository = baiVietRepository;
         this.trangChuRepository = trangChuRepository;
         this.auditRepository = auditRepository;
         this.objectMapper = objectMapper;
+        this.thuMucLuuAnh = Paths.get(thuMucLuuAnhRaw).toAbsolutePath().normalize();
     }
 
     public record BannerRequest(
@@ -175,6 +204,134 @@ public class NoiDungWebsiteController {
             Object duLieu,
             OffsetDateTime updatedAt
     ) {}
+
+    public record TaiAnhNoiDungDto(
+            String duongDan,
+            String tenFile,
+            long kichThuoc,
+            String loaiNoiDung
+    ) {}
+
+    // =========================================================================
+    // 0. TẢI & PHỤC VỤ ẢNH NỘI DUNG (BANNER / BÀI VIẾT)
+    // =========================================================================
+
+    @PostMapping(value = "/quan-tri/noi-dung/tai-anh", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyAuthority('BANNER_QUAN_LY', 'BAI_VIET_QUAN_LY')")
+    @Transactional
+    public PhanHoiApi<TaiAnhNoiDungDto> taiAnhNoiDung(
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal TaiKhoanPrincipal nguoiDung
+    ) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn tệp ảnh hợp lệ.");
+        }
+        if (file.getSize() > KICH_THUOC_ANH_TOI_DA_BYTES) {
+            throw new IllegalArgumentException("Dung lượng ảnh không được vượt quá 2MB.");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType != null && !contentType.isBlank()) {
+            String mimeChuan = contentType.split(";")[0].trim().toLowerCase(Locale.ROOT);
+            if (!MIME_ANH_HOP_LE.contains(mimeChuan)) {
+                throw new IllegalArgumentException("Chỉ hỗ trợ tải ảnh định dạng JPG, PNG hoặc WEBP.");
+            }
+        }
+
+        DinhDangAnh dinhDang = xacDinhDinhDangAnh(file);
+        String tenFile = UUID.randomUUID().toString().replace("-", "") + dinhDang.duoiTep();
+
+        try {
+            Files.createDirectories(thuMucLuuAnh);
+            Path dich = thuMucLuuAnh.resolve(tenFile).normalize();
+            if (!dich.startsWith(thuMucLuuAnh)) {
+                throw new IllegalArgumentException("Tên tệp ảnh không hợp lệ.");
+            }
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, dich, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Không thể lưu tệp ảnh lên máy chủ.", ex);
+        }
+
+        ghiNhatKy(nguoiDung, "TAI_ANH_NOI_DUNG", "noi_dung_anh", tenFile);
+        String duongDan = "/api/v1/cong-khai/noi-dung/anh/" + tenFile;
+        return PhanHoiApi.thanhCong(
+                new TaiAnhNoiDungDto(duongDan, tenFile, file.getSize(), dinhDang.mimeType()),
+                "Tải ảnh lên thành công."
+        );
+    }
+
+    @GetMapping("/cong-khai/noi-dung/anh/{tenFile}")
+    public ResponseEntity<Resource> xemAnhNoiDung(@PathVariable String tenFile) {
+        if (tenFile == null || !TEN_TEP_ANH_HOP_LE.matcher(tenFile).matches()) {
+            throw new KhongTimThayException("Không tìm thấy tệp ảnh.");
+        }
+        Path dich = thuMucLuuAnh.resolve(tenFile).normalize();
+        if (!dich.startsWith(thuMucLuuAnh) || !Files.isRegularFile(dich)) {
+            throw new KhongTimThayException("Không tìm thấy tệp ảnh.");
+        }
+        try {
+            Resource resource = new UrlResource(dich.toUri());
+            if (!resource.exists() || !resource.isReadable()) {
+                throw new KhongTimThayException("Không tìm thấy tệp ảnh.");
+            }
+            MediaType mediaType = xacDinhMediaTypeTheoTen(tenFile);
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                    .header("X-Content-Type-Options", "nosniff")
+                    .body(resource);
+        } catch (IOException ex) {
+            throw new KhongTimThayException("Không thể đọc tệp ảnh.");
+        }
+    }
+
+    private DinhDangAnh xacDinhDinhDangAnh(MultipartFile file) {
+        byte[] header = new byte[12];
+        int bytesRead;
+        try (InputStream in = file.getInputStream()) {
+            bytesRead = in.readNBytes(header, 0, header.length);
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Không thể đọc nội dung tệp ảnh.");
+        }
+
+        if (bytesRead >= 3
+                && (header[0] & 0xFF) == 0xFF
+                && (header[1] & 0xFF) == 0xD8
+                && (header[2] & 0xFF) == 0xFF) {
+            return new DinhDangAnh(".jpg", "image/jpeg");
+        }
+        if (bytesRead >= 8
+                && (header[0] & 0xFF) == 0x89
+                && header[1] == 0x50
+                && header[2] == 0x4E
+                && header[3] == 0x47
+                && header[4] == 0x0D
+                && header[5] == 0x0A
+                && header[6] == 0x1A
+                && header[7] == 0x0A) {
+            return new DinhDangAnh(".png", "image/png");
+        }
+        if (bytesRead >= 12
+                && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50) {
+            return new DinhDangAnh(".webp", "image/webp");
+        }
+        throw new IllegalArgumentException("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP hợp lệ.");
+    }
+
+    private MediaType xacDinhMediaTypeTheoTen(String tenFile) {
+        if (tenFile.endsWith(".png")) {
+            return MediaType.IMAGE_PNG;
+        }
+        if (tenFile.endsWith(".webp")) {
+            return MediaType.parseMediaType("image/webp");
+        }
+        return MediaType.IMAGE_JPEG;
+    }
+
+    private record DinhDangAnh(String duoiTep, String mimeType) {}
 
     // =========================================================================
     // 1. BANNER (FR-038)
@@ -486,11 +643,15 @@ public class NoiDungWebsiteController {
     }
 
     private void ghiNhatKy(TaiKhoanPrincipal nguoiDung, String loaiSuKien, String doiTuong, Long id) {
+        ghiNhatKy(nguoiDung, loaiSuKien, doiTuong, id != null ? id.toString() : null);
+    }
+
+    private void ghiNhatKy(TaiKhoanPrincipal nguoiDung, String loaiSuKien, String doiTuong, String doiTuongId) {
         NhatKyHoatDongEntity audit = new NhatKyHoatDongEntity();
         audit.setActorTaiKhoanId(nguoiDung.getId());
         audit.setLoaiSuKien(loaiSuKien);
         audit.setDoiTuong(doiTuong);
-        audit.setDoiTuongId(id != null ? id.toString() : null);
+        audit.setDoiTuongId(doiTuongId);
         audit.setKetQua("THANH_CONG");
         audit.setMetadata("{}");
         auditRepository.save(audit);

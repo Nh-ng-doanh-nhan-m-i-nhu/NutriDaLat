@@ -20,3 +20,5 @@ nutridalat:
   quote:
     secret: NutriDaLatQuoteSigningSecretKeyAtLeast256Bits2026!
     ttl-minutes: 15
+  noi-dung:
+    thu-muc-anh: ${java.io.tmpdir}/nutridalat-test-noi-dung

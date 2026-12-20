@@ -16,6 +16,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -109,6 +112,25 @@ public class XuLyLoiToanCuc {
     public ResponseEntity<PhanHoiApi<Void>> xuLyLoiHttp(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode())
                 .body(PhanHoiApi.thatBai("YEU_CAU_KHONG_THANH_CONG", ex.getReason()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyTepQuaLon() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("TEP_QUA_LON", "Dung lượng ảnh vượt quá giới hạn cho phép (tối đa 2MB).", null));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyThieuPhanMultipart(MissingServletRequestPartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("THIEU_TEP_TAI_LEN", "Thiếu tệp ảnh tải lên (" + ex.getRequestPartName() + ").", null));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<PhanHoiApi<Void>> xuLyLoiMultipart(MultipartException ex) {
+        log.warn("Loi multipart khi tai tep: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(PhanHoiApi.thatBai("LOI_TAI_TEP", "Không thể đọc tệp ảnh tải lên. Vui lòng kiểm tra định dạng và dung lượng tối đa 2MB.", null));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
