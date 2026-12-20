@@ -291,7 +291,7 @@ onMounted(() => {
               </span>
             </div>
             <div class="text-muted small mt-1">
-              Tiếp nhận, xử lý thắc mắc đặc sản, khảo sát cước vận chuyển và chăm sóc khách hàng (FR-041)
+              Tiếp nhận, xử lý thắc mắc đặc sản, khảo sát cước vận chuyển và chăm sóc khách hàng
             </div>
           </div>
         </div>
@@ -660,12 +660,13 @@ onMounted(() => {
               <div class="row g-3">
                 <!-- Chọn trạng thái -->
                 <div class="col-12 col-sm-6">
-                  <label class="form-label small fw-bold text-dark">
+                  <label for="lh-trang-thai" class="form-label d-block small fw-bold text-dark mb-1">
                     Trạng thái xử lý <span class="text-danger">*</span>
                   </label>
                   <select
+                    id="lh-trang-thai"
                     v-model="formXuLy.trangThai"
-                    class="admin-form-input"
+                    class="admin-select w-100"
                     :disabled="!coTheXuLyLienHe(lienHeChiTiet) || (!coTheMoLai && formXuLy.trangThai === 'DA_XU_LY')"
                   >
                     <option value="CHO_XU_LY">Chờ xử lý</option>
@@ -676,13 +677,14 @@ onMounted(() => {
 
                 <!-- Phân công nhân viên (Chỉ Admin mới có quyền chọn) -->
                 <div class="col-12 col-sm-6">
-                  <label class="form-label small fw-bold text-dark">
+                  <label for="lh-phu-trach" class="form-label d-block small fw-bold text-dark mb-1">
                     Phân công phụ trách
                   </label>
                   <select
                     v-if="laAdmin"
+                    id="lh-phu-trach"
                     v-model="formXuLy.assignedTo"
-                    class="admin-form-input"
+                    class="admin-select w-100"
                   >
                     <option :value="null">-- Chưa phân công --</option>
                     <option
@@ -693,20 +695,21 @@ onMounted(() => {
                       {{ ns.hoTen }} ({{ ns.tenDangNhap }})
                     </option>
                   </select>
-                  <div v-else class="admin-form-input bg-light text-muted d-flex align-items-center">
+                  <div v-else class="admin-input w-100 bg-light text-muted d-flex align-items-center">
                     {{ lienHeChiTiet.tenNhanVienXuLy || (lienHeChiTiet.assignedTo ? 'Nhân viên #' + lienHeChiTiet.assignedTo : 'Tự động gán cho bạn khi xử lý') }}
                   </div>
                 </div>
 
                 <!-- Ghi chú xử lý -->
                 <div class="col-12">
-                  <label class="form-label small fw-bold text-dark">
+                  <label for="lh-ghi-chu" class="form-label d-block small fw-bold text-dark mb-1">
                     Ghi chú xử lý / Biên bản tư vấn
                   </label>
                   <textarea
+                    id="lh-ghi-chu"
                     v-model="formXuLy.ghiChuXuLy"
                     rows="4"
-                    class="admin-form-input"
+                    class="admin-input w-100 d-block"
                     placeholder="Nhập nội dung tư vấn, phản hồi cho khách hàng qua điện thoại/email hoặc ghi chú nội bộ..."
                     maxlength="3000"
                     :disabled="!coTheXuLyLienHe(lienHeChiTiet)"
