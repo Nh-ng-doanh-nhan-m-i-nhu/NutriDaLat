@@ -18,6 +18,10 @@ spring:
     enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     baseline-on-migrate: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -70,6 +74,8 @@ nutridalat:
     warehouse-lon: 108.458313
   cua-hang:
     url: ${NUTRIDALAT_STOREFRONT_URL:}
+  noi-dung:
+    thu-muc-anh: ${NUTRIDALAT_UPLOAD_DIR:uploads/noi-dung}
   khach-hang:
     email:
       resend-api-key: ${NUTRIDALAT_RESEND_API_KEY:}

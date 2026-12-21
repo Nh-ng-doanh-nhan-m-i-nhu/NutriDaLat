@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -16,6 +17,7 @@ import vn.nutridalat.backend.dto.auth.DangNhapRequest;
 import vn.nutridalat.backend.entity.*;
 import vn.nutridalat.backend.repository.*;
 
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -294,6 +296,103 @@ class NoiDungWebsiteControllerTest {
         mockMvc.perform(get("/api/v1/cong-khai/trang-chu"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.duLieu.cauHinhGiaoDien.bannerChinh.tieuDe").value("Hương vị cao nguyên"));
+    }
+
+    @Test
+    void taiAnhNoiDungPhanQuyenKiemTraDinhDangDungLuongVaLuuBannerHopLe() throws Exception {
+        byte[] pngHeader = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00};
+        byte[] jpgHeader = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x10};
+        byte[] webpHeader = new byte[]{0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50};
+
+        MockMultipartFile pngFile = new MockMultipartFile("file", "banner.png", "image/png", pngHeader);
+        MockMultipartFile jpgFile = new MockMultipartFile("file", "banner.jpg", "image/jpeg", jpgHeader);
+        MockMultipartFile webpFile = new MockMultipartFile("file", "banner.webp", "image/webp", webpHeader);
+
+        // Chưa đăng nhập -> 401
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh").file(pngFile))
+                .andExpect(status().isUnauthorized());
+
+        // Nhân viên kho không có quyền nội dung -> 403
+        String tokenKho = layJwtToken("kho_nd_test", "NhanVien@123");
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(pngFile)
+                        .header("Authorization", "Bearer " + tokenKho))
+                .andExpect(status().isForbidden());
+
+        String tokenBanHang = layJwtToken("sales_nd_test", "NhanVien@123");
+
+        // Giả mạo MIME image/png nhưng nội dung không phải ảnh -> 400
+        MockMultipartFile giaMaoPng = new MockMultipartFile(
+                "file", "x.png", "image/png", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(giaMaoPng)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isBadRequest());
+
+        // Vượt quá 2MB -> 400
+        byte[] qua2Mb = new byte[2 * 1024 * 1024 + 1];
+        System.arraycopy(pngHeader, 0, qua2Mb, 0, pngHeader.length);
+        MockMultipartFile tepQuaLon = new MockMultipartFile("file", "big.png", "image/png", qua2Mb);
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(tepQuaLon)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isBadRequest());
+
+        // Upload PNG hợp lệ -> trả về đường dẫn tĩnh tương thích KiemTraDuLieuAnToan và đọc lại được
+        MvcResult uploadPng = mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(pngFile)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thanhCong").value(true))
+                .andExpect(jsonPath("$.duLieu.duongDan", startsWith("/api/v1/cong-khai/noi-dung/anh/")))
+                .andExpect(jsonPath("$.duLieu.tenFile", endsWith(".png")))
+                .andReturn();
+
+        String duongDanPng = objectMapper.readTree(uploadPng.getResponse().getContentAsString())
+                .path("duLieu").path("duongDan").asText();
+
+        mockMvc.perform(get(duongDanPng))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(pngHeader));
+
+        // Upload JPG 1.5MB (nam trong khoang 1MB-2MB, vuot mac dinh 1MB truoc day) & WEBP hop le
+        byte[] jpg15Mb = new byte[1536 * 1024];
+        System.arraycopy(jpgHeader, 0, jpg15Mb, 0, jpgHeader.length);
+        MockMultipartFile jpgLonHon1Mb = new MockMultipartFile("file", "banner-15mb.jpg", "image/jpeg", jpg15Mb);
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(jpgLonHon1Mb)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.tenFile", endsWith(".jpg")));
+
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(jpgFile)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.tenFile", endsWith(".jpg")));
+
+        mockMvc.perform(multipart("/api/v1/quan-tri/noi-dung/tai-anh")
+                        .file(webpFile)
+                        .header("Authorization", "Bearer " + tokenBanHang))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.tenFile", endsWith(".webp")));
+
+        // Lưu banner mới bằng đường dẫn ảnh vừa tải lên -> qua kiểm tra KiemTraDuLieuAnToan
+        NoiDungWebsiteController.BannerRequest bannerMoi = new NoiDungWebsiteController.BannerRequest(
+                null, "Banner Tải Lên", duongDanPng, "Ảnh banner mới", "/san-pham", 5, true
+        );
+        mockMvc.perform(post("/api/v1/quan-tri/noi-dung/banner")
+                        .header("Authorization", "Bearer " + tokenBanHang)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bannerMoi)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.imageKey").value(duongDanPng));
+
+        // Chặn tên file không hợp lệ khi đọc ảnh
+        mockMvc.perform(get("/api/v1/cong-khai/noi-dung/anh/khong-hop-le.txt"))
+                .andExpect(status().isNotFound());
     }
 
     private QuyenEntity taoQuyen(String ma, String ten) {
