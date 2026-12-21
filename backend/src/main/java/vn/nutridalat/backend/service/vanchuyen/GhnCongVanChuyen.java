@@ -87,6 +87,11 @@ public class GhnCongVanChuyen implements CongVanChuyen {
         boolean sandbox = cheDoSandbox();
         String baseUrl = props.getGhn().resolveBaseUrl(sandbox);
 
+        if (req.phuongXa() == null || req.diaChiChiTiet() == null || req.diaChiChiTiet().isBlank()) {
+            return KetQuaBaoGiaCong.khongKhaDung("THIEU_DIA_CHI_NHAN_HANG",
+                    "Vui lòng nhập đầy đủ địa chỉ nhận hàng để tính phí GHN.");
+        }
+
         Optional<AnhXaDiaGioiVanChuyenEntity> anhXaOpt = timHoacDongBoAnhXa(req.phuongXa(), baseUrl);
         if (anhXaOpt.isEmpty()) {
             return KetQuaBaoGiaCong.khongKhaDung("KHONG_CO_DIA_GIOI_ANH_XA",
@@ -116,9 +121,8 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             JsonNode feeJson = goiPostGhn(baseUrl + "/shiip/public-api/v2/shipping-order/fee", feeBody);
             int code = feeJson.path("code").asInt(-1);
             if (code != 200) {
-                String msg = feeJson.path("message").asText("GHN từ chối báo giá tuyến này");
                 return KetQuaBaoGiaCong.khongKhaDung("NGOAI_TUYEN_HO_TRO",
-                        "GHN không khả dụng cho tuyến đã chọn: " + msg);
+                        "GHN chưa thể tính phí cho địa chỉ này.");
             }
 
             long totalFee = feeJson.path("data").path("total").asLong(-1);
@@ -168,6 +172,9 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             ThongSoKienHang kienHang,
             CauHinhHangVanChuyenEntity cauHinh
     ) {
+        if (!props.getGhn().isCreateShipmentEnabled()) {
+            throw new IllegalStateException("GHN hiện chỉ tính phí. Vui lòng tạo vận đơn trên GHN và ghi nhận bàn giao.");
+        }
         if (!daCauHinhKhoaEnv()) {
             throw new IllegalStateException("GHN chưa bật hoặc chưa cấu hình Token/ShopId trong biến môi trường.");
         }
@@ -328,37 +335,57 @@ public class GhnCongVanChuyen implements CongVanChuyen {
         try {
             String tenTinh = px.getTinhThanh() != null ? px.getTinhThanh().getTen() : "";
             JsonNode provRes = goiGetGhn(baseUrl + "/shiip/public-api/v3/master-data/province/all?offset=0&limit=200");
-            if (provRes.path("code").asInt(-1) == 200 && provRes.path("data").isArray()) {
-                for (JsonNode p : provRes.path("data")) {
-                    String pName = p.path("ProvinceName").asText("");
-                    if (ChuanHoaDiaGioiHelper.khopTenTinh(tenTinh, pName)) {
-                        int provinceId = p.path("ProvinceID").asInt();
-                        JsonNode wardRes = goiGetGhn(baseUrl + "/shiip/public-api/v3/master-data/ward?province_id=" + provinceId);
-                        if (wardRes.path("code").asInt(-1) == 200 && wardRes.path("data").isArray()) {
-                            for (JsonNode w : wardRes.path("data")) {
-                                String wName = w.path("WardName").asText("");
-                                if (ChuanHoaDiaGioiHelper.khopTenPhuongXa(px.getTen(), wName)) {
-                                    String wardId = w.has("_id") ? w.path("_id").asText() : w.path("WardCode").asText("");
-                                    AnhXaDiaGioiVanChuyenEntity entity = new AnhXaDiaGioiVanChuyenEntity();
-                                    entity.setPhuongXaId(px.getId());
-                                    entity.setMaHang(MA_HANG);
-                                    entity.setMaTinhDoiTac(String.valueOf(provinceId));
-                                    entity.setTenTinhDoiTac(pName);
-                                    entity.setMaXaDoiTac(wardId);
-                                    entity.setTenXaDoiTac(wName);
-                                    entity.setCheDo2Cap(true);
-                                    entity.setDuLieuGoc(w.toString());
-                                    return Optional.of(anhXaRepository.save(entity));
-                                }
-                            }
-                        }
-                    }
-                }
+            Optional<JsonNode> tinh = timDiaGioiMoi(provRes, tenTinh, true);
+            if (tinh.isEmpty()) {
+                return Optional.empty();
             }
+            int provinceId = tinh.get().path("_id").asInt();
+            JsonNode wardRes = goiGetGhn(baseUrl
+                    + "/shiip/public-api/v3/master-data/ward/all-by-province-id?province_id=" + provinceId
+                    + "&offset=0&limit=200");
+            Optional<JsonNode> xa = timDiaGioiMoi(wardRes, px.getTen(), false);
+            if (xa.isEmpty() || xa.get().path("parent_id").asInt(-1) != provinceId) {
+                return Optional.empty();
+            }
+            var entity = new AnhXaDiaGioiVanChuyenEntity();
+            entity.setPhuongXaId(px.getId());
+            entity.setMaHang(MA_HANG);
+            entity.setMaTinhDoiTac(String.valueOf(provinceId));
+            entity.setTenTinhDoiTac(tinh.get().path("name").asText());
+            entity.setMaXaDoiTac(xa.get().path("_id").asText());
+            entity.setTenXaDoiTac(xa.get().path("name").asText());
+            entity.setCheDo2Cap(true);
+            entity.setDuLieuGoc(xa.get().toString());
+            return Optional.of(anhXaRepository.save(entity));
         } catch (Exception ex) {
             log.warn("Khong the tu dong anh xa dia gioi GHN cho phuong {}: {}", px.getId(), ex.getMessage());
         }
         return Optional.empty();
+    }
+
+    private static Optional<JsonNode> timDiaGioiMoi(JsonNode response, String ten, boolean laTinh) {
+        var danhSach = response.path("data");
+        if (response.path("code").asInt() != 200 || !danhSach.isArray()) {
+            return Optional.empty();
+        }
+        java.util.function.Function<String, String> chuanHoa = laTinh
+                ? ChuanHoaDiaGioiHelper::rutGonTenTinh : ChuanHoaDiaGioiHelper::rutGonTenPhuongXa;
+        String chuan = chuanHoa.apply(ten);
+        if (chuan.isBlank()) {
+            return Optional.empty();
+        }
+        JsonNode ketQua = null;
+        for (JsonNode item : danhSach) {
+            if (item.path("_id").asInt() <= 0 || item.path("status").asInt() != 1
+                    || !chuan.equals(chuanHoa.apply(item.path("name").asText()))) {
+                continue;
+            }
+            if (ketQua != null) {
+                return Optional.empty();
+            }
+            ketQua = item;
+        }
+        return Optional.ofNullable(ketQua);
     }
 
     private void ganDiaChiVaoPayload(
@@ -382,13 +409,13 @@ public class GhnCongVanChuyen implements CongVanChuyen {
                 }
             }
             body.put("to_province_name", tenTinhDich);
-            body.put("to_ward_id_v2", anhXa.getMaXaDoiTac());
+            body.put("to_ward_id_v2", Integer.parseInt(anhXa.getMaXaDoiTac()));
             body.put("to_address_v2", (diaChiChiTiet != null ? diaChiChiTiet : "") + ", " + px.getTen() + ", " + tenTinhDich);
 
             if (ghn.getFromWardIdV2() != null && !ghn.getFromWardIdV2().isBlank()) {
                 body.put("is_new_from_address", true);
                 body.put("from_province_name", ghn.getFromProvinceName());
-                body.put("from_ward_id_v2", ghn.getFromWardIdV2());
+                body.put("from_ward_id_v2", Integer.parseInt(ghn.getFromWardIdV2()));
                 body.put("from_address_v2", props.getKho().getDiaChi() + ", " + props.getKho().getPhuongXaTen() + ", " + ghn.getFromProvinceName());
             } else if (ghn.getFromDistrictId() != null && !ghn.getFromDistrictId().isBlank()) {
                 body.put("from_district_id", parseIntegerOrDefault(ghn.getFromDistrictId(), 0));
@@ -428,10 +455,10 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             body.put("service_id", parseIntegerOrDefault(serviceTypeId, 53320));
             if (Boolean.TRUE.equals(anhXa.getCheDo2Cap())) {
                 body.put("is_new_to_address", true);
-                body.put("to_ward_id_v2", anhXa.getMaXaDoiTac());
+                body.put("to_ward_id_v2", Integer.parseInt(anhXa.getMaXaDoiTac()));
                 if (props.getGhn().getFromWardIdV2() != null && !props.getGhn().getFromWardIdV2().isBlank()) {
                     body.put("is_new_from_address", true);
-                    body.put("from_ward_id_v2", props.getGhn().getFromWardIdV2());
+                    body.put("from_ward_id_v2", Integer.parseInt(props.getGhn().getFromWardIdV2()));
                 }
             } else {
                 if (anhXa.getMaHuyenDoiTac() != null) {

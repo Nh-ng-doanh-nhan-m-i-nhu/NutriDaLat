@@ -152,6 +152,7 @@ class VanChuyenDaHangIntegrationTest {
     static void registerGhnProps(DynamicPropertyRegistry registry) throws IOException {
         ensureMockGhnServerStarted();
         registry.add("nutridalat.van-chuyen.ghn.enabled", () -> "true");
+        registry.add("nutridalat.van-chuyen.ghn.create-shipment-enabled", () -> "true");
         registry.add("nutridalat.van-chuyen.ghn.api-base-url", () -> "http://localhost:" + mockGhnPort);
         registry.add("nutridalat.van-chuyen.ghn.token", () -> "test-ghn-token");
         registry.add("nutridalat.van-chuyen.ghn.shop-id", () -> "123456");

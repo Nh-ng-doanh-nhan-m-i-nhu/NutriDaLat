@@ -74,19 +74,20 @@ nutridalat:
     timeout-ms: ${NUTRIDALAT_VAN_CHUYEN_TIMEOUT_MS:5000}
     kho:
       ten: ${NUTRIDALAT_KHO_TEN:NutriDaLat}
-      sdt: ${NUTRIDALAT_KHO_SDT:}
-      dia-chi: ${NUTRIDALAT_KHO_DIA_CHI:Số 1 Lê Đại Hành}
-      tinh-thanh-ten: ${NUTRIDALAT_KHO_TINH_TEN:Lâm Đồng}
-      quan-huyen-ten: ${NUTRIDALAT_KHO_HUYEN_TEN:Đà Lạt}
-      phuong-xa-ten: ${NUTRIDALAT_KHO_PHUONG_TEN:Phường 1}
+      sdt: ${NUTRIDALAT_KHO_SDT:0388880701}
+      dia-chi: ${NUTRIDALAT_KHO_DIA_CHI:118 Cát Bi}
+      tinh-thanh-ten: ${NUTRIDALAT_KHO_TINH_TEN:Hải Phòng}
+      quan-huyen-ten: ${NUTRIDALAT_KHO_HUYEN_TEN:Hải An}
+      phuong-xa-ten: ${NUTRIDALAT_KHO_PHUONG_TEN:Phường Cát Bi}
     noi-bo:
       webhook-secret: ${NUTRIDALAT_NOI_BO_WEBHOOK_SECRET:}
     ghn:
       enabled: ${NUTRIDALAT_GHN_ENABLED:false}
       sandbox: ${NUTRIDALAT_GHN_SANDBOX:true}
+      create-shipment-enabled: ${NUTRIDALAT_GHN_CREATE_SHIPMENT_ENABLED:false}
       token: ${NUTRIDALAT_GHN_TOKEN:}
       shop-id: ${NUTRIDALAT_GHN_SHOP_ID:}
-      from-province-name: ${NUTRIDALAT_GHN_FROM_PROVINCE_NAME:Lâm Đồng}
+      from-province-name: ${NUTRIDALAT_GHN_FROM_PROVINCE_NAME:Hải Phòng}
       from-ward-id-v2: ${NUTRIDALAT_GHN_FROM_WARD_ID_V2:}
       from-district-id: ${NUTRIDALAT_GHN_FROM_DISTRICT_ID:}
       from-ward-code: ${NUTRIDALAT_GHN_FROM_WARD_CODE:}
