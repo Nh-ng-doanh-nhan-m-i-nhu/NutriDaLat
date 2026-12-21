@@ -364,16 +364,17 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             if (xa.isEmpty()) {
                 return Optional.empty();
             }
-            var entity = cached.orElseGet(AnhXaDiaGioiVanChuyenEntity::new);
+            var cu = cached.orElse(null);
             String maTinh = String.valueOf(provinceId);
             String maXa = xa.get().path("_id").asText();
             String tenTinhDoiTac = tinh.get().path("name").asText();
             String tenXaDoiTac = xa.get().path("name").asText();
-            if (cached.isPresent() && Boolean.TRUE.equals(entity.getCheDo2Cap())
-                    && maTinh.equals(entity.getMaTinhDoiTac()) && maXa.equals(entity.getMaXaDoiTac())
-                    && tenTinhDoiTac.equals(entity.getTenTinhDoiTac()) && tenXaDoiTac.equals(entity.getTenXaDoiTac())) {
+            if (cu != null && Boolean.TRUE.equals(cu.getCheDo2Cap())
+                    && maTinh.equals(cu.getMaTinhDoiTac()) && maXa.equals(cu.getMaXaDoiTac())
+                    && tenTinhDoiTac.equals(cu.getTenTinhDoiTac()) && tenXaDoiTac.equals(cu.getTenXaDoiTac())) {
                 return cached;
             }
+            var entity = new AnhXaDiaGioiVanChuyenEntity();
             entity.setPhuongXaId(px.getId());
             entity.setMaHang(MA_HANG);
             entity.setMaTinhDoiTac(maTinh);
@@ -382,7 +383,8 @@ public class GhnCongVanChuyen implements CongVanChuyen {
             entity.setTenXaDoiTac(tenXaDoiTac);
             entity.setCheDo2Cap(true);
             entity.setDuLieuGoc(xa.get().toString());
-            return Optional.of(anhXaRepository.save(entity));
+            // Báo giá chạy trong giao dịch chỉ đọc; dùng ánh xạ trả về trực tiếp, không lưu.
+            return Optional.of(entity);
         } catch (Exception ex) {
             log.warn("Khong the tu dong anh xa dia gioi GHN cho phuong {}.", px.getId());
         }

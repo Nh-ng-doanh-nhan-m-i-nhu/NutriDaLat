@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class GhnBaoGiaDiaChiMoiTest {
@@ -40,7 +39,6 @@ class GhnBaoGiaDiaChiMoiTest {
 
         var mockRepo = mock(AnhXaDiaGioiVanChuyenRepository.class);
         when(mockRepo.findByPhuongXaIdAndMaHang(11L, "GHN")).thenReturn(Optional.empty());
-        when(mockRepo.save(any(AnhXaDiaGioiVanChuyenEntity.class))).thenAnswer(it -> it.getArgument(0));
         var mapper = new ObjectMapper();
         var feeRequest = new AtomicReference<JsonNode>();
         var wardQuery = new AtomicReference<String>();
@@ -92,6 +90,8 @@ class GhnBaoGiaDiaChiMoiTest {
 
             assertThrows(IllegalStateException.class, () -> adapter.taoVanDon(null, xa, parcel, null));
             assertEquals(0, createCalls.get());
+            verify(mockRepo).findByPhuongXaIdAndMaHang(11L, "GHN");
+            verifyNoMoreInteractions(mockRepo);
         } finally {
             server.stop(0);
         }
@@ -155,7 +155,7 @@ class GhnBaoGiaDiaChiMoiTest {
             assertEquals(2, f.provinceCalls.get());
             assertEquals(2, f.wardCalls.get());
             assertEquals(1, f.feeCalls.get());
-            verify(f.repo).save(any(AnhXaDiaGioiVanChuyenEntity.class));
+            verify(f.repo, never()).save(any());
         }
     }
 
@@ -193,6 +193,24 @@ class GhnBaoGiaDiaChiMoiTest {
             when(f.repo.findByPhuongXaIdAndMaHang(11L, "GHN")).thenReturn(Optional.of(cached));
             f.wards = offset -> f.page(f.ward(678, "Phường Cát Bi", 123), f.ward(679, "Cat Bi", 123));
             f.assertUnavailable(f.quote(), "KHONG_CO_DIA_GIOI_ANH_XA");
+        }
+    }
+
+    @Test
+    void outdatedV3CacheStaysUnchangedWhileQuoteUsesNewWardId() throws Exception {
+        try (var f = new Fixture()) {
+            var cached = new AnhXaDiaGioiVanChuyenEntity();
+            cached.setCheDo2Cap(true);
+            cached.setMaTinhDoiTac("123");
+            cached.setTenTinhDoiTac("Hải Phòng");
+            cached.setMaXaDoiTac("999");
+            cached.setTenXaDoiTac("Phường Cát Bi");
+            when(f.repo.findByPhuongXaIdAndMaHang(11L, "GHN")).thenReturn(Optional.of(cached));
+
+            assertNull(f.quote().lyDoKhongKhaDung());
+            assertEquals(678, f.feeBody.get().path("to_ward_id_v2").asInt());
+            assertEquals("999", cached.getMaXaDoiTac());
+            verify(f.repo, never()).save(any());
         }
     }
 
@@ -247,7 +265,6 @@ class GhnBaoGiaDiaChiMoiTest {
             ward.setTen("Phường Cát Bi");
             ward.setTinhThanh(tinh);
             when(repo.findByPhuongXaIdAndMaHang(11L, "GHN")).thenReturn(Optional.empty());
-            when(repo.save(any(AnhXaDiaGioiVanChuyenEntity.class))).thenAnswer(it -> it.getArgument(0));
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/shiip/public-api/v3/master-data/province/all", ex -> {
                 provinceCalls.incrementAndGet();
