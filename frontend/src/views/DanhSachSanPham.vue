@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AlertCircle, ArrowLeft, ArrowRight, Search } from 'lucide-vue-next'
-import { anhTrungBay } from '@/utils/baoBi'
+import { anhTrungBay, laAnhMinhHoaAI } from '@/utils/baoBi'
 import { taoSlug, tenDanhMucNgan } from '@/utils/danhMuc'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
@@ -38,6 +38,7 @@ const cheDoDay = ref(false)
 const theSanPham = computed(() => sanPhamHienThi.value.map(sp => ({
   sp, src: anhTrungBay(sp, anhLoi.value),
 })))
+const coAnhMinhHoaAI = computed(() => theSanPham.value.some(the => laAnhMinhHoaAI(the.src)))
 const sanPhamTrongDay = computed(() => cheDoDay.value ? theSanPham.value.filter(the => the.src) : [])
 watch(() => sanPhamTrongDay.value.length, soThe => {
   viTriDangXem.value = Math.min(viTriDangXem.value, Math.max(0, soThe - 1))
@@ -278,6 +279,7 @@ watch(() => route.fullPath, () => {
             </div>
           </section>
 
+          <p v-if="coAnhMinhHoaAI" class="text-muted small mb-3">Ảnh sản phẩm là ảnh minh họa AI, bao bì trong ảnh chỉ mang tính minh họa.</p>
           <h3 v-if="sanPhamTrongDay.length" class="h6 mb-3">Toàn bộ kết quả</h3>
           <div v-if="sanPhamHienThi.length" class="luoi-san-pham" aria-label="Danh sách sản phẩm">
             <article v-for="{ sp, src } in theSanPham" :key="sp.id" class="the-dac-san">
