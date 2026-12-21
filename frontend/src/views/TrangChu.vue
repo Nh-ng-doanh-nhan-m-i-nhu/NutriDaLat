@@ -1,6 +1,6 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import { anhTheoQuyCach, anhTrungBay } from '@/utils/baoBi'
+import { anhTheoQuyCach, anhTrungBay, laAnhMinhHoaAI } from '@/utils/baoBi'
 import KeDacSan from '@/components/KeDacSan.vue'
 import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -75,6 +75,7 @@ const danhSachHienThi = computed(() => {
   const sanPhamConLai = coAnh.filter(the => !sanPhamTheoDanhMuc.includes(the))
   return [...sanPhamTheoDanhMuc, ...sanPhamConLai].slice(0, 8)
 })
+const coAnhMinhHoaAI = computed(() => danhSachHienThi.value.some(the => laAnhMinhHoaAI(the.src)))
 
 
 // Thông báo thêm giỏ hàng
@@ -206,7 +207,7 @@ onUnmounted(() => window.clearTimeout(henThongBao))
             <h2 class="display-6 fw-bold tieu-de-phan-doan mb-0">
               Đặc sản nổi bật
             </h2>
-            <p class="text-muted small mb-0 mt-1">Chọn nhóm đặc sản để xem sản phẩm và giá.</p>
+            <p class="text-muted small mb-0 mt-1">Chọn nhóm đặc sản để xem sản phẩm và giá.<template v-if="coAnhMinhHoaAI"> Ảnh sản phẩm là ảnh minh họa AI.</template></p>
           </div>
 
           <div class="d-flex align-items-center gap-2">
