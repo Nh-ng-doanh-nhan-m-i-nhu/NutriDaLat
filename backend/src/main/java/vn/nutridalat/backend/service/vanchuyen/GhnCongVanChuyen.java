@@ -30,6 +30,8 @@ public class GhnCongVanChuyen implements CongVanChuyen {
 
     private static final Logger log = LoggerFactory.getLogger(GhnCongVanChuyen.class);
     public static final String MA_HANG = "GHN";
+    private static final int GIOI_HAN_TRANG_DIA_GIOI = 200;
+    private static final int SO_TRANG_DIA_GIOI_TOI_DA = 10;
 
     private final VanChuyenDaHangProperties props;
     private final AnhXaDiaGioiVanChuyenRepository anhXaRepository;
@@ -87,7 +89,7 @@ public class GhnCongVanChuyen implements CongVanChuyen {
         boolean sandbox = cheDoSandbox();
         String baseUrl = props.getGhn().resolveBaseUrl(sandbox);
 
-        if (req.phuongXa() == null || req.diaChiChiTiet() == null || req.diaChiChiTiet().isBlank()) {
+        if (req == null || req.phuongXa() == null || req.diaChiChiTiet() == null || req.diaChiChiTiet().isBlank()) {
             return KetQuaBaoGiaCong.khongKhaDung("THIEU_DIA_CHI_NHAN_HANG",
                     "Vui lòng nhập đầy đủ địa chỉ nhận hàng để tính phí GHN.");
         }
@@ -125,12 +127,13 @@ public class GhnCongVanChuyen implements CongVanChuyen {
                         "GHN chưa thể tính phí cho địa chỉ này.");
             }
 
-            long totalFee = feeJson.path("data").path("total").asLong(-1);
-            if (totalFee < 0) {
+            JsonNode total = feeJson.path("data").path("total");
+            if (!total.isIntegralNumber() || !total.canConvertToLong() || total.asLong() < 0) {
                 return KetQuaBaoGiaCong.khongKhaDung("LOI_KET_NOI_HANG",
                         "Phản hồi báo giá GHN không chứa tổng cước hợp lệ.");
             }
 
+            long totalFee = total.asLong();
             OffsetDateTime eta = tinhLeadtimeGhn(baseUrl, anhXa, serviceTypeId);
             short minDays = 2;
             short maxDays = 4;
@@ -325,49 +328,107 @@ public class GhnCongVanChuyen implements CongVanChuyen {
     }
 
     public Optional<AnhXaDiaGioiVanChuyenEntity> timHoacDongBoAnhXa(PhuongXaEntity px, String baseUrl) {
-        Optional<AnhXaDiaGioiVanChuyenEntity> cached = anhXaRepository.findByPhuongXaIdAndMaHang(px.getId(), MA_HANG);
-        if (cached.isPresent()) {
-            return cached;
-        }
-        if (!daCauHinhKhoaEnv()) {
+        if (px == null || px.getId() == null || !daCauHinhKhoaEnv()) {
             return Optional.empty();
         }
         try {
             String tenTinh = px.getTinhThanh() != null ? px.getTinhThanh().getTen() : "";
-            JsonNode provRes = goiGetGhn(baseUrl + "/shiip/public-api/v3/master-data/province/all?offset=0&limit=200");
-            Optional<JsonNode> tinh = timDiaGioiMoi(provRes, tenTinh, true);
+            if (ChuanHoaDiaGioiHelper.rutGonTenTinh(tenTinh).isBlank()
+                    || ChuanHoaDiaGioiHelper.rutGonTenPhuongXa(px.getTen()).isBlank()) {
+                return Optional.empty();
+            }
+            var cached = anhXaRepository.findByPhuongXaIdAndMaHang(px.getId(), MA_HANG);
+            // Keep explicit district-based mappings if they match the requested address.
+            if (cached.isPresent() && Boolean.FALSE.equals(cached.get().getCheDo2Cap())) {
+                var cu = cached.get();
+                return ChuanHoaDiaGioiHelper.rutGonTenTinh(tenTinh)
+                        .equals(ChuanHoaDiaGioiHelper.rutGonTenTinh(cu.getTenTinhDoiTac()))
+                        && ChuanHoaDiaGioiHelper.rutGonTenPhuongXa(px.getTen())
+                        .equals(ChuanHoaDiaGioiHelper.rutGonTenPhuongXa(cu.getTenXaDoiTac()))
+                        && parseIntegerOrDefault(cu.getMaHuyenDoiTac(), 0) > 0
+                        && cu.getMaXaDoiTac() != null && !cu.getMaXaDoiTac().isBlank()
+                        ? cached : Optional.empty();
+            }
+            // Revalidate v3 mappings saved before pagination was supported.
+            var danhSachTinh = layDanhMucDiaGioi(baseUrl
+                    + "/shiip/public-api/v3/master-data/province/all?", "province", 1);
+            Optional<JsonNode> tinh = timDiaGioiMoi(danhSachTinh, tenTinh, true);
             if (tinh.isEmpty()) {
                 return Optional.empty();
             }
             int provinceId = tinh.get().path("_id").asInt();
-            JsonNode wardRes = goiGetGhn(baseUrl
-                    + "/shiip/public-api/v3/master-data/ward/all-by-province-id?province_id=" + provinceId
-                    + "&offset=0&limit=200");
-            Optional<JsonNode> xa = timDiaGioiMoi(wardRes, px.getTen(), false);
-            if (xa.isEmpty() || xa.get().path("parent_id").asInt(-1) != provinceId) {
+            var danhSachXa = layDanhMucDiaGioi(baseUrl
+                    + "/shiip/public-api/v3/master-data/ward/all-by-province-id?province_id=" + provinceId + "&",
+                    "ward", provinceId);
+            Optional<JsonNode> xa = timDiaGioiMoi(danhSachXa, px.getTen(), false);
+            if (xa.isEmpty()) {
                 return Optional.empty();
             }
-            var entity = new AnhXaDiaGioiVanChuyenEntity();
+            var entity = cached.orElseGet(AnhXaDiaGioiVanChuyenEntity::new);
+            String maTinh = String.valueOf(provinceId);
+            String maXa = xa.get().path("_id").asText();
+            String tenTinhDoiTac = tinh.get().path("name").asText();
+            String tenXaDoiTac = xa.get().path("name").asText();
+            if (cached.isPresent() && Boolean.TRUE.equals(entity.getCheDo2Cap())
+                    && maTinh.equals(entity.getMaTinhDoiTac()) && maXa.equals(entity.getMaXaDoiTac())
+                    && tenTinhDoiTac.equals(entity.getTenTinhDoiTac()) && tenXaDoiTac.equals(entity.getTenXaDoiTac())) {
+                return cached;
+            }
             entity.setPhuongXaId(px.getId());
             entity.setMaHang(MA_HANG);
-            entity.setMaTinhDoiTac(String.valueOf(provinceId));
-            entity.setTenTinhDoiTac(tinh.get().path("name").asText());
-            entity.setMaXaDoiTac(xa.get().path("_id").asText());
-            entity.setTenXaDoiTac(xa.get().path("name").asText());
+            entity.setMaTinhDoiTac(maTinh);
+            entity.setTenTinhDoiTac(tenTinhDoiTac);
+            entity.setMaXaDoiTac(maXa);
+            entity.setTenXaDoiTac(tenXaDoiTac);
             entity.setCheDo2Cap(true);
             entity.setDuLieuGoc(xa.get().toString());
             return Optional.of(anhXaRepository.save(entity));
         } catch (Exception ex) {
-            log.warn("Khong the tu dong anh xa dia gioi GHN cho phuong {}: {}", px.getId(), ex.getMessage());
+            log.warn("Khong the tu dong anh xa dia gioi GHN cho phuong {}.", px.getId());
         }
         return Optional.empty();
     }
 
-    private static Optional<JsonNode> timDiaGioiMoi(JsonNode response, String ten, boolean laTinh) {
-        var danhSach = response.path("data");
-        if (response.path("code").asInt() != 200 || !danhSach.isArray()) {
-            return Optional.empty();
+    private Collection<JsonNode> layDanhMucDiaGioi(String url, String loai, int parentId) throws Exception {
+        Map<Integer, JsonNode> danhSach = new LinkedHashMap<>();
+        // GHN v3 defines offset as the start position and limits each page to 200 rows.
+        for (int trang = 0; trang < SO_TRANG_DIA_GIOI_TOI_DA; trang++) {
+            JsonNode response = goiGetGhn(url + "offset=" + trang * GIOI_HAN_TRANG_DIA_GIOI
+                    + "&limit=" + GIOI_HAN_TRANG_DIA_GIOI);
+            JsonNode data = response.path("data");
+            if (response.path("code").asInt(-1) != 200 || !data.isArray()
+                    || data.size() > GIOI_HAN_TRANG_DIA_GIOI) {
+                throw new IllegalStateException("Danh muc GHN khong hop le");
+            }
+            int soLuongTruoc = danhSach.size();
+            for (JsonNode item : data) {
+                JsonNode id = item.path("_id");
+                JsonNode status = item.path("status");
+                JsonNode parent = item.path("parent_id");
+                if (!id.isIntegralNumber() || !id.canConvertToInt() || id.asInt() <= 0
+                        || !item.path("name").isTextual() || item.path("name").asText().isBlank()
+                        || !status.isIntegralNumber() || !status.canConvertToInt()
+                        || !Set.of(1, 2, 10).contains(status.asInt())
+                        || !loai.equals(item.path("type").asText())
+                        || !parent.isIntegralNumber() || !parent.canConvertToInt() || parent.asInt() != parentId) {
+                    throw new IllegalStateException("Dia gioi GHN khong hop le");
+                }
+                JsonNode truoc = danhSach.putIfAbsent(id.asInt(), item);
+                if (truoc != null && !truoc.equals(item)) {
+                    throw new IllegalStateException("Ma dia gioi GHN bi trung voi du lieu khac nhau");
+                }
+            }
+            if (!data.isEmpty() && soLuongTruoc == danhSach.size()) {
+                throw new IllegalStateException("Phan trang GHN khong tien trien");
+            }
+            if (data.size() < GIOI_HAN_TRANG_DIA_GIOI) {
+                return danhSach.values();
+            }
         }
+        throw new IllegalStateException("Chua doc het danh muc GHN");
+    }
+
+    private static Optional<JsonNode> timDiaGioiMoi(Collection<JsonNode> danhSach, String ten, boolean laTinh) {
         java.util.function.Function<String, String> chuanHoa = laTinh
                 ? ChuanHoaDiaGioiHelper::rutGonTenTinh : ChuanHoaDiaGioiHelper::rutGonTenPhuongXa;
         String chuan = chuanHoa.apply(ten);
@@ -376,7 +437,7 @@ public class GhnCongVanChuyen implements CongVanChuyen {
         }
         JsonNode ketQua = null;
         for (JsonNode item : danhSach) {
-            if (item.path("_id").asInt() <= 0 || item.path("status").asInt() != 1
+            if (item.path("status").asInt() != 1
                     || !chuan.equals(chuanHoa.apply(item.path("name").asText()))) {
                 continue;
             }
@@ -493,6 +554,9 @@ public class GhnCongVanChuyen implements CongVanChuyen {
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("HTTP GHN khong thanh cong");
+        }
         return objectMapper.readTree(response.body());
     }
 
@@ -506,6 +570,9 @@ public class GhnCongVanChuyen implements CongVanChuyen {
                 .GET()
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("HTTP GHN khong thanh cong");
+        }
         return objectMapper.readTree(response.body());
     }
 
