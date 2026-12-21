@@ -11,7 +11,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.mockito.ArgumentCaptor;
+import vn.nutridalat.backend.service.GuiMaEmailKhachHang;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -40,6 +42,9 @@ import javax.crypto.spec.SecretKeySpec;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -60,9 +65,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "nutridalat.khach-hang.test-channel.enabled=true")
 @Transactional
 class DonHangIntegrationTest {
+
+    @MockitoBean private GuiMaEmailKhachHang guiMaEmail;
 
     @Autowired
     private MockMvc mockMvc;
@@ -844,6 +850,7 @@ class DonHangIntegrationTest {
     }
 
     private String dangKyVaLayToken(String email, String soDienThoai) throws Exception {
+        when(guiMaEmail.khaDung()).thenReturn(true);
         String matKhau = "MatKhauKhachThuNghiem123";
         JsonNode dangKy = objectMapper.readTree(mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -853,12 +860,15 @@ class DonHangIntegrationTest {
                                 "matKhau", matKhau,
                                 "hoTen", "Khách kiểm thử"))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        var maDangKy = ArgumentCaptor.forClass(String.class);
+        verify(guiMaEmail).gui(eq(email), maDangKy.capture(), eq("XAC_MINH_EMAIL"), anyString());
+        assertFalse(dangKy.path("duLieu").has("maThuNghiem"));
         mockMvc.perform(post("/api/v1/khach-hang/xac-minh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(java.util.Map.of(
                                 "dinhDanh", email,
                                 "kenh", "EMAIL",
-                                "maXacMinh", dangKy.path("duLieu").path("maThuNghiem").asText()))))
+                                "maXacMinh", maDangKy.getValue()))))
                 .andExpect(status().isOk());
         JsonNode dangNhap = objectMapper.readTree(mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
                         .contentType(MediaType.APPLICATION_JSON)

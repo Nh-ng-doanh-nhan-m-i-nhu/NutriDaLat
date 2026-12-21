@@ -8,7 +8,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.mockito.ArgumentCaptor;
+import vn.nutridalat.backend.service.GuiMaEmailKhachHang;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,9 @@ import vn.nutridalat.backend.service.DonHangCuaToiService;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,9 +37,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "nutridalat.khach-hang.test-channel.enabled=true")
 @Transactional
 class TaiKhoanKhachHangIntegrationTest {
+    @MockitoBean private GuiMaEmailKhachHang guiMaEmail;
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private TaiKhoanKhachHangRepository taiKhoanRepository;
@@ -43,6 +48,7 @@ class TaiKhoanKhachHangIntegrationTest {
 
     @Test
     void dangKyXacMinhDangNhapVaChanQuyenNoiBo() throws Exception {
+        when(guiMaEmail.khaDung()).thenReturn(true);
         String email = "khach-" + UUID.randomUUID() + "@example.test";
         String matKhau = "MatKhauThuNghiem123";
         JsonNode dangKy = duLieu(mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
@@ -52,11 +58,11 @@ class TaiKhoanKhachHangIntegrationTest {
                         """.formatted(email, matKhau)))
                 .andExpect(status().isCreated()).andReturn());
 
-        assertNotNull(dangKy.path("maThuNghiem").asText(null));
+        String maDangKy = maDaGui(email, "XAC_MINH_EMAIL", dangKy);
         mockMvc.perform(post("/api/v1/khach-hang/xac-minh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(java.util.Map.of(
-                                "dinhDanh", email, "kenh", "EMAIL", "maXacMinh", dangKy.path("maThuNghiem").asText()))))
+                                "dinhDanh", email, "kenh", "EMAIL", "maXacMinh", maDangKy))))
                 .andExpect(status().isOk());
 
         JsonNode dangNhap = duLieu(mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
@@ -78,12 +84,13 @@ class TaiKhoanKhachHangIntegrationTest {
 
         JsonNode maKhoiPhuc = duLieu(mockMvc.perform(post("/api/v1/khach-hang/khoi-phuc/yeu-cau")
                 .param("dinhDanh", email)).andExpect(status().isOk()).andReturn());
+        String maLayLai = maDaGui(email, "KHOI_PHUC_MAT_KHAU", maKhoiPhuc);
         String matKhauMoi = "MatKhauMoiThuNghiem456";
         mockMvc.perform(post("/api/v1/khach-hang/khoi-phuc/dat-lai")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(java.util.Map.of(
                                 "dinhDanh", email,
-                                "maXacMinh", maKhoiPhuc.path("maThuNghiem").asText(),
+                                "maXacMinh", maLayLai,
                                 "matKhauMoi", matKhauMoi))))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/khach-hang/ho-so").header("Authorization", authorization))
@@ -98,6 +105,29 @@ class TaiKhoanKhachHangIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/khach-hang/ho-so").header("Authorization", tokenMoi))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void khongGuiMaGiaKhiChuaCoKenhEmail() throws Exception {
+        String email = "chua-cau-hinh-" + UUID.randomUUID() + "@example.test";
+        mockMvc.perform(post("/api/v1/khach-hang/dang-ky")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of("email", email,
+                                "matKhau", "MatKhauThuNghiem123", "hoTen", "Khach kiem thu"))))
+                .andExpect(status().isServiceUnavailable());
+        mockMvc.perform(post("/api/v1/khach-hang/khoi-phuc/yeu-cau")
+                        .param("dinhDanh", email))
+                .andExpect(status().isServiceUnavailable());
+        assertFalse(taiKhoanRepository.existsByEmailIgnoreCase(email));
+        verify(guiMaEmail, never()).gui(anyString(), anyString(), anyString(), anyString());
+    }
+
+    private String maDaGui(String email, String mucDich, JsonNode phanHoi) {
+        var ma = ArgumentCaptor.forClass(String.class);
+        verify(guiMaEmail).gui(eq(email), ma.capture(), eq(mucDich), anyString());
+        assertFalse(phanHoi.has("maThuNghiem"));
+        assertFalse(phanHoi.toString().contains(ma.getValue()));
+        return ma.getValue();
     }
 
     @Test
