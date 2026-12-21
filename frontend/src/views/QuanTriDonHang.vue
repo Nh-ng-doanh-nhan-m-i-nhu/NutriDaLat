@@ -1104,9 +1104,6 @@ onMounted(async () => {
                       <div v-if="donChoDoiSoatVietQr(don)" class="mt-1">
                         <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
                       </div>
-                      <div class="extra-small text-muted mt-1">
-                        {{ don.maHangVanChuyen || 'NOI_BO' }}<span v-if="don.maVanDonDoiTac"> · {{ don.maVanDonDoiTac }}</span>
-                      </div>
                     </td>
                     <td class="text-center extra-small text-muted">
                       {{ new Date(don.createdAt).toLocaleDateString('vi-VN') }}
