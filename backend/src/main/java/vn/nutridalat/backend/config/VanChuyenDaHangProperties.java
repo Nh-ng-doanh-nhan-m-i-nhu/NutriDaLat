@@ -45,11 +45,11 @@ public class VanChuyenDaHangProperties {
 
     public static class Kho {
         private String ten = "NutriDaLat";
-        private String sdt = "";
-        private String diaChi = "Số 1 Lê Đại Hành";
-        private String tinhThanhTen = "Lâm Đồng";
-        private String quanHuyenTen = "Đà Lạt";
-        private String phuongXaTen = "Phường 1";
+        private String sdt = "0388880701";
+        private String diaChi = "118 Cát Bi";
+        private String tinhThanhTen = "Hải Phòng";
+        private String quanHuyenTen = "Hải An";
+        private String phuongXaTen = "Phường Cát Bi";
 
         public String getTen() { return ten; }
         public void setTen(String ten) { this.ten = ten; }
@@ -68,9 +68,10 @@ public class VanChuyenDaHangProperties {
     public static class Ghn {
         private boolean enabled = false;
         private boolean sandbox = true;
+        private boolean createShipmentEnabled = false;
         private String token = "";
         private String shopId = "";
-        private String fromProvinceName = "Lâm Đồng";
+        private String fromProvinceName = "Hải Phòng";
         private String fromWardIdV2 = "";
         private String fromDistrictId = "";
         private String fromWardCode = "";
@@ -81,6 +82,8 @@ public class VanChuyenDaHangProperties {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public boolean isSandbox() { return sandbox; }
         public void setSandbox(boolean sandbox) { this.sandbox = sandbox; }
+        public boolean isCreateShipmentEnabled() { return createShipmentEnabled; }
+        public void setCreateShipmentEnabled(boolean value) { this.createShipmentEnabled = value; }
         public String getToken() { return token; }
         public void setToken(String token) { this.token = token; }
         public String getShopId() { return shopId; }

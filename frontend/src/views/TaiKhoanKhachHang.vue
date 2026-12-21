@@ -10,13 +10,11 @@ const thongBao = ref('')
 const loi = ref('')
 const dangXuLy = ref(false)
 const kenh = ref('EMAIL')
-const ketQuaMa = ref(null)
 const xacMinhForm = ref({ dinhDanh: '', maXacMinh: '' })
 const hoSoForm = ref({ hoTen: '', email: '', soDienThoai: '' })
 const donCuForm = ref({ maDonHang: '', tokenBill: '' })
 const laDangNhap = computed(() => Boolean(store.token && store.taiKhoan))
 const xacMinhHoSo = ref(false)
-const choPhepSmsThu = import.meta.env.DEV
 
 function dienHoSo(hoSo) {
   if (!hoSo) return
@@ -55,7 +53,6 @@ async function guiLaiMa(kenhGui) {
       maXacMinh: '',
     }
     xacMinhHoSo.value = true
-    ketQuaMa.value = res?.duLieu
     thongBao.value = res?.duLieu?.thongBao || ''
   } catch (error) { thongBaoLoi(error) } finally { dangXuLy.value = false }
 }
@@ -109,7 +106,6 @@ async function dangXuat() {
               <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-success" :disabled="dangXuLy">Lưu hồ sơ</button>
                 <button v-if="!store.taiKhoan?.emailDaXacMinh && store.taiKhoan?.email" type="button" class="btn btn-outline-success" :disabled="dangXuLy" @click="guiLaiMa('EMAIL')">Gửi mã email</button>
-                <button v-if="choPhepSmsThu && !store.taiKhoan?.soDienThoaiDaXacMinh && store.taiKhoan?.soDienThoai" type="button" class="btn btn-outline-success" :disabled="dangXuLy" @click="guiLaiMa('SO_DIEN_THOAI')">Gửi mã SMS thử</button>
                 <button type="button" class="btn btn-outline-secondary ms-auto" @click="dangXuat">Đăng xuất</button>
               </div>
             </form>
@@ -119,7 +115,7 @@ async function dangXuat() {
               </div>
               <div class="col-auto"><button class="btn btn-success" :disabled="dangXuLy">Xác minh</button></div>
             </form>
-            <section v-if="choPhepSmsThu || store.taiKhoan?.soDienThoaiDaXacMinh" class="border-top mt-4 pt-4" aria-labelledby="nhan-don-cu-tieu-de">
+            <section v-if="store.taiKhoan?.soDienThoaiDaXacMinh" class="border-top mt-4 pt-4" aria-labelledby="nhan-don-cu-tieu-de">
               <h2 id="nhan-don-cu-tieu-de" class="h5">Thêm đơn đã mua trước đây</h2>
               <p class="small text-muted">Cần xác minh số điện thoại trùng với đơn và cung cấp mã đơn cùng token trên Bill. Đơn chỉ được thêm sau khi máy chủ xác minh.</p>
               <form class="row g-3" @submit.prevent="nhanDonCu">
@@ -130,9 +126,6 @@ async function dangXuat() {
             </section>
           </template>
 
-          <div v-if="ketQuaMa?.maThuNghiem" class="alert alert-warning mt-4 mb-0" role="status">
-            Mã thử nghiệm local: <strong>{{ ketQuaMa.maThuNghiem }}</strong>. Chỉ dùng để phát triển, không phải tin nhắn email/SMS thật.
-          </div>
           <div v-if="thongBao" class="alert alert-success mt-3 mb-0" role="status">{{ thongBao }}</div>
           <div v-if="loi" class="alert alert-danger mt-3 mb-0" role="alert">{{ loi }}</div>
         </section>

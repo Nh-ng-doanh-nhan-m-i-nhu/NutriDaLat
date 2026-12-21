@@ -13,6 +13,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @EnabledIfEnvironmentVariable(named = "NUTRIDALAT_TEST_POSTGRES", matches = "true")
 class FlywayNangCapThanhToanPostgreSqlTest {
@@ -144,6 +145,91 @@ class FlywayNangCapThanhToanPostgreSqlTest {
         }
     }
 
+    @Test
+    void nangCapV27GiuDonCuVaBaoVeMaThanhToanRieng() throws SQLException {
+        String schema = "thu_v27_" + UUID.randomUUID().toString().replace("-", "");
+        flyway(schema, "26").migrate();
+        try (Connection ketNoi = ketNoi(schema)) {
+            taoDonMau(ketNoi, "THU-V27-CU");
+            try (var lenh = ketNoi.createStatement()) {
+                assertEquals(1, lenh.executeUpdate("""
+                    UPDATE don_hang SET phuong_thuc_thanh_toan='VIETQR', vietqr_ngan_hang='MB',
+                      vietqr_so_tai_khoan='0000000001', vietqr_ten_tai_khoan='TAI KHOAN THU'
+                    WHERE ma_don_hang='THU-V27-CU'
+                    """));
+            }
+        }
+
+        var banMoi = flyway(schema, "27");
+        assertEquals(1, banMoi.migrate().migrationsExecuted);
+        banMoi.validate();
+        try (Connection ketNoi = ketNoi(schema); var lenh = ketNoi.createStatement()) {
+            assertEquals("true", docMotGiaTri(ketNoi, """
+                SELECT (vietqr_ma_thanh_toan IS NULL AND vietqr_sepay_giao_dich_id IS NULL
+                    AND vietqr_xac_nhan_at IS NULL)::text FROM don_hang WHERE ma_don_hang='THU-V27-CU'
+                """));
+            String ma1 = "NDLP" + "A".repeat(21);
+            String ma2 = "NDLP" + "B".repeat(21);
+            chenDonVietQrV27(ketNoi, "THU-V27-MOI1", ma1);
+            chenDonVietQrV27(ketNoi, "THU-V27-MOI2", ma2);
+            assertEquals("23505", assertThrows(SQLException.class,
+                    () -> chenDonVietQrV27(ketNoi, "THU-V27-TRUNG", ma1)).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () -> lenh.executeUpdate("""
+                UPDATE don_hang SET vietqr_ma_thanh_toan='NDLPAAAAAAAAAAAAAAAAAAAAA'
+                WHERE ma_don_hang='THU-V27-CU'
+                """)).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () -> lenh.executeUpdate("""
+                UPDATE don_hang SET vietqr_so_tai_khoan='0000000002' WHERE ma_don_hang='THU-V27-MOI1'
+                """)).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () -> lenh.executeUpdate("""
+                UPDATE don_hang SET vietqr_so_tien_yeu_cau=1, tong_cod=1 WHERE ma_don_hang='THU-V27-MOI1'
+                """)).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () -> lenh.executeUpdate("""
+                UPDATE don_hang SET vietqr_ma_giao_dich='THU-1', vietqr_xac_nhan_at=CURRENT_TIMESTAMP
+                WHERE ma_don_hang='THU-V27-MOI1'
+                """)).getSQLState());
+            String xid = UUID.randomUUID().toString();
+            try (var capNhat = ketNoi.prepareStatement("""
+                UPDATE don_hang SET vietqr_ma_giao_dich=?, vietqr_xac_nhan_at=CURRENT_TIMESTAMP,
+                  vietqr_sepay_giao_dich_id=CAST(? AS UUID) WHERE ma_don_hang=?
+                """)) {
+                capNhat.setString(1, "THU-1");
+                capNhat.setString(2, xid);
+                capNhat.setString(3, "THU-V27-MOI1");
+                assertEquals(1, capNhat.executeUpdate());
+                capNhat.setString(1, "THU-2");
+                capNhat.setString(3, "THU-V27-MOI2");
+                assertEquals("23505", assertThrows(SQLException.class, capNhat::executeUpdate).getSQLState());
+            }
+            assertEquals("23514", assertThrows(SQLException.class, () -> lenh.executeUpdate("""
+                UPDATE don_hang SET vietqr_sepay_giao_dich_id=NULL WHERE ma_don_hang='THU-V27-MOI1'
+                """)).getSQLState());
+            assertEquals("1", docMotGiaTri(ketNoi, "SELECT count(*)::text FROM don_hang WHERE vietqr_sepay_giao_dich_id IS NOT NULL"));
+        }
+    }
+
+    private void chenDonVietQrV27(Connection ketNoi, String maDon, String maThanhToan) throws SQLException {
+        try (var lenh = ketNoi.prepareStatement("""
+            INSERT INTO don_hang (ma_don_hang, khoa_idempotency, hash_yeu_cau, trang_thai,
+                ho_ten_nguoi_nhan, so_dien_thoai, tinh_thanh_id, phuong_xa_id, ten_tinh_snapshot,
+                ten_phuong_xa_snapshot, dia_chi_chi_tiet, bang_phi_van_chuyen_id, loai_quy_tac_phi,
+                nguon_khoang_cach, phuong_thuc_tinh_phi, khu_vuc_van_chuyen_snapshot,
+                tien_hang, phi_van_chuyen, tong_cod, so_ngay_giao_min, so_ngay_giao_max,
+                phuong_thuc_thanh_toan, vietqr_ngan_hang, vietqr_so_tai_khoan, vietqr_ten_tai_khoan,
+                vietqr_ma_thanh_toan, vietqr_so_tien_yeu_cau, vietqr_tien_te, vietqr_phat_hanh_at, created_at)
+            SELECT ?, ?, hash_yeu_cau, trang_thai, ho_ten_nguoi_nhan, so_dien_thoai, tinh_thanh_id, phuong_xa_id,
+                ten_tinh_snapshot, ten_phuong_xa_snapshot, dia_chi_chi_tiet, bang_phi_van_chuyen_id,
+                loai_quy_tac_phi, nguon_khoang_cach, phuong_thuc_tinh_phi, khu_vuc_van_chuyen_snapshot,
+                tien_hang, phi_van_chuyen, tong_cod, so_ngay_giao_min, so_ngay_giao_max,
+                'VIETQR', 'MB', vietqr_so_tai_khoan, vietqr_ten_tai_khoan, ?, tong_cod, 'VND',
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM don_hang WHERE ma_don_hang='THU-V27-CU'
+            """)) {
+            lenh.setString(1, maDon);
+            lenh.setString(2, maDon);
+            lenh.setString(3, maThanhToan);
+            assertEquals(1, lenh.executeUpdate());
+        }
+    }
     private Flyway flyway(String schema, String mucTieu) {
         return Flyway.configure()
                 .dataSource(urlPostgreSqlThu(), System.getenv("SPRING_DATASOURCE_USERNAME"),
