@@ -20,7 +20,7 @@ import { useGioHangStore } from '@/stores/gioHang'
 
 import AnhBaoBi from '@/components/AnhBaoBi.vue'
 import CauChuyenNguonGoc from '@/components/CauChuyenNguonGoc.vue'
-import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom } from '@/utils/baoBi'
+import { anhSanPhamHienCo, anhTheoQuyCach, baoBiTheoNhom, laAnhMinhHoaAI } from '@/utils/baoBi'
 
 const route = useRoute()
 const router = useRouter()
@@ -173,6 +173,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
               @error="anhLoi.add($event.currentTarget.getAttribute('src'))" />
             <div v-else class="anh-du-phong d-grid text-center gap-2 text-muted"><Package :size="42" class="mx-auto" aria-hidden="true" /><span class="small">Minh họa · Chưa có ảnh sản phẩm thật</span></div>
           </figure>
+          <p v-if="anhChinh && laAnhMinhHoaAI(anhChinh)" class="ghi-chu-anh-ai">Ảnh minh họa AI, bao bì trong ảnh chỉ mang tính minh họa.</p>
 
           <div
             v-if="danhSachAnh.length > 1"
@@ -405,6 +406,7 @@ watch(() => route.params.slug, slug => { if (slug) taiChiTietSanPham(slug) }, { 
 
 .anh-chi-tiet { aspect-ratio: 1.2; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--vien-cua-hang); border-radius: 18px; background: var(--nen-phu); color: var(--chu-phu-cua-hang); }
 .anh-chi-tiet img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.ghi-chu-anh-ai { margin: -.4rem 0 .75rem; font-size: .76rem; color: var(--chu-phu-cua-hang); }
 .gia-chi-tiet { background: var(--nen-phu); }
 .danh-sach-bien-the { display: flex; flex-wrap: wrap; gap: .6rem; }
 .nut-bien-the { border: 1px solid var(--vien-cua-hang); border-radius: 9px; background: var(--nen-the); color: var(--chu-cua-hang); }
