@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import {
   TrendingUp,
   ShoppingBag,
@@ -18,29 +18,65 @@ import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 
 const dangTai = ref(false)
 const thongBaoLoi = ref('')
-const kyDuocChon = ref('thang')
+const kyDuocChon = ref('thang-nay')
 const duLieuBaoCao = ref(null)
+const duLieuTruoc = ref(null)
 
 const cacKy = [
-  { ma: 'ngay', ten: 'Hôm nay' },
-  { ma: 'tuan', ten: '7 ngày qua' },
-  { ma: 'thang', ten: 'Tháng này' },
-  { ma: 'nam', ten: 'Năm nay' },
+  { ma: 'hom-nay', ten: 'Hôm nay' },
+  { ma: 'khoang-ngay', ten: '7 ngày qua' },
+  { ma: 'thang-nay', ten: 'Tháng này' },
+  { ma: 'nam-nay', ten: 'Năm nay' },
 ]
 
+const viTriKy = computed(() => Math.max(0, cacKy.findIndex(k => k.ma === kyDuocChon.value)))
+const dinhDangSo = new Intl.NumberFormat('vi-VN')
+function diemBatDau(field) {
+  const moi = Number(duLieuBaoCao.value?.[field] || 0)
+  const truoc = Number(duLieuTruoc.value?.[field] || 0)
+  return moi > 0 ? Math.max(0, Math.min(1, truoc / moi)) : 0
+}
+const ngayApi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
+const tyLeHoanThanh = computed(() => {
+  const tong = Number(duLieuBaoCao.value?.tongDonHang || 0)
+  return tong > 0 ? Math.round(100 * Number(duLieuBaoCao.value?.donHoanThanh || 0) / tong) : null
+})
+const duongDoanhThu = computed(() => {
+  const diem = duLieuBaoCao.value?.bieuDoDoanhThu || []
+  if (diem.length < 2) return ''
+  const giaTri = diem.map(item => Number(item.doanhThu))
+  const lonNhat = Math.max(1, ...giaTri)
+  return giaTri.map((v, i) => `${i * 92 / (giaTri.length - 1) + 4},${22 - 18 * v / lonNhat}`).join(' ')
+})
+let yeuCau
 async function taiBaoCao(ky = kyDuocChon.value) {
+  yeuCau?.abort()
+  const controller = new AbortController()
+  yeuCau = controller
   kyDuocChon.value = ky
   dangTai.value = true
   thongBaoLoi.value = ''
+  const thamSo = new URLSearchParams({ ky })
+  if (ky === 'khoang-ngay') {
+    thamSo.set('tuNgay', ngayApi.format(new Date(Date.now() - 6 * 86_400_000)))
+    thamSo.set('denNgay', ngayApi.format(new Date()))
+  }
   try {
-    const res = await goiApi(`/quan-tri/thong-ke?ky=${ky}`)
-    duLieuBaoCao.value = res?.duLieu || null
+    const res = await goiApi('/quan-tri/thong-ke?' + thamSo, { signal: controller.signal })
+    if (!controller.signal.aborted) {
+      duLieuTruoc.value = duLieuBaoCao.value
+      duLieuBaoCao.value = res?.duLieu || null
+    }
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không thể tải báo cáo thống kê doanh thu'
+    if (!controller.signal.aborted) {
+      duLieuBaoCao.value = null
+      thongBaoLoi.value = err.message || 'Không thể tải báo cáo thống kê'
+    }
   } finally {
-    dangTai.value = false
+    if (!controller.signal.aborted) dangTai.value = false
   }
 }
+onBeforeUnmount(() => yeuCau?.abort())
 
 function layClassTrangThai(trangThai) {
   switch (trangThai) {
@@ -110,7 +146,8 @@ onMounted(() => {
           </div>
           <div>
             <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Báo Cáo Doanh Thu & Hiệu Quả Bán Hàng</h5>
-            <div class="text-muted small" v-if="duLieuBaoCao">
+            <div v-if="dangTai" class="text-muted small" role="status">Đang tải kỳ báo cáo…</div>
+            <div class="text-muted small" v-else-if="duLieuBaoCao">
               Dữ liệu chu kỳ: <strong>{{ duLieuBaoCao.tuNgay }}</strong> đến <strong>{{ duLieuBaoCao.denNgay }}</strong>
             </div>
             <div class="text-muted small" v-else>
@@ -121,14 +158,14 @@ onMounted(() => {
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <!-- Bộ nút chọn chu kỳ báo cáo -->
-          <div class="admin-button-group" role="group" aria-label="Kỳ thống kê">
+          <div class="admin-button-group ky-bao-cao" role="group" aria-label="Kỳ thống kê" :style="{ '--ky-vi-tri': viTriKy }">
+            <span class="chi-bao-ky" aria-hidden="true"></span>
             <button
               v-for="k in cacKy"
               :key="k.ma"
               type="button"
               class="admin-btn-pill"
               :aria-pressed="kyDuocChon === k.ma"
-              :disabled="dangTai"
               @click="taiBaoCao(k.ma)"
             >
               {{ k.ten }}
@@ -162,31 +199,34 @@ onMounted(() => {
     </div>
 
     <!-- Nội dung thống kê khi có dữ liệu -->
-    <div v-else-if="duLieuBaoCao">
+    <div v-else-if="duLieuBaoCao" class="noi-dung-bao-cao">
       <!-- 4 Thẻ KPI chính -->
       <div class="row g-3 mb-4">
         <!-- Doanh thu -->
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
+          <div class="admin-kpi-card h-100" style="--card-delay: 0ms">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">TỔNG DOANH THU THỰC</span>
+              <span class="text-muted small fw-semibold">GIÁ TRỊ ĐƠN TRONG KỲ</span>
               <div class="admin-kpi-icon icon-emerald">
                 <DollarSign :size="18" />
               </div>
             </div>
             <div class="admin-kpi-value text-success">
-              {{ dinhDangTienVnd(duLieuBaoCao.tongDoanhThu) }}
+              <span :key="duLieuBaoCao.tongDoanhThu" class="nd-chi-so-hien-thi" :style="{ '--metric-start': diemBatDau('tongDoanhThu') }">{{ dinhDangTienVnd(duLieuBaoCao.tongDoanhThu) }}</span>
             </div>
             <div class="d-flex align-items-center gap-1 text-muted small mt-1">
               <span class="status-dot status-dot-success"></span>
-              <span>Từ các đơn hoàn thành giao COD</span>
+              <span>Các đơn chưa hủy hoặc hoàn</span>
             </div>
+            <svg v-if="duongDoanhThu" class="sparkline-doanh-thu" viewBox="0 0 100 26" role="img" aria-label="Giá trị đơn theo các ngày có dữ liệu">
+              <polyline :points="duongDoanhThu" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </div>
         </div>
 
         <!-- Tổng đơn hàng -->
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
+          <div class="admin-kpi-card h-100" style="--card-delay: 60ms">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-muted small fw-semibold">TỔNG ĐƠN HÀNG</span>
               <div class="admin-kpi-icon icon-blue">
@@ -194,7 +234,7 @@ onMounted(() => {
               </div>
             </div>
             <div class="admin-kpi-value">
-              {{ duLieuBaoCao.tongDonHang }}
+              <span :key="duLieuBaoCao.tongDonHang" class="nd-chi-so-hien-thi" :style="{ '--metric-start': diemBatDau('tongDonHang') }">{{ dinhDangSo.format(duLieuBaoCao.tongDonHang) }}</span>
             </div>
             <div class="text-muted small mt-1">
               <strong class="text-success">{{ duLieuBaoCao.donHoanThanh }}</strong> hoàn tất • <strong class="text-warning">{{ duLieuBaoCao.donChoXacNhan }}</strong> chờ duyệt
@@ -204,25 +244,25 @@ onMounted(() => {
 
         <!-- Sản phẩm đã bán -->
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
+          <div class="admin-kpi-card h-100" style="--card-delay: 120ms">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-muted small fw-semibold">SẢN PHẨM ĐÃ XUẤT</span>
+              <span class="text-muted small fw-semibold">SẢN PHẨM TRONG ĐƠN</span>
               <div class="admin-kpi-icon icon-amber">
                 <Package :size="18" />
               </div>
             </div>
             <div class="admin-kpi-value">
-              {{ duLieuBaoCao.tongSanPhamDaBan }}
+              <span :key="duLieuBaoCao.tongSanPhamDaBan" class="nd-chi-so-hien-thi" :style="{ '--metric-start': diemBatDau('tongSanPhamDaBan') }">{{ dinhDangSo.format(duLieuBaoCao.tongSanPhamDaBan) }}</span>
             </div>
             <div class="text-muted small mt-1">
-              Hộp / gói đặc sản đóng gói xuất kho
+              Số hộp / gói trong đơn chưa hủy hoặc hoàn
             </div>
           </div>
         </div>
 
         <!-- Khách hàng mua sắm -->
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="admin-kpi-card h-100">
+          <div class="admin-kpi-card h-100" style="--card-delay: 180ms">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-muted small fw-semibold">SỐ LƯỢNG KHÁCH HÀNG</span>
               <div class="admin-kpi-icon icon-purple">
@@ -230,10 +270,10 @@ onMounted(() => {
               </div>
             </div>
             <div class="admin-kpi-value">
-              {{ duLieuBaoCao.soKhachHang }}
+              <span :key="duLieuBaoCao.soKhachHang" class="nd-chi-so-hien-thi" :style="{ '--metric-start': diemBatDau('soKhachHang') }">{{ dinhDangSo.format(duLieuBaoCao.soKhachHang) }}</span>
             </div>
             <div class="text-muted small mt-1">
-              Tỷ lệ hủy: <strong class="text-danger">{{ duLieuBaoCao.donDaHuy }} đơn</strong> ({{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donDaHuy / duLieuBaoCao.tongDonHang) * 100) : 0 }}%)
+              Tỷ lệ hủy/hoàn: <strong class="text-danger">{{ duLieuBaoCao.donDaHuy }} đơn</strong> ({{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donDaHuy / duLieuBaoCao.tongDonHang) * 100) : 0 }}%)
             </div>
           </div>
         </div>
@@ -246,8 +286,8 @@ onMounted(() => {
           <div class="admin-card p-3 p-md-4 h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
               <div>
-                <h6 class="fw-bold mb-1" style="color: var(--ad-text-heading);">Biểu Đồ Doanh Thu Theo Ngày</h6>
-                <div class="text-muted small">Doanh thu ghi nhận từ đơn hàng hoàn tất thực tế</div>
+                <h6 class="fw-bold mb-1" style="color: var(--ad-text-heading);">Giá trị đơn hàng theo ngày</h6>
+                <div class="text-muted small">Giá trị các đơn chưa hủy hoặc hoàn</div>
               </div>
               <span class="admin-badge admin-badge-success">
                 Đỉnh: {{ dinhDangTienVnd(duLieuBaoCao.doanhThuCaoNhatNgay) }}
@@ -290,8 +330,19 @@ onMounted(() => {
           <div class="admin-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <h6 class="fw-bold mb-1" style="color: var(--ad-text-heading);">Tỷ Lệ Xử Lý Đơn Hàng</h6>
-              <div class="text-muted small mb-4">Tiến độ luồng fulfillment từ duyệt đến giao</div>
+              <div class="text-muted small mb-4">Tiến độ xử lý đơn trong kỳ</div>
 
+              <div class="vong-hoan-thanh" role="img" :aria-label="dinhDangSo.format(duLieuBaoCao.donHoanThanh) + ' trên ' + dinhDangSo.format(duLieuBaoCao.tongDonHang) + ' đơn giao thành công'">
+                <svg viewBox="0 0 100 100" class="vong-ty-le" aria-hidden="true">
+                  <circle class="vong-nen" cx="50" cy="50" r="43" fill="none" stroke-width="8" />
+                  <circle class="vong-gia-tri" cx="50" cy="50" r="43" fill="none" stroke-width="8" pathLength="100"
+                    stroke-dasharray="100" :stroke-dashoffset="100 - (tyLeHoanThanh ?? 0)" transform="rotate(-90 50 50)" stroke-linecap="round" />
+                </svg>
+                <div class="vong-hoan-thanh-nhan" aria-hidden="true">
+                  <strong>{{ tyLeHoanThanh === null ? '—' : tyLeHoanThanh + '%' }}</strong>
+                  <small>{{ dinhDangSo.format(duLieuBaoCao.donHoanThanh) }}/{{ dinhDangSo.format(duLieuBaoCao.tongDonHang) }} đơn</small>
+                </div>
+              </div>
               <div class="d-flex flex-column gap-3 mb-4">
                 <!-- Hoàn thành -->
                 <div>
@@ -367,12 +418,7 @@ onMounted(() => {
               </div>
             </div>
 
-            <div class="p-3 rounded-3 small" style="background-color: var(--ad-primary-subtle); border: 1px solid var(--ad-primary-border);">
-              <div class="fw-bold mb-1" style="color: var(--ad-primary);">Đánh giá vận hành chu kỳ:</div>
-              <div class="text-muted">
-                Tỷ lệ hoàn thành đơn đạt {{ duLieuBaoCao.tongDonHang ? Math.round((duLieuBaoCao.donHoanThanh / duLieuBaoCao.tongDonHang) * 100) : 0 }}%. Quy trình gọi điện chốt đơn COD và đóng gói nông sản diễn ra nhịp nhàng.
-              </div>
-            </div>
+
           </div>
         </div>
       </div>
@@ -600,4 +646,85 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .thanh-cot, .progress-bar { transition: none; }
 }
+
+.ky-bao-cao {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  width: min(360px, 100%);
+  padding: 3px;
+}
+.ky-bao-cao .admin-btn-pill {
+  position: relative;
+  z-index: 1;
+  padding: .46rem .32rem;
+  color: var(--ad-text-muted);
+  border-color: transparent;
+  background: transparent;
+  font-size: .76rem;
+}
+.ky-bao-cao .admin-btn-pill:is(:hover, [aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ad-text-heading);
+}
+.chi-bao-ky {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 4);
+  border-radius: 7px;
+  border: 1px solid var(--ad-primary-border);
+  background: var(--ad-primary-subtle);
+  transform: translateX(calc(var(--ky-vi-tri) * 100%));
+  pointer-events: none;
+}
+.admin-kpi-value {
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sparkline-doanh-thu {
+  display: block;
+  width: 92px;
+  height: 24px;
+  color: var(--ad-success-text);
+  margin-top: .35rem;
+}
+.vong-hoan-thanh {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 1.15rem;
+  display: grid;
+  place-items: center;
+}
+.vong-ty-le { width: 100%; height: 100%; }
+.vong-nen { stroke: var(--ad-border-subtle); }
+.vong-gia-tri { stroke: var(--ad-success-text); }
+.vong-hoan-thanh-nhan { position: absolute; display: grid; gap: .1rem; text-align: center; }
+.vong-hoan-thanh-nhan strong { font-size: 1.5rem; color: var(--ad-text-heading); font-variant-numeric: tabular-nums; }
+.vong-hoan-thanh-nhan small { color: var(--ad-text-muted); font-size: .75rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chi-bao-ky { transition: transform .22s cubic-bezier(.2,.7,.2,1); }
+  .vong-gia-tri { transition: stroke-dashoffset .45s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chi-bao-ky, .vong-gia-tri { transition: none; }
+  .thanh-cot, .progress-bar, .spin-animation { animation: none; }
+}
+@media (max-width: 575px) {
+  .ky-bao-cao .admin-btn-pill { font-size: .72rem; }
+}
+.bao-cao-thong-ke .text-success { color: var(--ad-success-text) !important; }
+.bao-cao-thong-ke .text-primary { color: var(--ad-info-text) !important; }
+.bao-cao-thong-ke .text-warning { color: var(--ad-warning-text) !important; }
+.bao-cao-thong-ke .text-danger { color: var(--ad-danger-text) !important; }
 </style>
