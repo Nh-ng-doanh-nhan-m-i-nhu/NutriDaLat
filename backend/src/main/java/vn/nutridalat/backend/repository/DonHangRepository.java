@@ -64,7 +64,7 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByIdAndTaiKhoanKhachHang_Id(Long id, Long taiKhoanKhachHangId);
 
-    java.util.List<DonHangEntity> findByCreatedAtBetweenOrderByCreatedAtAsc(
+    java.util.List<DonHangEntity> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
             java.time.OffsetDateTime batDau,
             java.time.OffsetDateTime ketThuc
     );

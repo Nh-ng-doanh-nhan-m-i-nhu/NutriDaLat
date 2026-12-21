@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 @Service
 public class ThongKeService {
 
+    private static final ZoneId MUI_GIO_VIET_NAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final DonHangRepository donHangRepository;
@@ -30,37 +31,37 @@ public class ThongKeService {
     }
 
     public BaoCaoThongKeResponse layBaoCao(String ky, String tuNgayStr, String denNgayStr) {
-        LocalDate now = LocalDate.now();
+        LocalDate now = LocalDate.now(MUI_GIO_VIET_NAM);
         OffsetDateTime batDau;
         OffsetDateTime ketThuc;
         String kyChuan = (ky != null && !ky.isBlank()) ? ky.toLowerCase(Locale.ROOT) : "thang-nay";
 
         switch (kyChuan) {
             case "hom-nay" -> {
-                batDau = now.atStartOfDay().atOffset(ZoneOffset.UTC);
-                ketThuc = now.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                batDau = now.atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
+                ketThuc = now.plusDays(1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
             }
             case "tuan-nay" -> {
-                batDau = now.minusDays(7).atStartOfDay().atOffset(ZoneOffset.UTC);
-                ketThuc = now.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                batDau = now.minusDays(6).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
+                ketThuc = now.plusDays(1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
             }
             case "nam-nay" -> {
-                batDau = LocalDate.of(now.getYear(), 1, 1).atStartOfDay().atOffset(ZoneOffset.UTC);
-                ketThuc = LocalDate.of(now.getYear() + 1, 1, 1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                batDau = LocalDate.of(now.getYear(), 1, 1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
+                ketThuc = LocalDate.of(now.getYear() + 1, 1, 1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
             }
             case "khoang-ngay" -> {
                 LocalDate start = (tuNgayStr != null && !tuNgayStr.isBlank()) ? LocalDate.parse(tuNgayStr) : now.minusDays(30);
                 LocalDate end = (denNgayStr != null && !denNgayStr.isBlank()) ? LocalDate.parse(denNgayStr) : now;
-                batDau = start.atStartOfDay().atOffset(ZoneOffset.UTC);
-                ketThuc = end.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                batDau = start.atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
+                ketThuc = end.plusDays(1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
             }
             default -> { // "thang-nay"
-                batDau = now.withDayOfMonth(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-                ketThuc = now.withDayOfMonth(1).plusMonths(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                batDau = now.withDayOfMonth(1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
+                ketThuc = now.withDayOfMonth(1).plusMonths(1).atStartOfDay(MUI_GIO_VIET_NAM).toOffsetDateTime();
             }
         }
 
-        List<DonHangEntity> orders = donHangRepository.findByCreatedAtBetweenOrderByCreatedAtAsc(batDau, ketThuc);
+        List<DonHangEntity> orders = donHangRepository.findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(batDau, ketThuc);
 
         long tongDonHang = orders.size();
         BigDecimal tongDoanhThu = BigDecimal.ZERO;
@@ -92,7 +93,7 @@ public class ThongKeService {
                 donDaHuy++;
             }
 
-            String dateKey = o.getCreatedAt().format(DATE_FMT);
+            String dateKey = o.getCreatedAt().atZoneSameInstant(MUI_GIO_VIET_NAM).format(DATE_FMT);
             if (!isHuy) {
                 revenueMap.put(dateKey, revenueMap.getOrDefault(dateKey, BigDecimal.ZERO).add(o.getTongCod()));
             }
@@ -169,7 +170,7 @@ public class ThongKeService {
         return new BaoCaoThongKeResponse(
                 kyChuan,
                 batDau.format(DATE_FMT),
-                ketThuc.format(DATE_FMT),
+                ketThuc.toLocalDate().minusDays(1).format(DATE_FMT),
                 tongDonHang,
                 tongDoanhThu,
                 tongSanPhamDaBan,
