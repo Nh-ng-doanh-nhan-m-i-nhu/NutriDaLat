@@ -20,6 +20,8 @@ import { useTaiKhoanKhachStore } from '@/stores/taiKhoanKhach'
 import { anhTrongGio, tenTrongGio } from '@/utils/baoBi'
 import { goiApi, dinhDangTienVnd, LoiApi } from '@/services/apiClient'
 
+import { layNhanHangVanChuyen } from '@/utils/hangVanChuyen'
+
 const moBangDangNhap = inject('moBangDangNhap')
 const router = useRouter()
 const route = useRoute()
@@ -172,7 +174,7 @@ async function tinhPhiVanChuyen() {
       hangDaChon.value = maLuaChon(baoGia.value)
     }
   } catch (err) {
-    if (lanNay === cacLanBaoGia) loiBaoGia.value = err.message || 'Không thể tính cước vận chuyển cho địa chỉ này.'
+    if (lanNay === cacLanBaoGia) loiBaoGia.value = 'Chưa tính được phí giao hàng. Hãy kiểm tra địa chỉ hoặc thử lại.'
   } finally {
     if (lanNay === cacLanBaoGia) dangTinhCuoc.value = false
   }
@@ -265,11 +267,11 @@ async function xacNhanDatHang() {
   } catch (err) {
     if (err instanceof LoiApi && err.maTrangThai === 409) {
       xungDotGiaCuoc.value = true
-      thongBaoLoi.value = err.message || 'Cước vận chuyển hoặc giá sản phẩm đã được cập nhật lại theo tồn kho thực tế. Vui lòng kiểm tra lại tổng tiền trước khi xác nhận.'
+      thongBaoLoi.value = 'Giá hoặc tình trạng hàng vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng và tổng tiền trước khi đặt.'
       // Tự động tính cước lại
       await tinhPhiVanChuyen()
     } else {
-      thongBaoLoi.value = err.message || 'Không thể tạo đơn hàng. Vui lòng kiểm tra lại thông tin.'
+      thongBaoLoi.value = 'Chưa thể đặt hàng. Vui lòng kiểm tra thông tin, rồi thử lại.'
     }
   } finally {
     dangGuiDon.value = false
@@ -477,7 +479,7 @@ onMounted(() => {
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 extra-small text-muted">
-                      <span>✓ Đóng gói tại Xưởng Đà Lạt / Showroom Hải Phòng</span>
+                      <span>Đóng gói tại Hải Phòng</span>
                       <span v-if="thongTinBaoGia?.maHangVanChuyen === 'NOI_BO'" class="text-success fw-semibold">Được đồng kiểm hàng trước khi thanh toán COD</span>
                     </div>
                   </div>
@@ -613,12 +615,12 @@ onMounted(() => {
               <label for="checkout-hang-van-chuyen" class="form-label small fw-semibold">Đơn vị vận chuyển</label>
               <select id="checkout-hang-van-chuyen" v-model="hangDaChon" class="form-select form-select-sm" :disabled="dangGuiDon || dangTinhCuoc">
                 <option v-for="gia in cacLuaChonVanChuyen" :key="maLuaChon(gia)" :value="maLuaChon(gia)">
-                  {{ gia.tenHangVanChuyen }} · {{ dinhDangTienVnd(gia.phiVanChuyen) }} · {{ gia.soNgayMin }}–{{ gia.soNgayMax }} ngày
+                  {{ layNhanHangVanChuyen(gia.maHangVanChuyen, gia.tenHangVanChuyen) }} · {{ dinhDangTienVnd(gia.phiVanChuyen) }} · {{ gia.soNgayMin }}–{{ gia.soNgayMax }} ngày
                 </option>
               </select>
             </div>
             <p v-else-if="thongTinBaoGia?.tenHangVanChuyen" class="small text-muted mb-2">
-              {{ taiKhoanKhach.daDangNhap ? thongTinBaoGia.tenHangVanChuyen : 'Cửa hàng chọn đơn vị giao hàng' }}
+              {{ taiKhoanKhach.daDangNhap ? layNhanHangVanChuyen(thongTinBaoGia.maHangVanChuyen, thongTinBaoGia.tenHangVanChuyen) : 'Cửa hàng chọn đơn vị giao hàng' }}
               <span v-if="thongTinBaoGia.nguonKhoangCach !== 'API_HANG'"> · Theo biểu phí cửa hàng</span>
             </p>
             <div v-if="loiBaoGia" class="small mb-2" role="alert">

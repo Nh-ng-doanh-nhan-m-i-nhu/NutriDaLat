@@ -51,7 +51,7 @@ import {
   layNhanTrangThaiVanDon,
   layTenDichVuTheoMa,
 } from '@/utils/hangVanChuyen'
-import BieuPhiVanChuyenTab from '@/components/admin/BieuPhiVanChuyenTab.vue'
+
 import TongQuanBaoCao from '@/components/admin/TongQuanBaoCao.vue'
 import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
 import TrangThaiThanhToanTab from '@/components/admin/TrangThaiThanhToanTab.vue'
@@ -115,7 +115,7 @@ const danhSachMenu = computed(() => {
     { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: false },
     { ma: 'nhan-xet', ten: 'Kiểm duyệt nhận xét', icon: MessageSquare, hien: coQuyen('DANH_GIA_KIEM_DUYET') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
-    { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: false },
+
     { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('KHACH_HANG_QUAN_LY')) },
     { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin && coQuyen('PHAN_QUYEN_QUAN_LY') && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('VAI_TRO_QUAN_LY')) },
     { ma: 'noi-dung', ten: 'Nội dung website', icon: FileText, hien: laAdmin || coQuyen('BANNER_QUAN_LY') || coQuyen('BAI_VIET_QUAN_LY') || coQuyen('TRANG_CHU_QUAN_LY') },
@@ -126,6 +126,7 @@ const danhSachMenu = computed(() => {
 const soPhienChatChuaDoc = ref(0)
 const coQuyenChat = computed(() => xacThucStore.laAdmin || xacThucStore.nguoiDung?.vaiTros?.includes('NHAN_VIEN_BAN_HANG'))
 const tabHienTai = computed(() => {
+  if (route.query.tab === 'phi-van-chuyen') return 'don-hang'
   const ma = route.query.tab === 'kho-san-pham' ? 'kho' : route.query.tab
   return danhSachMenu.value.find(muc => muc.ma === ma)?.ma || 'tong-quan'
 })
@@ -1483,7 +1484,7 @@ onMounted(async () => {
         <QuanLyDanhMucSanPhamTab v-else-if="tabHienTai === 'danh-muc'" key="danh-muc" />
         <QuanLyDanhMucSanPhamTab v-else-if="tabHienTai === 'san-pham'" key="san-pham" la-san-pham />
         <NoiDungWebsiteTab v-else-if="tabHienTai === 'noi-dung'" />
-        <BieuPhiVanChuyenTab v-else-if="tabHienTai === 'phi-van-chuyen'" />
+
         <div v-else-if="tabHienTai === 'kho'" class="tab-kho-san-pham">
           <QuanLyKhoSanPhamTab />
         </div>

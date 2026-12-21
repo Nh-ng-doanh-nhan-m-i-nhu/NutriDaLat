@@ -9,7 +9,7 @@
           </div>
           <div>
             <div class="d-flex align-items-center gap-2">
-              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Ma Trận Phân Quyền RBAC</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--ad-primary);">Quyền theo vai trò</h5>
               <span class="admin-badge admin-badge-success">
                 33 Quyền Nguyên Tử
               </span>
