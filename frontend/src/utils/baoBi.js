@@ -8,12 +8,16 @@ export const baoBiTheoNhom = {}
 const anhTheoSanPham = new Map()
 const anhChinhTheoSku = new Map()
 const cacAnhDaXacMinh = new Set()
+const cacAnhMinhHoaAI = new Set()
 const tenGocAnh = { hero: 'Chính diện', angle: 'Góc nghiêng', detail: 'Cận nhãn' }
 
 for (const anh of anhThuVien) {
   for (const src of [anh.src, anh.srcNho, anh.srcTachNen]) {
     const url = duongDanNoiDung(src)
-    if (url) cacAnhDaXacMinh.add(url)
+    if (url) {
+      cacAnhDaXacMinh.add(url)
+      if (anh.laAnhAI) cacAnhMinhHoaAI.add(url)
+    }
   }
   if (!anhTheoSanPham.has(anh.slug)) anhTheoSanPham.set(anh.slug, new Map())
   const quyCach = anhTheoSanPham.get(anh.slug)
@@ -28,6 +32,11 @@ for (const anh of anhThuVien) {
 
 export function anhTheoQuyCach(slug, sku) {
   return anhTheoSanPham.get(slug)?.get(sku) ?? []
+}
+
+// Ảnh do AI tạo, không phải ảnh chụp thật; giao diện phải ghi chú cho khách.
+export function laAnhMinhHoaAI(giaTri) {
+  return cacAnhMinhHoaAI.has(duongDanNoiDung(giaTri))
 }
 
 export function anhSanPhamHienCo(giaTri) {
