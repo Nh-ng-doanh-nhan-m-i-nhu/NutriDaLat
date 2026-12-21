@@ -1,6 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useXacThucStore } from '../src/stores/xacThuc'
+import {
+  chuanHoaDanhSachNhanSu,
+  layDanhSachNhanSu,
+  laLienHeDaKhoa,
+  choPhepChonTrangThaiLienHe,
+} from '../src/services/lienHeService'
 
 describe('Quản trị Liên hệ - Phân quyền & Nghiệp vụ (FR-041)', () => {
   beforeEach(() => {
@@ -76,17 +82,99 @@ describe('Quản trị Liên hệ - Phân quyền & Nghiệp vụ (FR-041)', () 
     expect(coTheXuLy(lhCuaNguoiKhac, true, true, 1)).toBe(true)
   })
 
-  it('chỉ Admin mới có quyền mở lại yêu cầu liên hệ đã hoàn tất (DA_XU_LY)', () => {
-    function coTheMoLai(trangThai, laAdmin) {
-      if (trangThai === 'DA_XU_LY') {
-        return laAdmin
-      }
-      return true
-    }
+  it('chuyển trạng thái một chiều và khóa hoàn toàn khi đã hoàn tất (DA_XU_LY)', () => {
+    // Hiện tại là CHO_XU_LY: giữ nguyên hoặc tiến lên DANG_XU_LY / DA_XU_LY
+    expect(choPhepChonTrangThaiLienHe('CHO_XU_LY', 'CHO_XU_LY')).toBe(true)
+    expect(choPhepChonTrangThaiLienHe('CHO_XU_LY', 'DANG_XU_LY')).toBe(true)
+    expect(choPhepChonTrangThaiLienHe('CHO_XU_LY', 'DA_XU_LY')).toBe(true)
 
-    expect(coTheMoLai('CHO_XU_LY', false)).toBe(true)
-    expect(coTheMoLai('DANG_XU_LY', false)).toBe(true)
-    expect(coTheMoLai('DA_XU_LY', false)).toBe(false) // Nhân viên không được mở lại
-    expect(coTheMoLai('DA_XU_LY', true)).toBe(true)   // Admin được mở lại
+    // Hiện tại là DANG_XU_LY: cấm lùi về CHO_XU_LY
+    expect(choPhepChonTrangThaiLienHe('DANG_XU_LY', 'CHO_XU_LY')).toBe(false)
+    expect(choPhepChonTrangThaiLienHe('DANG_XU_LY', 'DANG_XU_LY')).toBe(true)
+    expect(choPhepChonTrangThaiLienHe('DANG_XU_LY', 'DA_XU_LY')).toBe(true)
+
+    // Hiện tại là DA_XU_LY: khóa hoàn toàn, không thể lùi hoặc sửa
+    expect(choPhepChonTrangThaiLienHe('DA_XU_LY', 'CHO_XU_LY')).toBe(false)
+    expect(choPhepChonTrangThaiLienHe('DA_XU_LY', 'DANG_XU_LY')).toBe(false)
+    expect(choPhepChonTrangThaiLienHe('DA_XU_LY', 'DA_XU_LY')).toBe(true)
+
+    expect(laLienHeDaKhoa({ trangThai: 'CHO_XU_LY' })).toBe(false)
+    expect(laLienHeDaKhoa({ trangThai: 'DANG_XU_LY' })).toBe(false)
+    expect(laLienHeDaKhoa({ trangThai: 'DA_XU_LY' })).toBe(true)
+  })
+
+  it('ánh xạ đúng danh sách nhân sự từ TrangTaiKhoanQuanTriDto (duLieu.content), fallback trường và lọc tài khoản nội bộ', async () => {
+    const danhSach = chuanHoaDanhSachNhanSu({
+      content: [
+        {
+          id: 1,
+          hoTen: 'Quản Trị Viên',
+          tenDangNhap: 'admin',
+          dangHoatDong: true,
+          vaiTros: [{ id: 1, ma: 'ADMIN', ten: 'Quản trị viên' }],
+        },
+        {
+          id: 2,
+          tenHienThi: 'Nhân Viên Bán Hàng',
+          username: 'nv_banhang',
+          dangHoatDong: true,
+          vaiTros: [{ id: 2, ma: 'NHAN_VIEN_BAN_HANG', ten: 'Nhân viên bán hàng' }],
+        },
+        {
+          id: 3,
+          fullName: 'Nhân Viên Kho',
+          email: 'kho@nutridalat.vn',
+          dangHoatDong: true,
+          vaiTros: [{ id: 3, ma: 'NHAN_VIEN_KHO', ten: 'Nhân viên kho' }],
+        },
+        {
+          id: 4,
+          hoTen: 'Tài khoản bị khóa',
+          tenDangNhap: 'locked_staff',
+          dangHoatDong: false,
+          vaiTros: [{ id: 2, ma: 'NHAN_VIEN_BAN_HANG', ten: 'Nhân viên bán hàng' }],
+        },
+        {
+          id: 5,
+          hoTen: 'Khách hàng thành viên',
+          tenDangNhap: 'khach_1',
+          dangHoatDong: true,
+          vaiTros: [{ id: 9, ma: 'KHACH_HANG', ten: 'Khách hàng' }],
+        },
+      ],
+      totalElements: 5,
+    })
+
+    expect(danhSach).toHaveLength(3)
+    expect(danhSach[0].nhanHienThi).toBe('Quản Trị Viên (admin)')
+    expect(danhSach[1].nhanHienThi).toBe('Nhân Viên Bán Hàng (nv_banhang)')
+    expect(danhSach[2].nhanHienThi).toBe('Nhân Viên Kho (kho@nutridalat.vn)')
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: { get: () => 'application/json' },
+        json: async () => ({
+          thanhCong: true,
+          duLieu: {
+            content: [
+              {
+                id: 10,
+                hoTen: 'Vũ Quốc Cường',
+                tenDangNhap: 'cuongvq',
+                dangHoatDong: true,
+                vaiTros: [{ id: 1, ma: 'ADMIN', ten: 'Quản trị viên' }],
+              },
+            ],
+          },
+        }),
+      })
+    )
+
+    const tuApi = await layDanhSachNhanSu()
+    expect(tuApi).toHaveLength(1)
+    expect(tuApi[0].nhanHienThi).toBe('Vũ Quốc Cường (cuongvq)')
+    vi.unstubAllGlobals()
   })
 })

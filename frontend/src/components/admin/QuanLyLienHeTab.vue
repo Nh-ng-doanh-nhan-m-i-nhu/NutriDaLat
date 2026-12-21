@@ -28,6 +28,8 @@ import {
   layChiTietLienHe,
   capNhatXuLyLienHe,
   layDanhSachNhanSu,
+  laLienHeDaKhoa,
+  choPhepChonTrangThaiLienHe,
 } from '@/services/lienHeService'
 
 const xacThucStore = useXacThucStore()
@@ -70,6 +72,7 @@ const formXuLy = ref({
 })
 const loiModal = ref('')
 const thanhCongModal = ref('')
+const moXacNhanChuyenTrangThai = ref(false)
 
 // Thống kê nhanh KPI
 const soChoXuLy = computed(() => {
@@ -90,13 +93,13 @@ function coTheXuLyLienHe(lh) {
   return !lh.assignedTo || lh.assignedTo === currentUserId.value
 }
 
-// Kiểm tra có được mở lại liên hệ đã hoàn tất hay không
-const coTheMoLai = computed(() => {
-  if (!lienHeChiTiet.value) return true
-  if (lienHeChiTiet.value.trangThai === 'DA_XU_LY') {
-    return laAdmin.value
-  }
-  return true
+// Kiểm tra yêu cầu liên hệ đã hoàn tất & bị khóa chỉnh sửa chưa
+const daHoanTatVaKhoa = computed(() => laLienHeDaKhoa(lienHeChiTiet.value))
+
+// Kiểm tra xem có đang chuyển tiến lên trạng thái mới khác trạng thái hiện tại không
+const dangChuyenTrangThaiMoi = computed(() => {
+  if (!lienHeChiTiet.value) return false
+  return formXuLy.value.trangThai !== lienHeChiTiet.value.trangThai
 })
 
 // Tải danh sách liên hệ từ API
@@ -182,23 +185,56 @@ async function xemChiTiet(lh) {
 }
 
 function dongModalChiTiet() {
+  moXacNhanChuyenTrangThai.value = false
   moModalChiTiet.value = false
   lienHeChiTiet.value = null
   loiModal.value = ''
   thanhCongModal.value = ''
 }
 
-// Lưu cập nhật xử lý
-async function luuXuLy() {
-  if (!lienHeChiTiet.value) return
+// Kiểm tra điều kiện hợp lệ trước khi lưu hoặc mở hộp thoại xác nhận chuyển trạng thái
+function yeuCauLuuXuLy() {
+  if (!lienHeChiTiet.value || dangXuLyLuu.value) return
   if (!coTheXuLyLienHe(lienHeChiTiet.value)) {
     loiModal.value = 'Bạn không có quyền cập nhật yêu cầu liên hệ này.'
     return
   }
 
-  // Chặn nhân viên mở lại liên hệ đã hoàn tất
-  if (lienHeChiTiet.value.trangThai === 'DA_XU_LY' && formXuLy.value.trangThai !== 'DA_XU_LY' && !laAdmin.value) {
-    loiModal.value = 'Yêu cầu liên hệ đã hoàn tất, chỉ Quản trị viên mới có thể mở lại.'
+  if (daHoanTatVaKhoa.value) {
+    loiModal.value = 'Liên hệ này đã hoàn tất xử lý và đã được khóa, không thể chỉnh sửa.'
+    return
+  }
+
+  if (!choPhepChonTrangThaiLienHe(lienHeChiTiet.value.trangThai, formXuLy.value.trangThai)) {
+    loiModal.value = 'Không thể chuyển lùi trạng thái xử lý liên hệ.'
+    return
+  }
+
+  if (dangChuyenTrangThaiMoi.value) {
+    loiModal.value = ''
+    thanhCongModal.value = ''
+    moXacNhanChuyenTrangThai.value = true
+    return
+  }
+
+  thucHienLuuXuLy()
+}
+
+// Lưu cập nhật xử lý
+async function thucHienLuuXuLy() {
+  if (!lienHeChiTiet.value) return
+  moXacNhanChuyenTrangThai.value = false
+
+  if (!coTheXuLyLienHe(lienHeChiTiet.value)) {
+    loiModal.value = 'Bạn không có quyền cập nhật yêu cầu liên hệ này.'
+    return
+  }
+  if (daHoanTatVaKhoa.value) {
+    loiModal.value = 'Liên hệ này đã hoàn tất xử lý và đã được khóa, không thể chỉnh sửa.'
+    return
+  }
+  if (!choPhepChonTrangThaiLienHe(lienHeChiTiet.value.trangThai, formXuLy.value.trangThai)) {
+    loiModal.value = 'Không thể chuyển lùi trạng thái xử lý liên hệ.'
     return
   }
 
@@ -651,40 +687,56 @@ onMounted(() => {
                 <span>Bạn đang ở chế độ <strong>Chỉ xem</strong>. Liên hệ này do nhân viên khác phụ trách hoặc bạn chưa được cấp quyền LIEN_HE_XU_LY.</span>
               </div>
 
-              <!-- Cảnh báo nếu là DA_XU_LY và không phải Admin -->
-              <div v-if="lienHeChiTiet.trangThai === 'DA_XU_LY' && !laAdmin" class="alert alert-info small py-2 px-3 mb-3">
+              <!-- Cảnh báo nếu đã hoàn tất DA_XU_LY -> khóa hoàn toàn -->
+              <div v-if="daHoanTatVaKhoa" class="alert alert-info small py-2 px-3 mb-3">
                 <CheckCircle2 :size="14" class="me-1" />
-                <span>Liên hệ này đã được hoàn tất xử lý. Chỉ Quản trị viên mới có thẩm quyền mở lại.</span>
+                <span>Liên hệ này đã hoàn tất xử lý và đã được khóa. Không thể thay đổi trạng thái, phân công hay ghi chú nữa.</span>
               </div>
 
               <div class="row g-3">
                 <!-- Chọn trạng thái -->
-                <div class="col-12 col-sm-6">
-                  <label for="lh-trang-thai" class="form-label d-block small fw-bold text-dark mb-1">
+                <div class="col-12 col-sm-6 d-flex flex-column">
+                  <label for="lh-trang-thai" class="form-label d-block w-100 small fw-bold text-dark mb-1">
                     Trạng thái xử lý <span class="text-danger">*</span>
                   </label>
                   <select
                     id="lh-trang-thai"
                     v-model="formXuLy.trangThai"
-                    class="admin-select w-100"
-                    :disabled="!coTheXuLyLienHe(lienHeChiTiet) || (!coTheMoLai && formXuLy.trangThai === 'DA_XU_LY')"
+                    class="admin-select w-100 d-block"
+                    :disabled="daHoanTatVaKhoa || !coTheXuLyLienHe(lienHeChiTiet)"
                   >
-                    <option value="CHO_XU_LY">Chờ xử lý</option>
-                    <option value="DANG_XU_LY">Đang xử lý</option>
-                    <option value="DA_XU_LY">Đã xử lý (Hoàn tất)</option>
+                    <option
+                      value="CHO_XU_LY"
+                      :disabled="!choPhepChonTrangThaiLienHe(lienHeChiTiet.trangThai, 'CHO_XU_LY')"
+                    >
+                      Chờ xử lý
+                    </option>
+                    <option
+                      value="DANG_XU_LY"
+                      :disabled="!choPhepChonTrangThaiLienHe(lienHeChiTiet.trangThai, 'DANG_XU_LY')"
+                    >
+                      Đang xử lý
+                    </option>
+                    <option
+                      value="DA_XU_LY"
+                      :disabled="!choPhepChonTrangThaiLienHe(lienHeChiTiet.trangThai, 'DA_XU_LY')"
+                    >
+                      Đã xử lý (Hoàn tất)
+                    </option>
                   </select>
                 </div>
 
                 <!-- Phân công nhân viên (Chỉ Admin mới có quyền chọn) -->
-                <div class="col-12 col-sm-6">
-                  <label for="lh-phu-trach" class="form-label d-block small fw-bold text-dark mb-1">
+                <div class="col-12 col-sm-6 d-flex flex-column">
+                  <label for="lh-phu-trach" class="form-label d-block w-100 small fw-bold text-dark mb-1">
                     Phân công phụ trách
                   </label>
                   <select
                     v-if="laAdmin"
                     id="lh-phu-trach"
                     v-model="formXuLy.assignedTo"
-                    class="admin-select w-100"
+                    class="admin-select w-100 d-block"
+                    :disabled="daHoanTatVaKhoa || !coTheXuLyLienHe(lienHeChiTiet)"
                   >
                     <option :value="null">-- Chưa phân công --</option>
                     <option
@@ -692,7 +744,7 @@ onMounted(() => {
                       :key="ns.id"
                       :value="ns.id"
                     >
-                      {{ ns.hoTen }} ({{ ns.tenDangNhap }})
+                      {{ ns.nhanHienThi || (ns.hoTen && ns.tenDangNhap ? `${ns.hoTen} (${ns.tenDangNhap})` : (ns.hoTen || ns.tenDangNhap)) }}
                     </option>
                   </select>
                   <div v-else class="admin-input w-100 bg-light text-muted d-flex align-items-center">
@@ -701,8 +753,8 @@ onMounted(() => {
                 </div>
 
                 <!-- Ghi chú xử lý -->
-                <div class="col-12">
-                  <label for="lh-ghi-chu" class="form-label d-block small fw-bold text-dark mb-1">
+                <div class="col-12 khoi-ghi-chu-xu-ly">
+                  <label for="lh-ghi-chu" class="form-label d-block w-100 small fw-bold text-dark mb-1">
                     Ghi chú xử lý / Biên bản tư vấn
                   </label>
                   <textarea
@@ -712,9 +764,9 @@ onMounted(() => {
                     class="admin-input w-100 d-block"
                     placeholder="Nhập nội dung tư vấn, phản hồi cho khách hàng qua điện thoại/email hoặc ghi chú nội bộ..."
                     maxlength="3000"
-                    :disabled="!coTheXuLyLienHe(lienHeChiTiet)"
+                    :disabled="daHoanTatVaKhoa || !coTheXuLyLienHe(lienHeChiTiet)"
                   ></textarea>
-                  <div class="d-flex justify-content-between small text-muted mt-1">
+                  <div class="ghi-chu-dem-ky-tu small text-muted mt-1 w-100">
                     <span>Tối đa 3.000 ký tự (không dùng thẻ HTML nguy hiểm)</span>
                     <span>{{ formXuLy.ghiChuXuLy?.length || 0 }}/3000</span>
                   </div>
@@ -734,15 +786,55 @@ onMounted(() => {
             Đóng
           </button>
           <button
-            v-if="coTheXuLyLienHe(lienHeChiTiet)"
+            v-if="coTheXuLyLienHe(lienHeChiTiet) && !daHoanTatVaKhoa"
             type="button"
             class="admin-btn admin-btn-primary"
-            @click="luuXuLy"
+            @click="yeuCauLuuXuLy"
             :disabled="dangXuLyLuu"
           >
             <RotateCw v-if="dangXuLyLuu" :size="15" class="spin-anim" />
             <Check v-else :size="15" />
             <span>Lưu Xử Lý</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Modal Xác Nhận Chuyển Trạng Thái Một Chiều -->
+    <div v-if="moXacNhanChuyenTrangThai" class="admin-modal-backdrop" style="z-index: 1070;">
+      <div class="admin-modal-card" style="max-width: 440px;">
+        <div class="admin-modal-header d-flex align-items-center justify-content-between border-bottom pb-3">
+          <h5 class="h6 fw-bold mb-0 text-heading">Xác nhận chuyển trạng thái</h5>
+          <button type="button" class="btn-close" @click="moXacNhanChuyenTrangThai = false" :disabled="dangXuLyLuu"></button>
+        </div>
+        <div class="admin-modal-body py-3">
+          <p class="small text-dark mb-0">
+            Xác nhận chuyển trạng thái liên hệ sang
+            <strong>{{ nhanTrangThai(formXuLy.trangThai).ten }}</strong>?
+            {{
+              formXuLy.trangThai === 'DA_XU_LY'
+                ? 'Sau khi xác nhận sẽ khóa hoàn toàn yêu cầu liên hệ, không thể chỉnh sửa hay quay lại trạng thái trước đó.'
+                : 'Sau khi xác nhận sẽ không thể quay lại trạng thái trước đó.'
+            }}
+          </p>
+        </div>
+        <div class="admin-modal-footer d-flex align-items-center justify-content-end gap-2 border-top pt-3">
+          <button
+            type="button"
+            class="admin-btn admin-btn-secondary btn-sm"
+            @click="moXacNhanChuyenTrangThai = false"
+            :disabled="dangXuLyLuu"
+          >
+            Hủy bỏ
+          </button>
+          <button
+            type="button"
+            class="admin-btn admin-btn-primary btn-sm"
+            @click="thucHienLuuXuLy"
+            :disabled="dangXuLyLuu"
+          >
+            <Check :size="14" />
+            <span>Xác nhận lưu</span>
           </button>
         </div>
       </div>
@@ -843,6 +935,29 @@ onMounted(() => {
 .admin-modal-body {
   padding: 1rem 1.25rem;
   overflow-y: auto;
+}
+
+.khoi-ghi-chu-xu-ly {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.khoi-ghi-chu-xu-ly label,
+.khoi-ghi-chu-xu-ly textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.khoi-ghi-chu-xu-ly .ghi-chu-dem-ky-tu {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
 }
 
 @keyframes fadeIn {

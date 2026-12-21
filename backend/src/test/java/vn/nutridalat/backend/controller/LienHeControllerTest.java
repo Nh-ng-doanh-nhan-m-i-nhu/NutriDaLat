@@ -306,6 +306,62 @@ class LienHeControllerTest {
                 .andExpect(jsonPath("$.duLieu.tenNhanVienXuLy").value("Nhân Viên A"));
     }
 
+    @Test
+    void khongChoPhepChuyenLuiTrangThaiHoacSuaSauKhiDaXuLy() throws Exception {
+        String tokenAdmin = layJwtToken("admin_lh_test", "Admin@123");
+        String tokenA = layJwtToken("sales_a_test", "NhanVien@123");
+
+        // lhCuaBanHangA đang ở DANG_XU_LY -> không được lùi về CHO_XU_LY (cả nhân viên và admin)
+        CapNhatLienHeRequest reqLuiChoXuLy = new CapNhatLienHeRequest("CHO_XU_LY", "Thử lùi trạng thái", null);
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqLuiChoXuLy)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("TRANG_THAI_KHONG_HOP_LE"));
+
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqLuiChoXuLy)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("TRANG_THAI_KHONG_HOP_LE"));
+
+        // Cho phép cập nhật ghi chú khi giữ nguyên trạng thái DANG_XU_LY, sau đó tiến lên DA_XU_LY
+        CapNhatLienHeRequest reqGiuNguyen = new CapNhatLienHeRequest("DANG_XU_LY", "Đã gọi lại lần 1", null);
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqGiuNguyen)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThai").value("DANG_XU_LY"));
+
+        CapNhatLienHeRequest reqHoanTat = new CapNhatLienHeRequest("DA_XU_LY", "Khách đã chốt đơn", null);
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqHoanTat)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThai").value("DA_XU_LY"));
+
+        // Sau khi DA_XU_LY -> khóa hoàn toàn (cả sửa ghi chú/phân công lẫn lùi trạng thái cho nhân viên và admin)
+        CapNhatLienHeRequest reqSuaSauHoanTat = new CapNhatLienHeRequest("DA_XU_LY", "Cố sửa ghi chú sau hoàn tất", tkBanHangB.getId());
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqSuaSauHoanTat)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("TRANG_THAI_KHONG_HOP_LE"));
+
+        CapNhatLienHeRequest reqMoLai = new CapNhatLienHeRequest("DANG_XU_LY", "Thử mở lại", null);
+        mockMvc.perform(put("/api/v1/quan-tri/lien-he/" + lhCuaBanHangA.getId())
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqMoLai)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.maLoi").value("TRANG_THAI_KHONG_HOP_LE"));
+    }
+
     private QuyenEntity taoQuyen(String ma, String ten) {
         return quyenRepository.findByMa(ma).orElseGet(() -> {
             QuyenEntity q = new QuyenEntity();

@@ -132,8 +132,12 @@ public class LienHeService {
         String trangThaiCu = entity.getTrangThai();
         String trangThaiMoi = request.trangThai().trim();
 
-        if ("DA_XU_LY".equals(trangThaiCu) && !"DA_XU_LY".equals(trangThaiMoi) && !laAdmin) {
-            throw new IllegalStateException("Yêu cầu liên hệ đã hoàn tất xử lý, chỉ quản trị viên mới có thể mở lại.");
+        if ("DA_XU_LY".equals(trangThaiCu)) {
+            throw new IllegalStateException("Yêu cầu liên hệ đã hoàn tất xử lý và đã được khóa, không thể chỉnh sửa hay thay đổi trạng thái.");
+        }
+        if (thuTuTrangThai(trangThaiMoi) < thuTuTrangThai(trangThaiCu)) {
+            throw new IllegalStateException(
+                    "Không thể chuyển lùi trạng thái liên hệ từ " + tenTrangThai(trangThaiCu) + " về " + tenTrangThai(trangThaiMoi) + ".");
         }
 
         String ghiChu = KiemTraDuLieuAnToan.kiemTraVanBanAnToan(request.ghiChuXuLy(), "Ghi chú xử lý");
@@ -168,6 +172,24 @@ public class LienHeService {
         LienHeEntity saved = lienHeRepository.save(entity);
         ghiNhatKyXuLy(principal.getId(), saved.getId(), trangThaiCu, trangThaiMoi, saved.getAssignedTo());
         return chuyenThanhDto(saved);
+    }
+
+    private int thuTuTrangThai(String trangThai) {
+        return switch (trangThai) {
+            case "CHO_XU_LY" -> 0;
+            case "DANG_XU_LY" -> 1;
+            case "DA_XU_LY" -> 2;
+            default -> -1;
+        };
+    }
+
+    private String tenTrangThai(String trangThai) {
+        return switch (trangThai) {
+            case "CHO_XU_LY" -> "Chờ xử lý";
+            case "DANG_XU_LY" -> "Đang xử lý";
+            case "DA_XU_LY" -> "Đã xử lý (Hoàn tất)";
+            default -> trangThai;
+        };
     }
 
     private TaiKhoanPrincipal xacMinhNguoiDung(TaiKhoanPrincipal nguoiDung) {
