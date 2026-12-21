@@ -54,10 +54,10 @@ function dongBoCheDo() {
 function timTheGanGiua() {
   const day = daySanPham.value
   if (!day || !cheDoDay.value) return
-  const tam = day.scrollLeft + 16
+  const tam = day.scrollLeft + day.clientWidth / 2
   let ganNhat = Infinity
   for (const [i, the] of Array.from(day.children).entries()) {
-    const cachTam = Math.abs(the.offsetLeft - tam)
+    const cachTam = Math.abs(the.offsetLeft + the.offsetWidth / 2 - tam)
     if (cachTam < ganNhat) {
       ganNhat = cachTam
       viTriDangXem.value = i
@@ -75,10 +75,7 @@ function xemThe(viTri, chuyenFocus = false) {
   if (!the) return
   viTriDangXem.value = i
   if (chuyenFocus) the.querySelector('h3 a')?.focus({ preventScroll: true })
-  day.scrollTo({
-  left: Math.max(0, the.offsetLeft - 16),
-  behavior: 'smooth',
-})
+  day.scrollTo({ left: the.offsetLeft + the.offsetWidth / 2 - day.clientWidth / 2, behavior: 'smooth' })
 }
 function dieuKhienDay(e) {
   if (!cheDoDay.value || e.altKey || e.ctrlKey || e.metaKey) return
@@ -365,18 +362,10 @@ watch(() => route.fullPath, () => {
 .dieu-khien-day button:focus-visible, .the-dac-san a:focus-visible { outline: 3px solid var(--nhan-cua-hang); outline-offset: -3px; }
 .day-trung-bay {
   --rong-the: clamp(210px, 22vw, 280px);
-  position: relative;
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--rong-the);
-  padding: 1.1rem 1rem 1.45rem;
-  gap: 1rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  background: var(--nen-phu);
-  border-radius: 1.2rem;
-  scrollbar-color: #a7b49d transparent;
+  position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--rong-the);
+  padding: 1.1rem calc((100% - var(--rong-the)) / 2) 1.45rem; gap: 1rem; overflow-x: auto;
+  overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  background: var(--nen-phu); border-radius: 1.2rem; scrollbar-color: #a7b49d transparent;
 }
 .day-trung-bay .the-dac-san { scroll-snap-align: center; transform: perspective(950px) rotateY(4deg) scale(.96); transition: transform .22s ease; }
 .day-trung-bay .the-dac-san.o-giua { transform: none; box-shadow: 0 .45rem 1.25rem #25442f14; border-color: #9aac93; }
