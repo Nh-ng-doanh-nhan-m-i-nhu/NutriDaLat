@@ -310,6 +310,8 @@ class VanChuyenDaHangIntegrationTest {
             ax.setTenTinhDoiTac(tinh.getTen());
             ax.setMaHuyenDoiTac("1552");
             ax.setMaXaDoiTac("420102");
+            ax.setTenXaDoiTac(phuongXa.getTen());
+            ax.setCheDo2Cap(false);
             anhXaRepository.save(ax);
         }
     }
