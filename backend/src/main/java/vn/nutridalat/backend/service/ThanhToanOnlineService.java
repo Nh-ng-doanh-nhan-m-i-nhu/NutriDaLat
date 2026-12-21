@@ -39,7 +39,7 @@ public class ThanhToanOnlineService {
         return List.of(new TrangThaiCong("VIETQR", demo ? "THU_NGHIEM" : khaDung ? "THU_CONG" : "TAT", khaDung,
                 demo ? "QR thử nghiệm, không chứa thông tin chuyển tiền. Chỉ đối soát dữ liệu mẫu."
                      : khaDung ? "Đối soát bằng số tiền thực nhận và mã giao dịch ngân hàng."
-                     : "Cần cấu hình tài khoản Techcombank đã xác minh."));
+                     : "Cần cấu hình tài khoản nhận VietQR đã xác minh."));
     }
 
     @Transactional(readOnly = true)

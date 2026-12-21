@@ -1,7 +1,8 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { dinhDangTienVnd, goiApi } from '@/services/apiClient'
+import { theoDoiTrangThaiVietQr } from '@/services/theoDoiTrangThaiVietQr'
 
 const props = defineProps({
   token: { type: String, default: '' },
@@ -14,7 +15,11 @@ const vietQr = ref(null)
 const loi = ref('')
 const baoSaoChep = ref('')
 const dangTai = ref(false)
+const dangKiemTra = ref(false)
+const loiKiemTra = ref('')
 let yeuCauHienTai
+let yeuCauTrangThai
+let dungTheoDoi
 
 function choThanhToan(don) {
   return don?.phuongThucThanhToan === 'VIETQR'
@@ -22,8 +27,16 @@ function choThanhToan(don) {
     && don.trangThaiThanhToan === 'CHO_THANH_TOAN'
 }
 
-async function taiThanhToan(kiemTraLai = false) {
+function duongDanDocBill() {
+  if (props.maDonCuaToi) return `/khach-hang/don-hang/bill/${encodeURIComponent(props.maDonCuaToi)}`
+  return `/cong-khai/don-hang/tra-cuu?token=${encodeURIComponent(props.token)}`
+}
+
+async function taiThanhToan() {
   yeuCauHienTai?.abort()
+  yeuCauTrangThai?.abort()
+  dangKiemTra.value = false
+  loiKiemTra.value = ''
   const controller = new AbortController()
   yeuCauHienTai = controller
   const { signal } = controller
@@ -40,17 +53,14 @@ async function taiThanhToan(kiemTraLai = false) {
   }
 
   const billCuaToi = props.maDonCuaToi ? `/khach-hang/don-hang/bill/${encodeURIComponent(props.maDonCuaToi)}` : ''
-  const duongDanBill = billCuaToi || `/cong-khai/don-hang/tra-cuu?token=${encodeURIComponent(billToken)}`
+  const duongDanBill = duongDanDocBill()
   dangTai.value = true
 
   try {
     const bill = await goiApi(duongDanBill, { signal })
     if (signal.aborted) return
     donHang.value = bill.duLieu
-    if (!choThanhToan(donHang.value)) {
-      if (kiemTraLai) emit('tai-lai-bill')
-      return
-    }
+    if (!choThanhToan(donHang.value)) return
 
     const ma = billCuaToi
       ? await goiApi(`${billCuaToi}/vietqr`, { signal })
@@ -71,6 +81,35 @@ async function taiThanhToan(kiemTraLai = false) {
   }
 }
 
+async function kiemTraTrangThai(thuCong = false) {
+  if (dangTai.value || dangKiemTra.value) return
+  if (!choThanhToan(donHang.value) || !vietQr.value) {
+    if (thuCong) await taiThanhToan()
+    return
+  }
+
+  const controller = new AbortController()
+  yeuCauTrangThai = controller
+  const { signal } = controller
+  dangKiemTra.value = true
+
+  try {
+    // Read the server's bill; never treat scanning the QR as proof of payment.
+    const { duLieu } = await goiApi(duongDanDocBill(), { signal })
+    if (signal.aborted || !duLieu) return
+    donHang.value = duLieu
+    loiKiemTra.value = ''
+    if (!choThanhToan(duLieu)) {
+      vietQr.value = null
+      emit('tai-lai-bill')
+    }
+  } catch (err) {
+    if (!signal.aborted && thuCong) loiKiemTra.value = err.message || 'Chưa thể kiểm tra lại trạng thái.'
+  } finally {
+    if (!signal.aborted) dangKiemTra.value = false
+  }
+}
+
 async function saoChepNoiDung() {
   try {
     await navigator.clipboard.writeText(vietQr.value.noiDungChuyenKhoan)
@@ -80,7 +119,19 @@ async function saoChepNoiDung() {
   }
 }
 watch([() => props.token, () => props.maDonCuaToi], () => taiThanhToan(), { immediate: true })
-onBeforeUnmount(() => yeuCauHienTai?.abort())
+onMounted(() => {
+  dungTheoDoi = theoDoiTrangThaiVietQr({
+    taiTrangThai: kiemTraTrangThai,
+    canTai: () => !!vietQr.value && choThanhToan(donHang.value) && !dangTai.value && !dangKiemTra.value,
+    taiLieu: document,
+    cuaSo: window,
+  })
+})
+onBeforeUnmount(() => {
+  dungTheoDoi?.()
+  yeuCauHienTai?.abort()
+  yeuCauTrangThai?.abort()
+})
 </script>
 
 <template>
@@ -97,7 +148,7 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
     <p v-if="vietQr.moPhong" class="alert alert-info small">
       Mã QR chỉ dùng thử. Vui lòng không chuyển tiền. Quản trị viên có thể đối soát bằng số tiền hiển thị và mã giao dịch thử.
     </p>
-    <p v-else class="mb-3">Quét mã bằng ứng dụng ngân hàng. Đơn sẽ được xác nhận sau khi cửa hàng nhận tiền.</p>
+    <p v-else class="mb-3">Quét mã bằng ứng dụng ngân hàng. Sau khi chuyển khoản, bạn có thể quay lại trang này. Trạng thái chỉ đổi sau khi cửa hàng đối soát.</p>
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-4">
       <img :src="vietQr.anhQr" width="240" height="240" class="img-fluid border rounded-3"
         :alt="vietQr.moPhong ? 'Mã QR thử nghiệm' : 'Mã VietQR thanh toán đơn hàng'" />
@@ -119,9 +170,10 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
   <p v-else-if="donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0">{{ donHang.vietQrThuNghiem ? 'Cửa hàng đã hoàn tất đối soát thử.' : 'Cửa hàng đã ghi nhận thanh toán.' }}</p>
   <p v-else class="mb-0 text-muted">Bạn có thể xem trạng thái hiện tại trong chi tiết đơn hàng.</p>
 
+  <p v-if="loiKiemTra" class="text-danger small mt-3 mb-0" role="status">{{ loiKiemTra }}</p>
   <div class="d-flex flex-wrap gap-2 mt-4">
     <button v-if="(token || maDonCuaToi) && (loi || choThanhToan(donHang))" type="button" class="btn btn-outline-success"
-      :disabled="dangTai" @click="taiThanhToan(true)">Kiểm tra trạng thái</button>
+      :disabled="dangTai || dangKiemTra" @click="kiemTraTrangThai(true)">{{ dangKiemTra ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái' }}</button>
     <RouterLink v-if="donHang && token && !trongCheckout" class="btn btn-outline-secondary"
       :to="{ name: 'tra-cuu-don-hang', query: { token, datThanhCong: trongCheckout ? 'true' : undefined } }">
       Xem đơn hàng

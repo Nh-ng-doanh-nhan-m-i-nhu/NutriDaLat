@@ -378,7 +378,7 @@ public class DonHangService {
         for (ChiTietDonHangEntity ct : chiTiets) {
             BienTheSanPhamEntity bt = mapBienThe.get(ct.getBienTheSanPhamId());
             if (bt == null || bt.getSoLuongTon() <= 10 || bt.getSoLuongTon() < ct.getSoLuong()) {
-                throw new IllegalStateException("Biến thể [" + ct.getTenBienTheSnapshot() +
+                throw new KhongDuTonKhoDeXacNhan("Biến thể [" + ct.getTenBienTheSnapshot() +
                         "] không đủ tồn kho để xác nhận đơn (tồn hiện tại: " + (bt != null ? bt.getSoLuongTon() : 0) +
                         ", đặt: " + ct.getSoLuong() + "). Yêu cầu tồn > 10 và >= số lượng đặt.");
             }
@@ -1174,6 +1174,55 @@ public class DonHangService {
         ghiLichSu(id, don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR",
                 demo ? "Đã đối soát giao dịch mô phỏng" : "Quản trị viên xác nhận đã nhận đủ tiền chuyển khoản", actorId, "ADMIN");
         xacNhanVaTruTonKho(don, actorId, "ADMIN", "Xác nhận đơn và trừ tồn kho sau khi nhận đủ tiền VietQR");
+    }
+
+    public enum KetQuaDoiSoatTuDong {
+        DA_XAC_NHAN, DA_NHAN_TIEN_CHO_KHO, GIAO_DICH_TRUNG, KHONG_CO_DON,
+        KHONG_PHAI_DON_VIETQR_THAT, SAI_TAI_KHOAN, SAI_SO_TIEN, SAI_THOI_GIAN, DON_KHONG_CHO
+    }
+
+    @Transactional
+    public KetQuaDoiSoatTuDong tuDongDoiSoatVietQr(String maDon, String gateway, String taiKhoan,
+            BigDecimal soTien, String maGiaoDich, OffsetDateTime lucGiaoDich) {
+        var don = donHangRepository.findByMaDonHangWithLock(maDon).orElse(null);
+        if (don == null) return KetQuaDoiSoatTuDong.KHONG_CO_DON;
+        if (!"VIETQR".equals(don.getPhuongThucThanhToan()) || vietQrService.laDonMoPhong(don)) {
+            return KetQuaDoiSoatTuDong.KHONG_PHAI_DON_VIETQR_THAT;
+        }
+        if (!vietQrService.nhanTienThatVao(don, gateway, taiKhoan)) {
+            return KetQuaDoiSoatTuDong.SAI_TAI_KHOAN;
+        }
+        if (don.getTongCod().compareTo(soTien) != 0) return KetQuaDoiSoatTuDong.SAI_SO_TIEN;
+        if (lucGiaoDich.isBefore(don.getCreatedAt().minusSeconds(1))
+                || lucGiaoDich.isAfter(OffsetDateTime.now().plusMinutes(5))) {
+            return KetQuaDoiSoatTuDong.SAI_THOI_GIAN;
+        }
+        if (maGiaoDich.equalsIgnoreCase(don.getVietqrMaGiaoDich())
+                || donHangRepository.existsByVietqrSoTaiKhoanAndVietqrMaGiaoDichIgnoreCase(taiKhoan, maGiaoDich)) {
+            return KetQuaDoiSoatTuDong.GIAO_DICH_TRUNG;
+        }
+        if (!"CHO_XAC_NHAN".equals(don.getTrangThai()) || !"CHO_THANH_TOAN".equals(don.getTrangThaiThanhToan())) {
+            return KetQuaDoiSoatTuDong.DON_KHONG_CHO;
+        }
+
+        don.setVietqrMaGiaoDich(maGiaoDich);
+        don.setVietqrXacNhanAt(OffsetDateTime.now());
+        donHangRepository.saveAndFlush(don);
+        ghiLichSu(don.getId(), don.getTrangThai(), don.getTrangThai(), "XAC_NHAN_VIETQR",
+                "Hệ thống đối soát giao dịch tiền vào qua SePay.", null, "HE_THONG");
+        try {
+            xacNhanVaTruTonKho(don, null, "HE_THONG", "Tự xác nhận đơn sau khi đối soát đủ tiền VietQR");
+            return KetQuaDoiSoatTuDong.DA_XAC_NHAN;
+        } catch (KhongDuTonKhoDeXacNhan ex) {
+            // Tiền đã nhận; không được lùi trạng thái thanh toán nếu kho chưa thể xuất.
+            ghiLichSu(don.getId(), don.getTrangThai(), don.getTrangThai(), "VIETQR_CHO_XU_LY_KHO",
+                    "Đã nhận tiền. Chờ xử lý vì tồn kho hiện không đủ để xác nhận đơn.", null, "HE_THONG");
+            return KetQuaDoiSoatTuDong.DA_NHAN_TIEN_CHO_KHO;
+        }
+    }
+
+    private static class KhongDuTonKhoDeXacNhan extends IllegalStateException {
+        KhongDuTonKhoDeXacNhan(String message) { super(message); }
     }
 
     @Transactional

@@ -48,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "nutridalat.vietqr.live-enabled=true",
+        "nutridalat.vietqr.bank-code=MB",
+        "nutridalat.vietqr.sepay-webhook-enabled=true",
+        "nutridalat.vietqr.sepay-webhook-api-key=khoa-sepay-hop-dong-chi-dung-trong-test",
         "nutridalat.vietqr.account-no=0123456789012",
         "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU",
         "nutridalat.zalopay.enabled=true",
@@ -432,6 +435,7 @@ class DonHangIntegrationTest {
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.duLieu.nganHang").value("MB Bank"))
                 .andExpect(jsonPath("$.duLieu.soTaiKhoan").value("0123456789012"))
                 .andExpect(jsonPath("$.duLieu.soTien").value(don.getTongCod().intValueExact()))
                 .andExpect(jsonPath("$.duLieu.anhQr", startsWith("data:image/png;base64,")));
@@ -464,6 +468,83 @@ class DonHangIntegrationTest {
         assertEquals("DA_THANH_TOAN", daXacNhan.getTrangThaiThanhToan());
         assertEquals("DANG_CHUAN_BI", daXacNhan.getTrangThai());
         assertEquals(49, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+    }
+
+
+    @Test
+    void sePayDoiSoatTuDongDungDonDungTienVaKhongTruTonHaiLan() throws Exception {
+        var bill = taoDonVietQrSePay();
+        var don = donHangRepository.findByMaDonHang(bill.path("maDonHang").asText()).orElseThrow();
+        var payload = suKienSePay(don);
+        guiSePay(payload, "Apikey sai").andExpect(status().isUnauthorized());
+        payload.put("accountNumber", "1111111111");
+        guiSePay(payload, "Apikey " + KHOA_SEPAY_THU).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ketQua").value("SAI_TAI_KHOAN"));
+        payload.put("accountNumber", "0123456789012");
+        payload.put("transferAmount", 1);
+        guiSePay(payload, "Apikey " + KHOA_SEPAY_THU).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ketQua").value("SAI_SO_TIEN"));
+        assertEquals("CHO_THANH_TOAN", don.getTrangThaiThanhToan());
+        assertEquals(50, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+
+        payload.put("transferAmount", don.getTongCod());
+        guiSePay(payload, "Apikey " + KHOA_SEPAY_THU).andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.ketQua").value("DA_XAC_NHAN"));
+        guiSePay(payload, "Apikey " + KHOA_SEPAY_THU).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ketQua").value("GIAO_DICH_TRUNG"));
+        assertEquals(49, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+        mockMvc.perform(get("/api/v1/cong-khai/don-hang/tra-cuu").param("token", bill.path("billToken").asText()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duLieu.trangThaiThanhToan").value("DA_THANH_TOAN"))
+                .andExpect(jsonPath("$.duLieu.trangThai").value("DANG_CHUAN_BI"));
+    }
+
+    @Test
+    void sePayDaNhanTienNhungChoXuLyKhiTonKhoKhongDu() throws Exception {
+        var bill = taoDonVietQrSePay();
+        var don = donHangRepository.findByMaDonHang(bill.path("maDonHang").asText()).orElseThrow();
+        var bienThe = bienTheRepository.findById(testBienThe.getId()).orElseThrow();
+        bienThe.setSoLuongTon(10);
+        bienTheRepository.saveAndFlush(bienThe);
+
+        guiSePay(suKienSePay(don), "Apikey " + KHOA_SEPAY_THU).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ketQua").value("DA_NHAN_TIEN_CHO_KHO"));
+        assertEquals("DA_THANH_TOAN", don.getTrangThaiThanhToan());
+        assertEquals("CHO_XAC_NHAN", don.getTrangThai());
+        assertEquals(10, bienTheRepository.findById(testBienThe.getId()).orElseThrow().getSoLuongTon());
+    }
+
+    private static final String KHOA_SEPAY_THU = "khoa-sepay-hop-dong-chi-dung-trong-test";
+
+    private JsonNode taoDonVietQrSePay() throws Exception {
+        var request = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+                taoYeuCauCod(layQuoteCod(), "12 Le Dai Hanh"));
+        request.put("phuongThucThanhToan", "VIETQR");
+        var result = mockMvc.perform(post("/api/v1/cong-khai/don-hang")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(request)))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsByteArray()).path("duLieu");
+    }
+
+    private com.fasterxml.jackson.databind.node.ObjectNode suKienSePay(DonHangEntity don) {
+        String transactionDate = don.getCreatedAt().atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss"));
+        return objectMapper.createObjectNode()
+                .put("gateway", "MBBank")
+                .put("accountNumber", "0123456789012")
+                .put("transferType", "in")
+                .put("content", "CHUYEN KHOAN " + don.getMaDonHang().replace("-", ""))
+                .put("referenceCode", "FT" + UUID.randomUUID().toString().substring(0, 12))
+                .put("transactionDate", transactionDate)
+                .put("transferAmount", don.getTongCod());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions guiSePay(JsonNode payload, String authorization)
+            throws Exception {
+        return mockMvc.perform(post("/api/v1/cong-khai/thanh-toan/sepay/thong-bao")
+                .header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(payload)));
     }
 
     @Test

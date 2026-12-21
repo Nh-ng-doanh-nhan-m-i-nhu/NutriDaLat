@@ -18,6 +18,10 @@ public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByMaDonHang(String maDonHang);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonHangEntity d WHERE d.maDonHang = :maDon")
+    Optional<DonHangEntity> findByMaDonHangWithLock(@Param("maDon") String maDon);
+
     List<DonHangEntity> findTop5BySoDienThoaiInOrderByCreatedAtDescIdDesc(List<String> soDienThoais);
 
     boolean existsByVietqrSoTaiKhoanAndVietqrMaGiaoDichIgnoreCase(String taiKhoan, String maGiaoDich);

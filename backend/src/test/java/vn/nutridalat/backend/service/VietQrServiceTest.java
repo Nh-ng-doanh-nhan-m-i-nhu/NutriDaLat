@@ -20,7 +20,7 @@ class VietQrServiceTest {
 
     @Test
     void payloadChuaTaiKhoanSoTienNoiDungVaCrc() {
-        String payload = VietQrService.taoPayload("0123456789012", "79000", "NDLTEST001");
+        String payload = VietQrService.taoPayload(NganHangVietQr.TCB, "0123456789012", "79000", "NDLTEST001");
 
         assertTrue(payload.startsWith("00020101021238"));
         assertTrue(payload.contains("0010A00000072701270006970407011301234567890120208QRIBFTTA"));
@@ -34,13 +34,13 @@ class VietQrServiceTest {
     void checkoutChiHienVietQrKhiCoCauHinhHopLe() {
         var env = new MockEnvironment();
         env.setActiveProfiles("prod");
-        var thieuCauHinh = new VietQrService("", "", true, false, env);
+        var thieuCauHinh = new VietQrService("", "", "TCB", true, false, env);
         assertTrue(new ThanhToanOnlineService(null, null, thieuCauHinh, null, List.of()).danhSach().isEmpty());
 
-        var chuaBat = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, false, env);
+        var chuaBat = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", "TCB", false, false, env);
         assertFalse(chuaBat.khaDungChoCheckout());
 
-        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", false, true, env);
+        var vietQr = new VietQrService("0123456789012", "CHU TAI KHOAN THU", "TCB", false, true, env);
         var cacKenh = new ThanhToanOnlineService(null, null, vietQr, null, List.of()).danhSach();
         assertEquals(List.of(new ThanhToanOnlineService.LuaChon("VIETQR", "Chuyển khoản qua VietQR", false)), cacKenh);
 
@@ -62,9 +62,9 @@ class VietQrServiceTest {
         don.setMaDonHang("NDL-TEST-001");
         don.setTongCod(BigDecimal.valueOf(79_000));
         don.setPhuongThucThanhToan("VIETQR");
-        new VietQrService("", "", true, false, env).ganTaiKhoanNhan(don, don.getTongCod());
+        new VietQrService("", "", "TCB", true, false, env).ganTaiKhoanNhan(don, don.getTongCod());
 
-        var ketQua = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", false, true, env).taoQr(don);
+        var ketQua = new VietQrService("0123456789012", "TAI KHOAN KIEM THU", "TCB", false, true, env).taoQr(don);
 
         assertTrue(ketQua.moPhong());
         assertNull(ketQua.soTaiKhoan());
@@ -77,5 +77,24 @@ class VietQrServiceTest {
         int[] mau = anh.getRGB(0, 0, rong, cao, null, 0, rong);
         var ma = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(rong, cao, mau))));
         assertEquals("NUTRIDALAT-DEMO:NDLTEST001", ma.getText());
+    }
+
+    @Test
+    void doiCauHinhSangMbKhongDoiNganHangCuaDonCu() {
+        var env = new MockEnvironment();
+        var mb = new VietQrService("0123456789012", "CHU TAI KHOAN THU", "MB", false, true, env);
+        var moi = new DonHangEntity();
+        moi.setPhuongThucThanhToan("VIETQR");
+        moi.setMaDonHang("NDL-261219-23456");
+        moi.setTongCod(new BigDecimal("79000"));
+        mb.ganTaiKhoanNhan(moi, moi.getTongCod());
+        assertEquals("MB", moi.getVietqrNganHang());
+        assertEquals("MB Bank", mb.taoQr(moi).nganHang());
+        assertTrue(VietQrService.taoPayload(NganHangVietQr.MB, "0123456789012", "79000", "NDL26121923456").contains("970422"));
+        assertTrue(mb.nhanTienThatVao(moi, "MBBank", "0123456789012"));
+        assertFalse(mb.nhanTienThatVao(moi, "ACB", "0123456789012"));
+        moi.setVietqrNganHang(null); // Đơn cũ vẫn giữ ngân hàng đã dùng trước khi hỗ trợ nhiều ngân hàng.
+        assertEquals("Techcombank", mb.taoQr(moi).nganHang());
+        assertFalse(mb.nhanTienThatVao(moi, "MBBank", "0123456789012"));
     }
 }

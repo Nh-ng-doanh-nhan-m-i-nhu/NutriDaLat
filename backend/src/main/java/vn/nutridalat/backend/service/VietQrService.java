@@ -24,7 +24,6 @@ import java.util.Locale;
 public class VietQrService {
 
     private static final String THUONG_HIEU = "Quà tặng và đặc sản NutriDaLat";
-    private static final String TCB_BIN = "970407";
     private static final BigDecimal GIOI_HAN_CHUYEN_NHANH = BigDecimal.valueOf(500_000_000);
 
     private static final String TAI_KHOAN_MO_PHONG = "000000";
@@ -32,22 +31,25 @@ public class VietQrService {
 
     private final String soTaiKhoan;
     private final String tenTaiKhoan;
+    private final NganHangVietQr nganHangCauHinh;
     private final boolean moPhong;
     private final boolean batNhanTienThat;
 
     public VietQrService(@Value("${nutridalat.vietqr.account-no:}") String soTaiKhoan,
                          @Value("${nutridalat.vietqr.account-name:}") String tenTaiKhoan,
+                         @Value("${nutridalat.vietqr.bank-code:TCB}") String maNganHang,
                          @Value("${nutridalat.vietqr.demo-enabled:false}") boolean batMoPhong,
                          @Value("${nutridalat.vietqr.live-enabled:false}") boolean batNhanTienThat,
                          Environment environment) {
         this.soTaiKhoan = soTaiKhoan.trim();
         this.tenTaiKhoan = tenTaiKhoan.trim();
+        this.nganHangCauHinh = NganHangVietQr.tuMa(maNganHang);
         this.batNhanTienThat = batNhanTienThat;
         this.moPhong = batMoPhong && environment.acceptsProfiles(Profiles.of("local & !prod & !production"));
     }
 
     public boolean khaDung() {
-        return moPhong || (batNhanTienThat && soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
+        return moPhong || (batNhanTienThat && nganHangCauHinh != null && soTaiKhoan.matches("[0-9]{6,19}") && !tenTaiKhoan.isEmpty() && tenTaiKhoan.length() <= 180);
     }
 
     public boolean khaDungChoCheckout() {
@@ -56,6 +58,20 @@ public class VietQrService {
 
     public boolean cheDoMoPhong() {
         return moPhong;
+    }
+
+    public boolean nhanTienThatVao(DonHangEntity don, String gateway, String taiKhoan) {
+        var nganHangGui = NganHangVietQr.tuMa(gateway);
+        return khaDung() && !moPhong && nganHangGui != null && nganHangGui.hoTroSePay()
+                && nganHangGui == nganHangCauHinh && nganHangGui == nganHangCuaDon(don)
+                && soTaiKhoan.equals(taiKhoan) && soTaiKhoan.equals(don.getVietqrSoTaiKhoan());
+    }
+
+    private NganHangVietQr nganHangCuaDon(DonHangEntity don) {
+        if (don.getVietqrNganHang() == null) return NganHangVietQr.TCB;
+        var nganHang = NganHangVietQr.tuMa(don.getVietqrNganHang());
+        if (nganHang == null) throw new IllegalStateException("Ngân hàng của đơn không hợp lệ.");
+        return nganHang;
     }
 
     public boolean laDonMoPhong(DonHangEntity don) {
@@ -71,6 +87,7 @@ public class VietQrService {
         if (soTien.signum() <= 0 || soTien.compareTo(GIOI_HAN_CHUYEN_NHANH) >= 0) {
             throw new IllegalArgumentException("Tổng tiền nằm ngoài hạn mức chuyển nhanh VietQR.");
         }
+        don.setVietqrNganHang(moPhong ? null : nganHangCauHinh.name());
         don.setVietqrSoTaiKhoan(moPhong ? TAI_KHOAN_MO_PHONG : soTaiKhoan);
         don.setVietqrTenTaiKhoan(moPhong ? TEN_MO_PHONG : tenTaiKhoan);
     }
@@ -85,13 +102,14 @@ public class VietQrService {
 
         String soTien = don.getTongCod().toBigIntegerExact().toString();
         String taiKhoan = don.getVietqrSoTaiKhoan();
-        String duLieu = taoPayload(taiKhoan, soTien, noiDung);
-        return new VietQrResponse(THUONG_HIEU, "Techcombank", taiKhoan, don.getVietqrTenTaiKhoan(),
+        var nganHang = nganHangCuaDon(don);
+        String duLieu = taoPayload(nganHang, taiKhoan, soTien, noiDung);
+        return new VietQrResponse(THUONG_HIEU, nganHang.ten, taiKhoan, don.getVietqrTenTaiKhoan(),
                 don.getTongCod(), noiDung, "data:image/png;base64," + veQr(duLieu), false);
     }
 
-    static String taoPayload(String taiKhoan, String soTien, String noiDung) {
-        String thongTinNganHang = tlv("00", TCB_BIN) + tlv("01", taiKhoan);
+    static String taoPayload(NganHangVietQr nganHang, String taiKhoan, String soTien, String noiDung) {
+        String thongTinNganHang = tlv("00", nganHang.bin) + tlv("01", taiKhoan);
         String nguoiNhan = tlv("00", "A000000727") + tlv("01", thongTinNganHang) + tlv("02", "QRIBFTTA");
         String payload = tlv("00", "01") + tlv("01", "12") + tlv("38", nguoiNhan)
                 + tlv("53", "704") + tlv("54", soTien) + tlv("58", "VN")
