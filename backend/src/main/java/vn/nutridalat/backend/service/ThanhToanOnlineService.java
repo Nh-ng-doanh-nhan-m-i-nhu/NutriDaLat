@@ -36,10 +36,10 @@ public class ThanhToanOnlineService {
     public List<TrangThaiCong> trangThaiCauHinh() {
         boolean demo = vietQr.cheDoMoPhong();
         boolean khaDung = vietQr.khaDungChoCheckout();
-        return List.of(new TrangThaiCong("VIETQR", demo ? "THU_NGHIEM" : khaDung ? "THU_CONG" : "TAT", khaDung,
+        return List.of(new TrangThaiCong("VIETQR", demo ? "THU_NGHIEM" : khaDung ? "THAT" : "TAT", khaDung,
                 demo ? "QR thử nghiệm, không chứa thông tin chuyển tiền. Chỉ đối soát dữ liệu mẫu."
-                     : khaDung ? "Đối soát bằng số tiền thực nhận và mã giao dịch ngân hàng."
-                     : "Cần cấu hình tài khoản Techcombank đã xác minh."));
+                     : khaDung ? "Thanh toán được xác nhận tự động sau khi ngân hàng báo đã nhận tiền."
+                     : "Chuyển khoản VietQR hiện chưa sẵn sàng."));
     }
 
     @Transactional(readOnly = true)

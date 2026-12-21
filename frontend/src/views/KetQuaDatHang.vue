@@ -22,6 +22,7 @@ import {
   ShieldCheck,
 } from 'lucide-vue-next'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
+import { layNhomThongBaoDatHang } from '@/utils/trangThaiDatHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +33,8 @@ const maDonHangQuery = ref(route.query.maDonHang || '')
 const laDatThanhCong = computed(() => route.query.datThanhCong === 'true')
 
 const donHang = ref(null)
+const nhomThongBao = computed(() => layNhomThongBaoDatHang(donHang.value))
+const hienThanhCong = computed(() => ['cod', 'da-nhan'].includes(nhomThongBao.value))
 const tenCongThanhToan = { ZALOPAY: 'ZaloPay (cũ)' }
 const quaCongThanhToan = computed(() => Boolean(tenCongThanhToan[donHang.value?.phuongThucThanhToan]))
 const choCongThanhToan = computed(() => quaCongThanhToan.value
@@ -62,7 +65,7 @@ async function traCuuTheoSoDienThoai() {
     })
     donHangDaChe.value = phanHoi.duLieu
   } catch (loi) {
-    loiTraCuuSoDienThoai.value = loi.message || 'Tra cứu chưa thành công. Vui lòng thử lại.'
+    loiTraCuuSoDienThoai.value = 'Chưa tra cứu được đơn. Vui lòng kiểm tra số điện thoại và thử lại.'
   } finally {
     dangTraCuuSoDienThoai.value = false
   }
@@ -100,7 +103,7 @@ async function traCuuDonHang() {
       if (quaCongThanhToan.value) await taiPhienThanhToan()
     }
   } catch (err) {
-    thongBaoLoi.value = err.message || 'Không tìm thấy thông tin đơn hàng.'
+    thongBaoLoi.value = (err.maTrangThai === 404 ? 'Không tìm thấy đơn hàng.' : 'Chưa tải được đơn hàng. Vui lòng thử lại.')
   } finally {
     dangTai.value = false
   }
@@ -113,7 +116,7 @@ async function taiPhienThanhToan() {
     })
     phienThanhToan.value = res.duLieu
   } catch (err) {
-    thongBaoThanhToan.value = err.message || 'Chưa xem được phiên thanh toán.'
+    thongBaoThanhToan.value = 'Chưa tải được thông tin thanh toán. Vui lòng thử lại.'
   }
 }
 
@@ -146,7 +149,7 @@ async function xuLyCongThanhToan(taoPhien) {
       if (choCongThanhToan.value) thongBaoThanhToan.value = 'Cổng thanh toán chưa báo giao dịch hoàn tất.'
     }
   } catch (err) {
-    thongBaoThanhToan.value = err.message || 'Chưa thể kết nối cổng thanh toán.'
+    thongBaoThanhToan.value = 'Chưa kiểm tra được thanh toán. Nếu đã chuyển tiền, vui lòng không chuyển lại.'
   } finally {
     dangKetNoiThanhToan.value = false
   }
@@ -183,7 +186,7 @@ async function xacNhanHuyDon() {
     moModalHuy.value = false
     await traCuuDonHang()
   } catch (err) {
-    thongBaoHuyLoi.value = err.message || 'Không thể hủy đơn hàng.'
+    thongBaoHuyLoi.value = 'Chưa hủy được đơn hàng. Vui lòng xem lại trạng thái đơn hoặc liên hệ NutriDaLat.'
   } finally {
     dangHuyDon.value = false
   }
@@ -232,7 +235,7 @@ function layTenTrangThai(trangThai) {
     case 'CHO_HOAN_HANG': return 'Đang chuyển hoàn về kho'
     case 'DA_HOAN_HANG': return 'Đã tiếp nhận hàng hoàn kho'
     case 'DA_HUY': return 'Đơn hàng đã hủy'
-    default: return trangThai || 'Không xác định'
+    default: return 'Chưa có thông tin'
   }
 }
 
@@ -260,40 +263,33 @@ watch(maDonCuaToi, (ma) => {
   <main class="tra-cuu-bill py-5">
     <div class="container" style="max-width: 900px;">
       <div class="dau-trang-noi-dung khong-in"><h1 class="tieu-de-cua-hang">Tra cứu đơn hàng</h1></div>
-      <!-- Banner chúc mừng nếu vừa đặt xong -->
       <div
         v-if="laDatThanhCong && donHang"
-        class="alert alert-success d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
-        role="alert"
+        class="alert d-flex align-items-center gap-3 p-4 card-bo-goc shadow-sm mb-4"
+        :class="hienThanhCong ? 'alert-success' : 'alert-warning'"
+        role="status"
       >
-        <CheckCircle2 :size="40" class="text-success flex-shrink-0" />
+        <CheckCircle2 v-if="hienThanhCong" :size="40" class="text-success flex-shrink-0" />
+        <Clock v-else :size="40" class="flex-shrink-0" />
         <div>
-          <template v-if="quaCongThanhToan">
-            <h2 class="h5 fw-bold mb-1 text-success">Đã ghi nhận đơn hàng</h2>
-            <p class="mb-0 small text-muted">Bạn có thể thanh toán và theo dõi kết quả ở bên dưới.</p>
+          <template v-if="nhomThongBao === 'huy'">
+            <h2 class="h5 fw-bold mb-1">Đơn hàng đã hủy</h2>
           </template>
-          <template v-else-if="donHang.phuongThucThanhToan === 'VIETQR'">
-            <h2 class="h5 fw-bold mb-1 text-success">Đặt hàng thành công</h2>
-            <p v-if="donHang.vietQrThuNghiem" class="mb-0 small text-muted">
-              {{ donHang.trangThaiThanhToan === 'DA_THANH_TOAN'
-                ? 'Đơn thử đã được đối soát. Bạn có thể theo dõi tiến trình giao hàng bên dưới.'
-                : 'Đơn thử đã được ghi nhận. Bạn có thể xem mã QR thử nghiệm ở mục Đơn hàng của bạn.' }}
-            </p>
-            <p v-else-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0 small text-muted">
-              NutriDaLat đã ghi nhận thanh toán VietQR. Bạn có thể theo dõi tiến trình giao hàng bên dưới.
-            </p>
-            <p v-else class="mb-0 small text-muted">
-              NutriDaLat đã ghi nhận đơn hàng. Cửa hàng sẽ xác nhận thanh toán sau khi đối soát khoản chuyển VietQR.
-            </p>
+          <template v-else-if="nhomThongBao === 'thu'">
+            <h2 class="h5 fw-bold mb-1">Thanh toán thử</h2>
+            <p class="mb-0 small">Đây không phải giao dịch thật. Vui lòng không chuyển tiền.</p>
+          </template>
+          <template v-else-if="nhomThongBao === 'cod'">
+            <h2 class="h5 fw-bold mb-1">Đặt hàng thành công</h2>
+            <p class="mb-0 small">Bạn thanh toán khi nhận hàng. Theo dõi đơn bên dưới.</p>
+          </template>
+          <template v-else-if="nhomThongBao === 'da-nhan'">
+            <h2 class="h5 fw-bold mb-1">Thanh toán thành công</h2>
+            <p class="mb-0 small">NutriDaLat đã nhận tiền. Bạn có thể theo dõi đơn bên dưới.</p>
           </template>
           <template v-else>
-            <h2 class="h5 fw-bold mb-1 text-success">
-              Đặt hàng thành công · Thanh toán khi nhận hàng
-            </h2>
-            <p class="mb-0 small text-muted">
-              Cảm ơn quý khách đã tin chọn đặc sản NutriDaLat. Đơn hàng của bạn đã được ghi nhận trên hệ thống,
-              NutriDaLat sẽ chuẩn bị hàng. Bạn có thể theo dõi tiến trình giao bên dưới.
-            </p>
+            <h2 class="h5 fw-bold mb-1">{{ nhomThongBao === 'that-bai' ? 'Thanh toán chưa hoàn tất' : 'Đang chờ thanh toán' }}</h2>
+            <p class="mb-0 small">Nếu đã chuyển khoản, vui lòng không chuyển lại. Bạn có thể kiểm tra trạng thái thanh toán bên dưới.</p>
           </template>
         </div>
       </div>
@@ -398,7 +394,7 @@ watch(maDonCuaToi, (ma) => {
             <div class="d-flex justify-content-between align-items-center">
               <div>
                 <LogoNutriDaLat bien-the="in" class="logo-phieu-in" />
-                <div class="small text-muted">Kho hàng: Phường 10, TP. Đà Lạt, Tỉnh Lâm Đồng</div>
+                <div class="small text-muted">Điểm lấy hàng: 118 Cát Bi, Hải Phòng</div>
                 <div class="small text-muted">Hotline: 0388.880.701 | Website: nutridalat.vn</div>
               </div>
               <div class="text-end">
@@ -496,14 +492,14 @@ watch(maDonCuaToi, (ma) => {
                 {{ tenCongThanhToan[donHang.phuongThucThanhToan]
                   || ({ VIETQR: donHang.vietQrThuNghiem ? 'VietQR thử nghiệm' : 'Thanh toán online qua VietQR', VNPAY: 'VNPay (cũ)' })[donHang.phuongThucThanhToan]
                   || 'Thanh toán khi nhận hàng (COD)' }}
-                <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">{{ donHang.vietQrThuNghiem ? "Đã đối soát thử" : "Đã thanh toán" }}</span>
+                <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge bg-success ms-1">{{ donHang.vietQrThuNghiem ? "Thanh toán thử đã cập nhật" : "Đã thanh toán" }}</span>
                 <span v-else-if="donHang.phuongThucThanhToan === 'COD'" class="badge bg-warning text-dark ms-1">Thu tiền khi nhận hàng</span>
                 <span v-else class="badge bg-warning text-dark ms-1">{{ donHang.trangThaiThanhToan === 'THAT_BAI' ? 'Giao dịch thất bại hoặc hết hạn' : 'Chờ xác nhận' }}</span>
               </span>
             </div>
 
             <p v-if="donHang.thoiDiemXacNhanThanhToan" class="small text-muted text-end mb-2">
-              {{ donHang.vietQrThuNghiem ? 'Đối soát thử lúc' : 'Ghi nhận thanh toán lúc' }}
+              {{ donHang.vietQrThuNghiem ? 'Cập nhật thanh toán thử lúc' : 'Ghi nhận thanh toán lúc' }}
               <time :datetime="donHang.thoiDiemXacNhanThanhToan">{{ dinhDangMocThoiGian.format(new Date(donHang.thoiDiemXacNhanThanhToan)) }}</time>
             </p>
             <hr class="my-2" />

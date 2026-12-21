@@ -30,11 +30,13 @@ public class GuiXacNhanDonHang {
         String duongDan = don.thanhVien()
                 ? "/tra-cuu-don-hang?donCuaToi=" + don.maDonHang()
                 : "/tra-cuu-don-hang";
-        String phuongThuc = "VIETQR".equals(don.phuongThuc())
-                ? "VietQR · Chờ đối soát"
-                : "Thanh toán khi nhận hàng (COD)";
+        boolean online = !"COD".equals(don.phuongThuc());
+        String phuongThuc = online ? "Thanh toán online · Chờ thanh toán" : "Thanh toán khi nhận hàng (COD)";
+        String trangThai = online ? "Đã nhận yêu cầu đặt hàng. Đơn đang chờ thanh toán và chưa được xác nhận giao hàng."
+                : "Đã nhận đơn hàng. Cửa hàng sẽ liên hệ để xác nhận giao hàng.";
         String noiDung = """
-                NutriDaLat đã nhận đơn %s.
+                NutriDaLat · %s
+                Mã đơn: %s
 
                 Số lượng sản phẩm: %d
                 Tiền hàng: %s
@@ -45,11 +47,11 @@ public class GuiXacNhanDonHang {
 
                 Theo dõi đơn hàng: %s
                 %s
-                """.formatted(don.maDonHang(), don.soLuong(), tien(don.tienHang()), tien(don.giamGia()),
+                """.formatted(trangThai, don.maDonHang(), don.soLuong(), tien(don.tienHang()), tien(don.giamGia()),
                         tien(don.phiGiao()), tien(don.tongTien()), phuongThuc, cuaHang.resolve(duongDan),
                         don.thanhVien() ? "Đăng nhập bằng tài khoản đã đặt đơn."
                                 : "Dùng tra cứu bằng số điện thoại hoặc liên kết hóa đơn đã lưu khi đặt hàng.");
-        if (!email.guiDonHang(don.diaChiNhan(), "NutriDaLat · Đã nhận đơn " + don.maDonHang(), noiDung,
+        if (!email.guiDonHang(don.diaChiNhan(), "NutriDaLat · " + (online ? "Chờ thanh toán " : "Đã nhận đơn ") + don.maDonHang(), noiDung,
                 "xac-nhan-don/" + don.id())) {
             log.warn("Chưa gửi được email xác nhận đơn hàng.");
         }

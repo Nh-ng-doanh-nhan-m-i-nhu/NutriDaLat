@@ -42,7 +42,7 @@ async function guiLienHe() {
     await goiApi('/cong-khai/lien-he', { method: 'POST', body: JSON.stringify(duLieu) })
     daGui.value = true
   } catch (err) {
-    loiGui.value = err.message || 'Gửi liên hệ chưa thành công. Vui lòng thử lại.'
+    loiGui.value = 'Chưa gửi được tin nhắn. Bạn có thể thử lại hoặc gọi 0388.880.701.'
   } finally {
     dangGui.value = false
   }
@@ -71,13 +71,13 @@ async function guiLienHe() {
             <div>
               <h2 class="h5 fw-bold mb-3 text-dark d-flex align-items-center gap-2">
                 <MapPin :size="20" class="text-success" />
-                <span>Địa Chỉ Showroom & Xưởng Sản Xuất</span>
+                <span>Địa chỉ liên hệ</span>
               </h2>
 
               <!-- Showroom Hải Phòng (Trọng tâm theo yêu cầu người dùng) -->
               <div class="dia-diem-card p-3 rounded-3 mb-3 border border-success-subtle bg-success-subtle bg-opacity-25">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="badge bg-success text-white">SHOWROOM TRƯNG BÀY MIỀN BẮC</span>
+                  <span class="badge bg-success text-white">CỬA HÀNG NUTRIDALAT</span>
                   <span class="extra-small text-muted">Hải Phòng</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Địa chỉ Hải Phòng</strong>
@@ -96,18 +96,6 @@ async function guiLienHe() {
                 </a>
               </div>
 
-              <!-- Xưởng Đà Lạt -->
-              <div class="dia-diem-card p-3 rounded-3 mb-4 bg-light border">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="badge bg-secondary text-white">XƯỞNG ĐÓNG GÓI & KHO TRUNG TÂM</span>
-                  <span class="extra-small text-muted">Đà Lạt</span>
-                </div>
-                <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Xưởng Cao Nguyên</strong>
-                <p class="mb-0 text-muted small">
-                  <strong>Địa chỉ:</strong> Phường 10, Thành phố Đà Lạt, Tỉnh Lâm Đồng (Khu vực Đồi chè Cầu Đất & Trại Mát)
-                </p>
-              </div>
-
               <!-- Đường dây nóng & Email -->
               <div class="d-flex align-items-start gap-3 mb-3">
                 <div class="bieu-tuong-icon">
@@ -115,7 +103,7 @@ async function guiLienHe() {
                 </div>
                 <div>
                   <strong class="d-block text-dark small">Hotline tư vấn & Đặt hàng COD:</strong>
-                  <span class="text-success fw-bold">1900 6868</span> • <span class="text-muted small">0987 654 321</span>
+                  <a href="tel:0388880701" class="text-success fw-bold">0388.880.701</a>
                 </div>
               </div>
 
@@ -205,7 +193,7 @@ async function guiLienHe() {
           <div>
             <h3 class="h5 fw-bold mb-1 text-success d-flex align-items-center gap-2">
               <MapPin :size="20" />
-              <span>Vị Trí Showroom NutriDaLat Trên Bản Đồ Google Maps</span>
+              <span>Vị trí NutriDaLat trên Google Maps</span>
             </h3>
             <p class="text-muted small mb-0">
               Địa chỉ: <strong>Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, Thành phố Hải Phòng</strong>

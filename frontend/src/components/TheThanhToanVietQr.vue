@@ -15,6 +15,31 @@ const loi = ref('')
 const baoSaoChep = ref('')
 const dangTai = ref(false)
 let yeuCauHienTai
+let henKiemTra
+const chuKyKiemTraMs = 10_000
+const soLanKiemTraToiDa = 24
+
+function lenLichKiemTra(duongDanBill, signal, conLai = soLanKiemTraToiDa) {
+  if (signal.aborted || conLai <= 0) return
+  henKiemTra = setTimeout(async () => {
+    if (signal.aborted) return
+    if (document.visibilityState !== 'hidden') {
+      try {
+        const res = await goiApi(duongDanBill, { signal })
+        if (signal.aborted) return
+        if (res?.duLieu && !choThanhToan(res.duLieu)) {
+          donHang.value = res.duLieu
+          vietQr.value = null
+          emit('tai-lai-bill')
+          return
+        }
+      } catch {
+        // Preserve the last valid result if the connection briefly fails.
+      }
+    }
+    lenLichKiemTra(duongDanBill, signal, conLai - 1)
+  }, chuKyKiemTraMs)
+}
 
 function choThanhToan(don) {
   return don?.phuongThucThanhToan === 'VIETQR'
@@ -23,6 +48,7 @@ function choThanhToan(don) {
 }
 
 async function taiThanhToan(kiemTraLai = false) {
+  clearTimeout(henKiemTra)
   yeuCauHienTai?.abort()
   const controller = new AbortController()
   yeuCauHienTai = controller
@@ -59,12 +85,15 @@ async function taiThanhToan(kiemTraLai = false) {
       body: JSON.stringify({ token: billToken }),
       signal,
     })
-    if (!signal.aborted) vietQr.value = ma.duLieu
+    if (!signal.aborted) {
+      vietQr.value = ma.duLieu
+      if (vietQr.value && !vietQr.value.moPhong) lenLichKiemTra(duongDanBill, signal)
+    }
   } catch (err) {
     if (!signal.aborted) {
       loi.value = err.maTrangThai === 409
         ? 'Trạng thái đơn vừa thay đổi. Tải lại để xem kết quả mới nhất.'
-        : err.message || 'Chưa thể tải thông tin thanh toán.'
+        : 'Chưa tải được thông tin thanh toán. Nếu đã chuyển tiền, vui lòng không chuyển lại.'
     }
   } finally {
     if (!signal.aborted) dangTai.value = false
@@ -80,13 +109,16 @@ async function saoChepNoiDung() {
   }
 }
 watch([() => props.token, () => props.maDonCuaToi], () => taiThanhToan(), { immediate: true })
-onBeforeUnmount(() => yeuCauHienTai?.abort())
+onBeforeUnmount(() => {
+  clearTimeout(henKiemTra)
+  yeuCauHienTai?.abort()
+})
 </script>
 
 <template>
   <div v-if="donHang" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <p class="mb-0 text-muted">Mã đơn <strong class="text-dark">{{ donHang.maDonHang }}</strong></p>
-    <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" class="badge text-bg-success">{{ donHang.vietQrThuNghiem ? "Đã đối soát thử" : "Đã thanh toán" }}</span>
+    <span v-if="donHang.trangThaiThanhToan === 'DA_THANH_TOAN'" :class="donHang.vietQrThuNghiem ? 'badge text-bg-warning' : 'badge text-bg-success'">{{ donHang.vietQrThuNghiem ? "Thanh toán thử đã cập nhật" : "Đã thanh toán" }}</span>
     <span v-else-if="choThanhToan(donHang)" class="badge text-bg-warning">Chờ thanh toán</span>
   </div>
 
@@ -95,9 +127,9 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
 
   <template v-else-if="vietQr">
     <p v-if="vietQr.moPhong" class="alert alert-info small">
-      Mã QR chỉ dùng thử. Vui lòng không chuyển tiền. Quản trị viên có thể đối soát bằng số tiền hiển thị và mã giao dịch thử.
+      Mã QR này chỉ dùng thử. Vui lòng không chuyển tiền.
     </p>
-    <p v-else class="mb-3">Quét mã bằng ứng dụng ngân hàng. Đơn sẽ được xác nhận sau khi cửa hàng nhận tiền.</p>
+    <p v-else class="mb-3">Quét mã bằng ứng dụng ngân hàng. Nếu đã chuyển khoản, vui lòng không chuyển lại và bấm Kiểm tra trạng thái.</p>
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-4">
       <img :src="vietQr.anhQr" width="240" height="240" class="img-fluid border rounded-3"
         :alt="vietQr.moPhong ? 'Mã QR thử nghiệm' : 'Mã VietQR thanh toán đơn hàng'" />
@@ -116,7 +148,7 @@ onBeforeUnmount(() => yeuCauHienTai?.abort())
     </div>
   </template>
 
-  <p v-else-if="donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0">{{ donHang.vietQrThuNghiem ? 'Cửa hàng đã hoàn tất đối soát thử.' : 'Cửa hàng đã ghi nhận thanh toán.' }}</p>
+  <p v-else-if="donHang?.trangThaiThanhToan === 'DA_THANH_TOAN'" class="mb-0">{{ donHang.vietQrThuNghiem ? 'Thanh toán thử đã được cập nhật. Không có giao dịch thật.' : 'Cửa hàng đã ghi nhận thanh toán.' }}</p>
   <p v-else class="mb-0 text-muted">Bạn có thể xem trạng thái hiện tại trong chi tiết đơn hàng.</p>
 
   <div class="d-flex flex-wrap gap-2 mt-4">

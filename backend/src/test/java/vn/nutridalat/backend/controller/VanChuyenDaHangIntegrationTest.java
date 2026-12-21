@@ -152,6 +152,7 @@ class VanChuyenDaHangIntegrationTest {
     static void registerGhnProps(DynamicPropertyRegistry registry) throws IOException {
         ensureMockGhnServerStarted();
         registry.add("nutridalat.van-chuyen.ghn.enabled", () -> "true");
+        registry.add("nutridalat.van-chuyen.ghn.create-shipment-enabled", () -> "true");
         registry.add("nutridalat.van-chuyen.ghn.api-base-url", () -> "http://localhost:" + mockGhnPort);
         registry.add("nutridalat.van-chuyen.ghn.token", () -> "test-ghn-token");
         registry.add("nutridalat.van-chuyen.ghn.shop-id", () -> "123456");
@@ -309,6 +310,8 @@ class VanChuyenDaHangIntegrationTest {
             ax.setTenTinhDoiTac(tinh.getTen());
             ax.setMaHuyenDoiTac("1552");
             ax.setMaXaDoiTac("420102");
+            ax.setTenXaDoiTac(phuongXa.getTen());
+            ax.setCheDo2Cap(false);
             anhXaRepository.save(ax);
         }
     }

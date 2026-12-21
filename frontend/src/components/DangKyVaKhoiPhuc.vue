@@ -15,17 +15,16 @@ const cheDo = ref(props.buoc)
 const thongBao = ref('')
 const loi = ref('')
 const dangXuLy = ref(false)
-const kenh = ref('EMAIL')
 const ketQuaMa = ref(null)
 const dangKyForm = ref({ hoTen: '', email: '', soDienThoai: '', matKhau: '' })
 const xacMinhForm = ref({ dinhDanh: '', maXacMinh: '' })
 const khoiPhucForm = ref({ dinhDanh: props.dinhDanh, maXacMinh: '', matKhauMoi: '' })
-const dinhDanhGuiLai = ref(props.dinhDanh)
+const dinhDanhGuiLai = ref(props.dinhDanh?.includes('@') ? props.dinhDanh : '')
 
 function moGuiLaiMa() {
   loi.value = ''
   thongBao.value = ''
-  dinhDanhGuiLai.value = xacMinhForm.value.dinhDanh || dangKyForm.value.email || props.dinhDanh
+  dinhDanhGuiLai.value = xacMinhForm.value.dinhDanh || dangKyForm.value.email || (props.dinhDanh?.includes('@') ? props.dinhDanh : '')
   cheDo.value = 'gui-lai'
   chonO()
 }
@@ -41,8 +40,7 @@ async function dangKy() {
   dangXuLy.value = true
   try {
     ketQuaMa.value = await store.dangKy(dangKyForm.value)
-    xacMinhForm.value.dinhDanh = ketQuaMa.value?.kenhGui === 'EMAIL' ? dangKyForm.value.email : dangKyForm.value.soDienThoai
-    kenh.value = ketQuaMa.value?.kenhGui || 'EMAIL'
+    xacMinhForm.value.dinhDanh = dangKyForm.value.email
     thongBao.value = ketQuaMa.value?.thongBao || 'Tài khoản đã được tạo.'
     dangKyForm.value.matKhau = ''
     cheDo.value = 'xac-minh'
@@ -56,7 +54,7 @@ async function xacMinh() {
   dangXuLy.value = true
   try {
     await goiApi('/khach-hang/xac-minh', {
-      method: 'POST', body: JSON.stringify({ ...xacMinhForm.value, kenh: kenh.value }),
+      method: 'POST', body: JSON.stringify({ ...xacMinhForm.value, kenh: 'EMAIL' }),
     })
     thongBao.value = 'Xác minh thành công. Bạn có thể đăng nhập.'
     ketQuaMa.value = null
@@ -68,15 +66,14 @@ async function yeuCauMaXacMinhCongKhai() {
   loi.value = ''
   thongBao.value = ''
   const dinhDanh = dinhDanhGuiLai.value.trim()
-  if (!dinhDanh) {
-    loi.value = 'Nhập email hoặc số điện thoại trước.'
+  if (!dinhDanh.includes('@')) {
+    loi.value = 'Nhập email bạn dùng để đăng ký.'
     return
   }
-  kenh.value = dinhDanh.includes('@') ? 'EMAIL' : 'SO_DIEN_THOAI'
   xacMinhForm.value = { dinhDanh, maXacMinh: '' }
   dangXuLy.value = true
   try {
-    const res = await goiApi(`/khach-hang/xac-minh/yeu-cau?dinhDanh=${encodeURIComponent(dinhDanh)}&kenh=${kenh.value}`, { method: 'POST' })
+    const res = await goiApi(`/khach-hang/xac-minh/yeu-cau?dinhDanh=${encodeURIComponent(dinhDanh)}&kenh=EMAIL`, { method: 'POST' })
     ketQuaMa.value = res?.duLieu
     thongBao.value = res?.duLieu?.thongBao || 'Nếu tài khoản hợp lệ, mã xác minh đã được gửi.'
     cheDo.value = 'xac-minh'
@@ -114,7 +111,7 @@ async function datLaiMatKhau() {
   <section ref="vungNhap" class="nd-auth" data-bs-theme="light">
     <h2 class="h5 mb-3">{{ cheDo === 'dang-ky' ? 'Tạo tài khoản khách hàng' : cheDo === 'khoi-phuc' ? 'Khôi phục mật khẩu' : 'Xác minh tài khoản' }}</h2>
     <form v-if="cheDo === 'gui-lai'" class="vstack gap-3" @submit.prevent="yeuCauMaXacMinhCongKhai">
-      <label>Email hoặc số điện thoại<input v-model.trim="dinhDanhGuiLai" class="form-control" required></label>
+      <label>Email<input type="email" v-model.trim="dinhDanhGuiLai" class="form-control" required></label>
       <button class="btn btn-success" :disabled="dangXuLy">Gửi lại mã xác minh</button>
       <button class="btn btn-link" type="button" @click="emit('quayLai')">Quay lại đăng nhập</button>
     </form>
@@ -145,9 +142,6 @@ async function datLaiMatKhau() {
       </template>
       <button class="btn btn-link" type="button" @click="emit('quayLai')">Quay lại đăng nhập</button>
     </form>
-    <div v-if="ketQuaMa?.maThuNghiem" class="alert alert-warning mt-4 mb-0" role="status">
-      Mã thử nghiệm local: <strong>{{ ketQuaMa.maThuNghiem }}</strong>. Chỉ dùng để phát triển, không phải tin nhắn email/SMS thật.
-    </div>
     <div v-if="thongBao" class="alert alert-success mt-3 mb-0" role="status">{{ thongBao }}</div>
     <div v-if="loi" class="alert alert-danger mt-3 mb-0" role="alert">{{ loi }}</div>
   </section>

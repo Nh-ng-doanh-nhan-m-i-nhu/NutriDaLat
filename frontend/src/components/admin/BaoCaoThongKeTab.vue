@@ -24,7 +24,7 @@ const duLieuTruoc = ref(null)
 
 const cacKy = [
   { ma: 'hom-nay', ten: 'Hôm nay' },
-  { ma: 'khoang-ngay', ten: '7 ngày qua' },
+  { ma: 'tuan-nay', ten: '7 ngày qua' },
   { ma: 'thang-nay', ten: 'Tháng này' },
   { ma: 'nam-nay', ten: 'Năm nay' },
 ]
@@ -36,7 +36,14 @@ function diemBatDau(field) {
   const truoc = Number(duLieuTruoc.value?.[field] || 0)
   return moi > 0 ? Math.max(0, Math.min(1, truoc / moi)) : 0
 }
-const ngayApi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
+const gioVietNam = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 const tyLeHoanThanh = computed(() => {
   const tong = Number(duLieuBaoCao.value?.tongDonHang || 0)
   return tong > 0 ? Math.round(100 * Number(duLieuBaoCao.value?.donHoanThanh || 0) / tong) : null
@@ -56,11 +63,8 @@ async function taiBaoCao(ky = kyDuocChon.value) {
   kyDuocChon.value = ky
   dangTai.value = true
   thongBaoLoi.value = ''
+  // The server decides all period boundaries using the Vietnam business calendar.
   const thamSo = new URLSearchParams({ ky })
-  if (ky === 'khoang-ngay') {
-    thamSo.set('tuNgay', ngayApi.format(new Date(Date.now() - 6 * 86_400_000)))
-    thamSo.set('denNgay', ngayApi.format(new Date()))
-  }
   try {
     const res = await goiApi('/quan-tri/thong-ke?' + thamSo, { signal: controller.signal })
     if (!controller.signal.aborted) {
@@ -80,6 +84,7 @@ onBeforeUnmount(() => yeuCau?.abort())
 
 function layClassTrangThai(trangThai) {
   switch (trangThai) {
+    case 'CHO_THANH_TOAN': return 'admin-badge-warning'
     case 'CHO_XAC_NHAN': return 'admin-badge-warning'
     case 'DANG_CHUAN_BI': return 'admin-badge-info'
     case 'DANG_GIAO': return 'admin-badge-info'
@@ -94,9 +99,10 @@ function layClassTrangThai(trangThai) {
 
 function layNhanTrangThai(trangThai) {
   switch (trangThai) {
+    case 'CHO_THANH_TOAN': return 'Chờ thanh toán'
     case 'CHO_XAC_NHAN': return 'Chờ duyệt'
     case 'DANG_CHUAN_BI': return 'Đang đóng gói'
-    case 'DANG_GIAO': return 'Đang giao COD'
+    case 'DANG_GIAO': return 'Đang giao'
     case 'GIAO_THANH_CONG': return 'Thành công'
     case 'GIAO_THAT_BAI': return 'Giao thất bại'
     case 'CHO_HOAN_HANG': return 'Chờ hoàn'
@@ -108,6 +114,8 @@ function layNhanTrangThai(trangThai) {
 
 function dinhDangNgayNgan(chuoiNgay) {
   if (!chuoiNgay) return ''
+  const ngayVietNam = chuoiNgay.match(/^(\d{2}\/\d{2})\/\d{4}$/)
+  if (ngayVietNam) return ngayVietNam[1]
   const parts = chuoiNgay.split('-')
   if (parts.length === 3) {
     return `${parts[2]}/${parts[1]}`
@@ -118,13 +126,10 @@ function dinhDangNgayNgan(chuoiNgay) {
 function dinhDangGioPhut(isoString) {
   if (!isoString) return ''
   try {
-    const d = new Date(isoString)
-    return d.toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const { hour, minute, day, month } = Object.fromEntries(
+      gioVietNam.formatToParts(new Date(isoString)).map(({ type, value }) => [type, value])
+    )
+    return `${hour}:${minute} ${day}/${month}`
   } catch (e) {
     return isoString
   }
@@ -148,7 +153,7 @@ onMounted(() => {
             <h5 class="fw-bold mb-1" style="color: var(--ad-primary);">Báo Cáo Doanh Thu & Hiệu Quả Bán Hàng</h5>
             <div v-if="dangTai" class="text-muted small" role="status">Đang tải kỳ báo cáo…</div>
             <div class="text-muted small" v-else-if="duLieuBaoCao">
-              Dữ liệu chu kỳ: <strong>{{ duLieuBaoCao.tuNgay }}</strong> đến <strong>{{ duLieuBaoCao.denNgay }}</strong>
+              Kỳ báo cáo (giờ Việt Nam): <strong>{{ duLieuBaoCao.tuNgay }}</strong> đến <strong>{{ duLieuBaoCao.denNgay }}</strong>
             </div>
             <div class="text-muted small" v-else>
               Tổng hợp hiệu suất kinh doanh đặc sản Đà Lạt theo thời gian thực
@@ -403,7 +408,7 @@ onMounted(() => {
                   <div class="d-flex justify-content-between small mb-1">
                     <span class="text-danger fw-bold d-flex align-items-center gap-1.5">
                       <span class="status-dot status-dot-error"></span>
-                      <span>Đã hủy đơn</span>
+                      <span>Đã hủy / hoàn</span>
                     </span>
                     <span class="fw-bold">{{ duLieuBaoCao.donDaHuy }} đơn</span>
                   </div>
@@ -443,7 +448,7 @@ onMounted(() => {
                     <th style="width: 44px;">#</th>
                     <th>Tên sản phẩm & Quy cách</th>
                     <th class="text-center">Số lượng</th>
-                    <th class="text-end">Doanh thu</th>
+                    <th class="text-end">Giá trị sản phẩm</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -486,7 +491,7 @@ onMounted(() => {
                   <tr>
                     <th>Mã đơn</th>
                     <th>Khách nhận</th>
-                    <th class="text-end">Tổng tiền COD</th>
+                    <th class="text-end">Tổng giá trị đơn</th>
                     <th class="text-center">Trạng thái</th>
                   </tr>
                 </thead>

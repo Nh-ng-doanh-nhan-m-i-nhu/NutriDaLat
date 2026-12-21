@@ -518,7 +518,7 @@ Các endpoint này dùng `tai_khoan_khach_hang` riêng, không dùng tài khoả
 | `GET /api/v1/khach-hang/don-hang/{id}` | JWT khách | Xem chi tiết khi đơn thuộc đúng tài khoản |
 | `POST /api/v1/khach-hang/don-hang/nhan-don-cu` | JWT khách + điện thoại đã xác minh | Gắn đơn vãng lai cũ sau khi kiểm tra số điện thoại, mã đơn và token Bill |
 
-Kênh gửi thật chưa được cấu hình. Trong profile `local`, có thể bật `nutridatalat.khach-hang.test-channel.enabled=true` để API trả `maThuNghiem` cho kiểm thử; mặc định false, không dùng cấu hình này khi triển khai thật. DB chỉ lưu HMAC-SHA-256 của mã, hết hạn sau 15 phút và chỉ dùng một lần. Đơn vãng lai cũ không tự gắn vào tài khoản.
+Mã xác minh chỉ được gửi qua email, không xuất hiện trong API hay giao diện. Cần cấu hình Resend và địa chỉ người gửi. Nếu chưa có cấu hình email, API trả lỗi 503. Yêu cầu gửi lại và khôi phục công khai giữ phản hồi chung để không tiết lộ tài khoản. Mã hết hạn sau 15 phút và chỉ dùng một lần.
 
 Ví dụ request nhận đơn cũ: `{ "maDonHang": "NDL-...", "tokenBill": "..." }`. Backend yêu cầu số điện thoại đã xác minh trên tài khoản trùng số điện thoại người nhận và Bill token phải mở đúng mã đơn; chỉ khi khớp mới cập nhật chủ tài khoản.
 

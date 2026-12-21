@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface LichSuDonHangRepository extends JpaRepository<LichSuDonHangEntity, Long> {
     List<LichSuDonHangEntity> findByDonHangIdOrderByCreatedAtDesc(Long donHangId);
+    boolean existsByDonHangIdAndHanhDong(Long donHangId, String hanhDong);
 }

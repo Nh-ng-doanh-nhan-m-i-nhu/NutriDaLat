@@ -17,7 +17,7 @@ $demoArgs = @(
     '--server.port=8085',
     '--spring.flyway.enabled=false',
     '--nutridalat.cors.allowed-origins=http://localhost:1573,http://127.0.0.1:1573',
-    '--nutridalat.vietqr.demo-enabled=true',
+    '--nutridalat.vietqr.demo-enabled=false',
     '--nutridalat.vietqr.account-no=',
     '--nutridalat.vietqr.account-name=',
     '--nutridalat.van-chuyen.chi-thu-cong=true',
@@ -65,3 +65,9 @@ Môi trường đóng băng trước khi tạo nhánh đã có 73 ca backend đ�
 - **Phân biệt fallback nội bộ với tích hợp hãng vận chuyển thật** (qua JSON báo giá `/api/v1/cong-khai/van-chuyen/bao-gia`, dữ liệu đơn hàng và `/api/v1/cong-khai/don-hang/tra-cuu`):
   - **Fallback nội bộ (`NOI_BO`):** `maHangVanChuyen = "NOI_BO"`, `phuongThucTinhPhi = "FALLBACK_ZONE"` (khi không cấu hình Geoapify), `nguonKhoangCach = "FALLBACK"`, `moTaDichVu = "Phí và thời gian dự kiến theo biểu phí cửa hàng"`, và sau khi bàn giao (`PUT /api/v1/quan-tri/don-hang/{id}/ban-giao`) trường `maVanDonDoiTac` vẫn là `null`.
   - **Tích hợp hãng vận chuyển (`GHN` / `GHTK`):** `maHangVanChuyen = "GHN"` hoặc `"GHTK"`, `phuongThucTinhPhi = "HANG_VAN_CHUYEN"`, `nguonKhoangCach = "API_HANG"`, và sau khi bàn giao trường `maVanDonDoiTac` có mã vận đơn do đối tác cấp (khác `null`).
+
+### Xác minh dịch vụ thật
+
+- VietQR không bật mặc định. Để chạy thật, dùng PostgreSQL và cấu hình riêng cho môi trường, bật `NUTRIDALAT_VIETQR_LIVE_ENABLED` và `NUTRIDALAT_VIETQR_SEPAY_POLL_ENABLED`; điền tài khoản MB, mã tài khoản ngân hàng đã liên kết ở SePay và token trong biến môi trường, không đưa vào Git. Chỉ công bố thanh toán thật sau khi đã kiểm chứng đơn chưa trả tiền vẫn chờ và giao dịch khớp được xác nhận đúng một lần.
+- Mã xác minh tài khoản chỉ được gửi qua email. Cần cấu hình `NUTRIDALAT_RESEND_API_KEY` và `NUTRIDALAT_EMAIL_FROM` phù hợp, sau đó kiểm tra email đến hộp thư.
+- Để lấy cước thật, cấu hình token và Shop ID GHN trong môi trường, bật GHN thật và bật hãng trong cấu hình vận chuyển. Kiểm tra cước ở giỏ mà không đặt đơn. Không bật tạo vận đơn chỉ để kiểm tra báo giá.
