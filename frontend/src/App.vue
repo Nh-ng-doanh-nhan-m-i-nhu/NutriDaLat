@@ -13,7 +13,7 @@ let quanSatCuon = null
 
 // Trang đăng nhập và các trang quản trị nội bộ không hiển thị header/footer của khách hàng
 const anDauChanTrang = computed(() => {
-  return Boolean(route.meta.noiBo || route.meta.chiCanDangNhap)
+  return Boolean(route.meta.noiBo || route.meta.chiCanDangNhap || route.meta.dangNhapNoiBo)
 })
 
 watch(anDauChanTrang, laNoiBo => {
