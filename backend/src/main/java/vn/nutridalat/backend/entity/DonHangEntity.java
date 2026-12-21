@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "don_hang", uniqueConstraints = @UniqueConstraint(name = "uq_don_hang_giao_dich_vietqr",
@@ -144,6 +145,9 @@ public class DonHangEntity {
     @Column(name = "vietqr_so_tai_khoan", length = 19)
     private String vietqrSoTaiKhoan;
 
+    @Column(name = "vietqr_ngan_hang", length = 8)
+    private String vietqrNganHang;
+
     @Column(name = "vietqr_ten_tai_khoan", length = 180)
     private String vietqrTenTaiKhoan;
 
@@ -152,6 +156,21 @@ public class DonHangEntity {
 
     @Column(name = "vietqr_xac_nhan_at")
     private OffsetDateTime vietqrXacNhanAt;
+
+    @Column(name = "vietqr_ma_thanh_toan", length = 25, unique = true, updatable = false)
+    private String vietqrMaThanhToan;
+
+    @Column(name = "vietqr_phat_hanh_at", updatable = false)
+    private OffsetDateTime vietqrPhatHanhAt;
+
+    @Column(name = "vietqr_so_tien_yeu_cau", precision = 14, scale = 0, updatable = false)
+    private BigDecimal vietqrSoTienYeuCau;
+
+    @Column(name = "vietqr_tien_te", length = 3, updatable = false)
+    private String vietqrTienTe;
+
+    @Column(name = "vietqr_sepay_giao_dich_id", unique = true)
+    private UUID vietqrSepayGiaoDichId;
 
     @Column(name = "thanh_toan_ma_phien", length = 48)
     private String thanhToanMaPhien;
@@ -368,11 +387,27 @@ public class DonHangEntity {
 
     public String getVietqrSoTaiKhoan() { return vietqrSoTaiKhoan; }
     public void setVietqrSoTaiKhoan(String vietqrSoTaiKhoan) { this.vietqrSoTaiKhoan = vietqrSoTaiKhoan; }
+    public String getVietqrNganHang() { return vietqrNganHang; }
+    public void setVietqrNganHang(String vietqrNganHang) { this.vietqrNganHang = vietqrNganHang; }
     public String getVietqrTenTaiKhoan() { return vietqrTenTaiKhoan; }
     public void setVietqrTenTaiKhoan(String vietqrTenTaiKhoan) { this.vietqrTenTaiKhoan = vietqrTenTaiKhoan; }
     public String getVietqrMaGiaoDich() { return vietqrMaGiaoDich; }
     public void setVietqrMaGiaoDich(String vietqrMaGiaoDich) { this.vietqrMaGiaoDich = vietqrMaGiaoDich; }
     public void setVietqrXacNhanAt(OffsetDateTime vietqrXacNhanAt) { this.vietqrXacNhanAt = vietqrXacNhanAt; }
+
+    public void khoiTaoVietqrIntent(String ma, BigDecimal soTien, OffsetDateTime phatHanhAt) {
+        if (vietqrMaThanhToan != null) throw new IllegalStateException("Mã thanh toán đã được tạo.");
+        this.vietqrMaThanhToan = ma;
+        this.vietqrSoTienYeuCau = soTien;
+        this.vietqrPhatHanhAt = phatHanhAt;
+        this.vietqrTienTe = "VND";
+    }
+    public String getVietqrMaThanhToan() { return vietqrMaThanhToan; }
+    public OffsetDateTime getVietqrPhatHanhAt() { return vietqrPhatHanhAt; }
+    public BigDecimal getVietqrSoTienYeuCau() { return vietqrSoTienYeuCau; }
+    public String getVietqrTienTe() { return vietqrTienTe; }
+    public UUID getVietqrSepayGiaoDichId() { return vietqrSepayGiaoDichId; }
+    public void setVietqrSepayGiaoDichId(UUID id) { this.vietqrSepayGiaoDichId = id; }
 
     public String getThanhToanMaPhien() { return thanhToanMaPhien; }
     public void setThanhToanMaPhien(String value) { this.thanhToanMaPhien = value; }

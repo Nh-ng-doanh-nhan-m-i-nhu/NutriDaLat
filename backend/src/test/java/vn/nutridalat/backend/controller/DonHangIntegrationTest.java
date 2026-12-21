@@ -53,6 +53,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "nutridalat.vietqr.live-enabled=true",
+        "nutridalat.vietqr.bank-code=MB",
+        "nutridalat.vietqr.sepay-poll-enabled=false",
         "nutridalat.vietqr.account-no=0123456789012",
         "nutridalat.vietqr.account-name=TAI KHOAN KIEM THU",
         "nutridalat.zalopay.enabled=true",
@@ -99,6 +101,9 @@ class DonHangIntegrationTest {
 
     @Autowired
     private DonHangRepository donHangRepository;
+
+    @Autowired
+    private vn.nutridalat.backend.service.DonHangService donHangService;
 
     @Autowired
     private LichSuDonHangRepository lichSuDonHangRepository;
@@ -416,7 +421,7 @@ class DonHangIntegrationTest {
 
     @Test
     @WithMockUser(authorities = "DON_HANG_XAC_NHAN")
-    void vietQrChiXacNhanDonSauKhiQuanTriVienDoiSoatDuTien() throws Exception {
+    void vietQrChiXacNhanDonSauKhiNganHangBaoDaNhanDuTien() throws Exception {
         var request = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
                 taoYeuCauCod(layQuoteCod(), "12 Lê Đại Hành"));
         request.put("phuongThucThanhToan", "VIETQR");
@@ -453,12 +458,32 @@ class DonHangIntegrationTest {
         var admin = new UsernamePasswordAuthenticationToken(new TaiKhoanPrincipal(actor), null,
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("DON_HANG_XAC_NHAN")));
         mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"soTienThucNhan\":1,\"maGiaoDich\":\"GD-KIEM-THU\"}"))
+                        .content(objectMapper.writeValueAsBytes(Map.of("soTienThucNhan", 1, "maGiaoDich", "GD-KIEM-THU"))))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON).content(dungTien))
-                .andExpect(status().isOk());
-        mockMvc.perform(post(doiSoat).with(authentication(admin)).contentType(MediaType.APPLICATION_JSON).content(dungTien))
                 .andExpect(status().isConflict());
+
+        String maThanhToan = don.getVietqrMaThanhToan();
+        org.junit.jupiter.api.Assertions.assertNotNull(maThanhToan);
+        org.junit.jupiter.api.Assertions.assertNotEquals(don.getMaDonHang(), maThanhToan);
+        var gioGiaoDich = don.getVietqrPhatHanhAt().truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+        var giaoDich = java.util.UUID.randomUUID();
+        var saiTien = donHangService.tuDongDoiSoatVietQr(maThanhToan, "MB", "0123456789012",
+                java.math.BigDecimal.ONE, "GD-KIEM-THU", gioGiaoDich, giaoDich);
+        assertEquals(vn.nutridalat.backend.service.DonHangService.KetQuaDoiSoatTuDong.SAI_SO_TIEN, saiTien);
+        var thieuIdSepay = donHangService.tuDongDoiSoatVietQr(maThanhToan, "MB", "0123456789012",
+                don.getTongCod(), "GD-KIEM-THU", gioGiaoDich, null);
+        assertEquals(vn.nutridalat.backend.service.DonHangService.KetQuaDoiSoatTuDong.THIEU_ID_SEPAY, thieuIdSepay);
+        var truocPhatHanh = donHangService.tuDongDoiSoatVietQr(maThanhToan, "MB", "0123456789012",
+                don.getTongCod(), "GD-KIEM-THU", gioGiaoDich.minusMinutes(1), giaoDich);
+        assertEquals(vn.nutridalat.backend.service.DonHangService.KetQuaDoiSoatTuDong.SAI_THOI_GIAN, truocPhatHanh);
+        assertEquals("CHO_THANH_TOAN", don.getTrangThaiThanhToan());
+        var daNhan = donHangService.tuDongDoiSoatVietQr(maThanhToan, "MB", "0123456789012",
+                don.getTongCod(), "GD-KIEM-THU", gioGiaoDich, giaoDich);
+        assertEquals(vn.nutridalat.backend.service.DonHangService.KetQuaDoiSoatTuDong.DA_XAC_NHAN, daNhan);
+        var lapLai = donHangService.tuDongDoiSoatVietQr(maThanhToan, "MB", "0123456789012",
+                don.getTongCod(), "GD-KIEM-THU", gioGiaoDich, giaoDich);
+        assertEquals(vn.nutridalat.backend.service.DonHangService.KetQuaDoiSoatTuDong.GIAO_DICH_TRUNG, lapLai);
         mockMvc.perform(post(xemQr).contentType(MediaType.APPLICATION_JSON).content(quyenBill))
                 .andExpect(status().isConflict());
 

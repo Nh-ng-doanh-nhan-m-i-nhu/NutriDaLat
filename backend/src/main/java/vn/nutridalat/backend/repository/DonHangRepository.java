@@ -12,11 +12,21 @@ import vn.nutridalat.backend.entity.DonHangEntity;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface DonHangRepository extends JpaRepository<DonHangEntity, Long> {
 
     Optional<DonHangEntity> findByMaDonHang(String maDonHang);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonHangEntity d WHERE d.maDonHang = :maDon")
+    Optional<DonHangEntity> findByMaDonHangWithLock(@Param("maDon") String maDon);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonHangEntity d WHERE d.vietqrMaThanhToan = :maThanhToan")
+    Optional<DonHangEntity> findByVietqrMaThanhToanWithLock(@Param("maThanhToan") String maThanhToan);
+    boolean existsByVietqrSepayGiaoDichId(UUID id);
 
     List<DonHangEntity> findTop5BySoDienThoaiInOrderByCreatedAtDescIdDesc(List<String> soDienThoais);
 
