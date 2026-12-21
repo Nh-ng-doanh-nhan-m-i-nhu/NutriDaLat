@@ -3,6 +3,11 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+// Cho phép dùng ảnh minh họa AI (tạo bằng tools/product-images) ở cả bản build, không chỉ khi chạy dev.
+// Ảnh AI luôn được đánh dấu laAnhAI để giao diện ghi chú "Ảnh minh họa AI".
+// Đặt false để bản build chỉ nhận ảnh thật đã xác minh (photoType, rights, sourceUrl).
+const choPhepAnhMinhHoaAI = true
+
 const tenModule = 'virtual:thu-vien-anh-san-pham'
 const moduleNoiBo = '\0' + tenModule
 
@@ -26,8 +31,9 @@ function thuVienAnhSanPham(hienAnhDemo) {
             || (hienAnhDemo && anh.files.webp.startsWith('/products/')
               && typeof anh.generationMethod === 'string'
               && anh.generationMethod.length > 0)))
-        .map(({ slug, name, type, variant, files }) => ({
+        .map(({ slug, name, type, variant, files, verification }) => ({
           slug, sku: variant.sku, loai: type,
+          laAnhAI: !(verification?.photoType === 'actual-product' && verification?.rights === 'approved'),
           src: files.webp, srcNho: files.thumbnail, srcTachNen: files.cutout,
           ...(type === 'hero' ? { tenNgan: name } : {}),
         }))
@@ -37,7 +43,7 @@ function thuVienAnhSanPham(hienAnhDemo) {
 }
 
 export default defineConfig(({ command, mode }) => ({
-  plugins: [vue(), thuVienAnhSanPham(command === 'serve' && mode === 'development')],
+  plugins: [vue(), thuVienAnhSanPham(choPhepAnhMinhHoaAI)],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
