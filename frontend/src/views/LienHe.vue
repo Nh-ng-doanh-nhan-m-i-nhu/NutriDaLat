@@ -71,13 +71,13 @@ async function guiLienHe() {
             <div>
               <h2 class="h5 fw-bold mb-3 text-dark d-flex align-items-center gap-2">
                 <MapPin :size="20" class="text-success" />
-                <span>Địa Chỉ Showroom & Xưởng Sản Xuất</span>
+                <span>Địa Chỉ Cửa hàng & Xưởng Sản Xuất</span>
               </h2>
 
               <!-- Showroom Hải Phòng (Trọng tâm theo yêu cầu người dùng) -->
               <div class="dia-diem-card p-3 rounded-3 mb-3 border border-success-subtle bg-success-subtle bg-opacity-25">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="badge bg-success text-white">SHOWROOM TRƯNG BÀY MIỀN BẮC</span>
+                  <span class="badge bg-success text-white">CỬA HÀNG MIỀN BẮC</span>
                   <span class="extra-small text-muted">Hải Phòng</span>
                 </div>
                 <strong class="d-block text-dark fs-6 mb-1">NutriDaLat — Địa chỉ Hải Phòng</strong>
@@ -164,7 +164,7 @@ async function guiLienHe() {
               <div class="row g-3">
                 <div class="col-12 col-md-6">
                   <label for="lien-he-ho-ten" class="form-label small fw-bold text-dark">Họ và tên của bạn *</label>
-                  <input id="lien-he-ho-ten" v-model="hoTen" type="text" class="form-control" placeholder="Nguyễn Văn A" maxlength="180" autocomplete="name" required />
+                  <input id="lien-he-ho-ten" v-model="hoTen" type="text" class="form-control" maxlength="180" autocomplete="name" required />
                 </div>
                 <div class="col-12 col-md-6">
                   <label for="lien-he-lien-lac" class="form-label small fw-bold text-dark">Số điện thoại hoặc email *</label>
@@ -205,7 +205,7 @@ async function guiLienHe() {
           <div>
             <h3 class="h5 fw-bold mb-1 text-success d-flex align-items-center gap-2">
               <MapPin :size="20" />
-              <span>Vị Trí Showroom NutriDaLat Trên Bản Đồ Google Maps</span>
+              <span>Vị Trí Cửa hàng NutriDaLat Trên Bản Đồ Google Maps</span>
             </h3>
             <p class="text-muted small mb-0">
               Địa chỉ: <strong>Số 118 đường Cát Bi, Phường Cát Bi, Quận Hải An, Thành phố Hải Phòng</strong>
