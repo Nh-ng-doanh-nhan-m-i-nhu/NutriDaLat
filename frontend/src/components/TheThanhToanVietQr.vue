@@ -15,6 +15,31 @@ const loi = ref('')
 const baoSaoChep = ref('')
 const dangTai = ref(false)
 let yeuCauHienTai
+let henKiemTra
+const chuKyKiemTraMs = 10_000
+const soLanKiemTraToiDa = 24
+
+function lenLichKiemTra(duongDanBill, signal, conLai = soLanKiemTraToiDa) {
+  if (signal.aborted || conLai <= 0) return
+  henKiemTra = setTimeout(async () => {
+    if (signal.aborted) return
+    if (document.visibilityState !== 'hidden') {
+      try {
+        const res = await goiApi(duongDanBill, { signal })
+        if (signal.aborted) return
+        if (res?.duLieu && !choThanhToan(res.duLieu)) {
+          donHang.value = res.duLieu
+          vietQr.value = null
+          emit('tai-lai-bill')
+          return
+        }
+      } catch {
+        // Preserve the last valid result if the connection briefly fails.
+      }
+    }
+    lenLichKiemTra(duongDanBill, signal, conLai - 1)
+  }, chuKyKiemTraMs)
+}
 
 function choThanhToan(don) {
   return don?.phuongThucThanhToan === 'VIETQR'
@@ -23,6 +48,7 @@ function choThanhToan(don) {
 }
 
 async function taiThanhToan(kiemTraLai = false) {
+  clearTimeout(henKiemTra)
   yeuCauHienTai?.abort()
   const controller = new AbortController()
   yeuCauHienTai = controller
@@ -59,7 +85,10 @@ async function taiThanhToan(kiemTraLai = false) {
       body: JSON.stringify({ token: billToken }),
       signal,
     })
-    if (!signal.aborted) vietQr.value = ma.duLieu
+    if (!signal.aborted) {
+      vietQr.value = ma.duLieu
+      if (vietQr.value && !vietQr.value.moPhong) lenLichKiemTra(duongDanBill, signal)
+    }
   } catch (err) {
     if (!signal.aborted) {
       loi.value = err.maTrangThai === 409
@@ -80,7 +109,10 @@ async function saoChepNoiDung() {
   }
 }
 watch([() => props.token, () => props.maDonCuaToi], () => taiThanhToan(), { immediate: true })
-onBeforeUnmount(() => yeuCauHienTai?.abort())
+onBeforeUnmount(() => {
+  clearTimeout(henKiemTra)
+  yeuCauHienTai?.abort()
+})
 </script>
 
 <template>
