@@ -209,7 +209,7 @@ function coTheXacNhanDon(don) {
 
 async function xacNhanVietQr() {
   const id = donHangChiTiet.value?.id
-  if (!id || dangDoiSoatVietQr.value) return
+  if (!id || donHangChiTiet.value?.vietQrThuNghiem !== true || dangDoiSoatVietQr.value) return
   loiDoiSoatVietQr.value = ''
   dangDoiSoatVietQr.value = true
   try {
@@ -1439,7 +1439,7 @@ onMounted(async () => {
                   <p v-if="['CHO_HOAN_HANG', 'DA_HOAN_HANG'].includes(donHangChiTiet.trangThai) &&
                     donHangChiTiet.phuongThucThanhToan !== 'COD' && donHangChiTiet.trangThaiThanhToan === 'DA_THANH_TOAN'"
                     class="small text-muted mt-2 mb-0">Hoàn tiền chưa được ghi nhận.</p>
-                  <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr"
+                  <form v-if="donChoDoiSoatVietQr(donHangChiTiet) && coQuyenDoiSoatVietQr && donHangChiTiet.vietQrThuNghiem === true"
                     class="border rounded-3 p-3 mt-3" @submit.prevent="xacNhanVietQr">
                     <h3 class="h6 mb-2">Đối soát chuyển khoản VietQR</h3>
                     <p class="small text-muted">{{ donHangChiTiet.vietQrThuNghiem
@@ -1457,9 +1457,11 @@ onMounted(async () => {
                     <button type="submit" :disabled="dangDoiSoatVietQr" class="admin-btn admin-btn-primary mt-3">{{ dangDoiSoatVietQr ? 'Đang xác nhận…' : 'Xác nhận đơn' }}</button>
                   </form>
                   <div v-else-if="donChoDoiSoatVietQr(donHangChiTiet)" class="border rounded-3 p-3 mt-3">
-                    <span class="admin-badge admin-badge-warning">Chờ đối soát VietQR</span>
+                    <span class="admin-badge admin-badge-warning">Chờ thanh toán VietQR</span>
                     <p class="small text-muted mt-2 mb-0">
-                      Đơn sẽ chuyển sang chuẩn bị khi quản trị viên xác nhận số tiền đã nhận.
+                      {{ donHangChiTiet.vietQrThuNghiem
+                        ? 'Đơn thử đang chờ quản trị viên kiểm tra.'
+                        : 'Đơn sẽ tự chuyển sang chuẩn bị khi xác nhận đã nhận đúng số tiền.' }}
                     </p>
                   </div>
 
