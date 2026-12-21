@@ -122,6 +122,24 @@ class TaiKhoanKhachHangIntegrationTest {
         verify(guiMaEmail, never()).gui(anyString(), anyString(), anyString(), anyString());
     }
 
+    @Test
+    void loiNhaCungCapKhongTietLoTaiKhoan() throws Exception {
+        var taiKhoan = taoTaiKhoan("verify-" + UUID.randomUUID());
+        taiKhoan.setEmailDaXacMinhAt(java.time.OffsetDateTime.now());
+        taiKhoanRepository.saveAndFlush(taiKhoan);
+        when(guiMaEmail.khaDung()).thenReturn(true);
+        doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE))
+                .when(guiMaEmail).gui(anyString(), anyString(), eq("KHOI_PHUC_MAT_KHAU"), anyString());
+        var khongTonTai = duLieu(mockMvc.perform(post("/api/v1/khach-hang/khoi-phuc/yeu-cau")
+                        .param("dinhDanh", UUID.randomUUID() + "@example.test"))
+                .andExpect(status().isOk()).andReturn());
+        var loiGui = duLieu(mockMvc.perform(post("/api/v1/khach-hang/khoi-phuc/yeu-cau")
+                        .param("dinhDanh", taiKhoan.getEmail()))
+                .andExpect(status().isOk()).andReturn());
+        assertEquals(khongTonTai, loiGui);
+        assertFalse(loiGui.has("maThuNghiem"));
+    }
+
     private String maDaGui(String email, String mucDich, JsonNode phanHoi) {
         var ma = ArgumentCaptor.forClass(String.class);
         verify(guiMaEmail).gui(eq(email), ma.capture(), eq(mucDich), anyString());

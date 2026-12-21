@@ -9,12 +9,15 @@ import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.server.ResponseStatusException;
 import vn.nutridalat.backend.dto.khachhang.*;
 import vn.nutridalat.backend.entity.TaiKhoanKhachHangEntity;
@@ -26,6 +29,7 @@ import vn.nutridalat.backend.security.TaiKhoanKhachHangPrincipal;
 
 @Service
 public class TaiKhoanKhachHangService {
+    private static final Logger log = LoggerFactory.getLogger(TaiKhoanKhachHangService.class);
     private final DinhDanhDangNhap dinhDanhDangNhap;
     private static final String XAC_MINH_EMAIL = "XAC_MINH_EMAIL";
     private static final String XAC_MINH_SDT = "XAC_MINH_SDT";
@@ -209,7 +213,7 @@ public class TaiKhoanKhachHangService {
         boolean daXacMinh = guiEmail ? taiKhoan.getEmailDaXacMinhAt() != null
                 : taiKhoan.getSoDienThoaiDaXacMinhAt() != null;
         if (diemDen == null || daXacMinh) return phanHoiYeuCauMaChung();
-        guiMaXacThuc(taiKhoan, guiEmail ? XAC_MINH_EMAIL : XAC_MINH_SDT, guiEmail);
+        guiMaTheoYeuCauCongKhai(taiKhoan, guiEmail ? XAC_MINH_EMAIL : XAC_MINH_SDT, guiEmail);
         return phanHoiYeuCauMaChung();
     }
 
@@ -241,7 +245,7 @@ public class TaiKhoanKhachHangService {
         if (timThay.isPresent()) {
             TaiKhoanKhachHangEntity taiKhoan = timThay.get();
             if (taiKhoan.getEmailDaXacMinhAt() != null && taiKhoan.getEmail() != null) {
-                guiMaXacThuc(taiKhoan, KHOI_PHUC, true);
+                guiMaTheoYeuCauCongKhai(taiKhoan, KHOI_PHUC, true);
             }
         }
         return new KetQuaGuiMaKhachResponse(
@@ -264,6 +268,16 @@ public class TaiKhoanKhachHangService {
         taiKhoan.setMatKhauHash(passwordEncoder.encode(request.matKhauMoi()));
         taiKhoan.setUpdatedAt(mocCapNhatMoi(taiKhoan));
         taiKhoanRepository.save(taiKhoan);
+    }
+
+    private void guiMaTheoYeuCauCongKhai(TaiKhoanKhachHangEntity taiKhoan, String mucDich, boolean guiEmail) {
+        try {
+            guiMaXacThuc(taiKhoan, mucDich, guiEmail);
+        } catch (ResponseStatusException ex) {
+            if (!HttpStatus.SERVICE_UNAVAILABLE.equals(ex.getStatusCode())) throw ex;
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            log.warn("Customer verification email could not be sent for a public request");
+        }
     }
 
     private void guiMaXacThuc(TaiKhoanKhachHangEntity taiKhoan, String mucDich, boolean guiEmail) {
@@ -369,7 +383,7 @@ public class TaiKhoanKhachHangService {
     }
 
     private KetQuaGuiMaKhachResponse phanHoiYeuCauMaChung() {
-        return new KetQuaGuiMaKhachResponse("Nếu tài khoản hợp lệ, mã xác minh đã được gửi.", null, null);
+        return new KetQuaGuiMaKhachResponse("Nếu tài khoản cần xác minh, bạn sẽ nhận được mã qua email.", null, null);
     }
 
     private String sha256(String value) {
