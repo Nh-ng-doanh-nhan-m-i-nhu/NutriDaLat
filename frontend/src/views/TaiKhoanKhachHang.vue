@@ -82,7 +82,7 @@ async function nhanDonCu() {
 
 async function dangXuat() {
   await store.dangXuat()
-  await router.replace('/login')
+  await router.replace({ name: 'dang-nhap' })
 }
 </script>
 

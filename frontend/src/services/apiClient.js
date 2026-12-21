@@ -15,7 +15,7 @@ export async function goiApi(duongDan, tuyChon = {}) {
   const url = `${API_BASE_URL}${duongDan.startsWith('/') ? duongDan : `/${duongDan}`}`
   const duongDanApi = duongDan.startsWith('/') ? duongDan : `/${duongDan}`
   const laLuongKhach = duongDanApi.startsWith('/khach-hang') || duongDanApi.startsWith('/cong-khai')
-  const dangNhap = duongDanApi === '/xac-thuc/dang-nhap-chung'
+  const dangNhap = ['/xac-thuc/dang-nhap-chung', '/xac-thuc/dang-nhap', '/khach-hang/dang-nhap'].includes(duongDanApi)
   const token = !dangNhap && typeof window !== 'undefined'
     ? (laLuongKhach
         ? window.sessionStorage.getItem('nutridalat_customer_token')

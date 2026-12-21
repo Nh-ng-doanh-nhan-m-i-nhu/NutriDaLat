@@ -92,7 +92,10 @@ public class XacThucController {
     }
 
     @PostMapping("/dang-nhap")
-    public ResponseEntity<PhanHoiApi<DangNhapResponse>> dangNhap(@Valid @RequestBody DangNhapRequest request) {
+    public ResponseEntity<PhanHoiApi<DangNhapResponse>> dangNhap(
+            @Valid @RequestBody DangNhapRequest request, HttpServletRequest http) {
+        gioiHan.kiemTraVaGhiNhan("noi-bo:dang-nhap-ip:" + http.getRemoteAddr(), 30, 900,
+                "Đăng nhập quá nhiều lần. Vui lòng thử lại sau.");
         return ResponseEntity.ok(PhanHoiApi.thanhCong(xacThucNoiBo(request)));
     }
 

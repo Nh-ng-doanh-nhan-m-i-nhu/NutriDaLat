@@ -111,6 +111,15 @@ class XacThucControllerTest {
     }
 
     @Test
+    void dangNhapKhachKhongChapNhanTaiKhoanNhanVien() throws Exception {
+        mockMvc.perform(post("/api/v1/khach-hang/dang-nhap")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new vn.nutridalat.backend.dto.khachhang.DangNhapTaiKhoanKhachRequest(
+                                "admin_test@nutridalat.vn", "Admin@123"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void dangNhapHopLeTraVe200VaTokenJwt() throws Exception {
         DangNhapRequest req = new DangNhapRequest("admin_test", "Admin@123");
 

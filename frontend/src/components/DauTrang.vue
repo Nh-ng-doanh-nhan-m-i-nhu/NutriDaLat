@@ -1,6 +1,6 @@
 <script setup>
 import LogoNutriDaLat from '@/components/LogoNutriDaLat.vue'
-import DangNhapAdmin from '@/views/DangNhapAdmin.vue'
+import DangNhapKhach from '@/views/DangNhapKhach.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -171,7 +171,7 @@ function dangXuat() {
             <Teleport v-if="moDangNhap && !lienKetTaiKhoan && (!laDiDong || vungDiDong)"
               :to="vungDiDong" :disabled="!laDiDong">
               <div ref="bangTaiKhoan" class="vung-dang-nhap">
-                <DangNhapAdmin :redirect="dichDangNhap" @dong="dongDangNhap" />
+                <DangNhapKhach :redirect="dichDangNhap" @dong="dongDangNhap" />
               </div>
             </Teleport>
           </div>

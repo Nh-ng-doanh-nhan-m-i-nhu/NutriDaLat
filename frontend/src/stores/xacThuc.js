@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { useTaiKhoanKhachStore } from './taiKhoanKhach'
 import { goiApi } from '@/services/apiClient'
 
 export const useXacThucStore = defineStore('xacThuc', () => {
@@ -25,23 +24,16 @@ export const useXacThucStore = defineStore('xacThuc', () => {
   async function dangNhap(tenDangNhap, matKhau) {
     dangTai.value = true
     try {
-      const res = await goiApi('/xac-thuc/dang-nhap-chung', {
+      const res = await goiApi('/xac-thuc/dang-nhap', {
         method: 'POST',
         body: JSON.stringify({ tenDangNhap, matKhau }),
       })
-      const { loai, phien } = res.duLieu
-      if (!phien?.token) throw new Error()
-      if (loai === 'KHACH_HANG' && phien.taiKhoan) {
-        useTaiKhoanKhachStore().nhanPhien(phien)
-      } else if (loai === 'NOI_BO' && Array.isArray(phien.vaiTros)) {
-        const { token: moi, ...hoSo } = phien
-        token.value = moi
-        localStorage.setItem('nutridalat_token', moi)
-        nguoiDung.value = hoSo
-      } else {
-        throw new Error()
-      }
-      return loai
+      const phien = res?.duLieu
+      if (!phien?.token || !Array.isArray(phien.vaiTros)) throw new Error('Phiên nhân viên không hợp lệ.')
+      const { token: moi, ...hoSo } = phien
+      if (typeof localStorage !== 'undefined') localStorage.setItem('nutridalat_token', moi)
+      token.value = moi
+      nguoiDung.value = hoSo
     } finally {
       dangTai.value = false
     }

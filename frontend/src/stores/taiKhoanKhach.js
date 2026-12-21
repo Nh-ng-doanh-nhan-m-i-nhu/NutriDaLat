@@ -23,6 +23,15 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
     return res?.duLieu
   }
 
+  async function dangNhap(dinhDanh, matKhau) {
+    const res = await goiApi('/khach-hang/dang-nhap', {
+      method: 'POST',
+      body: JSON.stringify({ dinhDanh, matKhau }),
+    })
+    if (!res?.duLieu?.token || !res.duLieu.taiKhoan) throw new Error('Phiên khách hàng không hợp lệ.')
+    nhanPhien(res.duLieu)
+  }
+
   function nhanPhien(phien) {
     luuToken(phien.token)
     taiKhoan.value = phien.taiKhoan
@@ -62,5 +71,5 @@ export const useTaiKhoanKhachStore = defineStore('taiKhoanKhach', () => {
     taiKhoan.value = null
   }
 
-  return { token, taiKhoan, xoaPhien, dangTai, daDangNhap, dangKy, nhanPhien, taiHoSo, capNhatHoSo, dangXuat }
+  return { token, taiKhoan, xoaPhien, dangTai, daDangNhap, dangKy, dangNhap, nhanPhien, taiHoSo, capNhatHoSo, dangXuat }
 })
