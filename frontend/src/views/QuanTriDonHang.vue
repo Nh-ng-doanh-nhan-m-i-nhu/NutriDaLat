@@ -44,7 +44,13 @@ import {
 import { useXacThucStore } from '@/stores/xacThuc'
 import { useChuyenCanhStore } from '@/stores/chuyenCanh'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
-import { layDanhSachDichVuHang } from '@/utils/hangVanChuyen'
+import {
+  layDanhSachDichVuHang,
+  laHangCuaHangXuLy,
+  layNhanHangVanChuyen,
+  layNhanTrangThaiVanDon,
+  layTenDichVuTheoMa,
+} from '@/utils/hangVanChuyen'
 import BieuPhiVanChuyenTab from '@/components/admin/BieuPhiVanChuyenTab.vue'
 import TongQuanBaoCao from '@/components/admin/TongQuanBaoCao.vue'
 import BaoCaoThongKeTab from '@/components/admin/BaoCaoThongKeTab.vue'
@@ -109,7 +115,7 @@ const danhSachMenu = computed(() => {
     { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: false },
     { ma: 'nhan-xet', ten: 'Kiểm duyệt nhận xét', icon: MessageSquare, hien: coQuyen('DANH_GIA_KIEM_DUYET') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
-    { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: coQuyen('PHI_VAN_CHUYEN_XEM') || coQuyen('PHI_VAN_CHUYEN_CAU_HINH') || coQuyen('DON_HANG_CAP_NHAT_TRANG_THAI') },
+    { ma: 'phi-van-chuyen', ten: 'Giao hàng', icon: Truck, hien: false },
     { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('KHACH_HANG_QUAN_LY')) },
     { ma: 'phan-quyen', ten: 'Vai trò & quyền', icon: ShieldCheck, hien: laAdmin && coQuyen('PHAN_QUYEN_QUAN_LY') && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('VAI_TRO_QUAN_LY')) },
     { ma: 'noi-dung', ten: 'Nội dung website', icon: FileText, hien: laAdmin || coQuyen('BANNER_QUAN_LY') || coQuyen('BAI_VIET_QUAN_LY') || coQuyen('TRANG_CHU_QUAN_LY') },
@@ -485,7 +491,8 @@ async function luuDoiHangChoDon() {
         tinhLaiPhi: tinhLaiPhiKhiDoiHang.value,
       }),
     })
-    baoThanhCong(`Đã cập nhật hãng xử lý sang ${hangChonChoDon.value}.`)
+    const hangDaChon = danhSachHangVanChuyen.value.find(h => h.maHang === hangChonChoDon.value)
+    baoThanhCong(`Đã cập nhật hãng xử lý sang ${layNhanHangVanChuyen(hangChonChoDon.value, hangDaChon?.tenHang)}.`)
     await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể đổi hãng vận chuyển cho đơn hàng'
@@ -546,7 +553,7 @@ async function dongBoTrangThaiVanDon() {
     const res = await goiApi(`/quan-tri/don-hang/${donHangChiTiet.value.id}/dong-bo-van-don`, {
       method: 'POST',
     })
-    baoThanhCong(`Trạng thái vận đơn mới nhất: ${res?.duLieu || 'Đã đồng bộ'}`)
+    baoThanhCong(`Trạng thái vận đơn mới nhất: ${res?.duLieu ? layNhanTrangThaiVanDon(res.duLieu) : 'Đã đồng bộ'}`)
     await Promise.all([xemChiTiet(donHangChiTiet.value.id), taiDanhSachDonHang()])
   } catch (err) {
     thongBaoLoi.value = err.message || 'Không thể tra cứu / đồng bộ vận đơn'
@@ -1256,10 +1263,13 @@ onMounted(async () => {
                     </div>
                   </div>
 
-                  <section v-if="(donHangChiTiet.maHangVanChuyen || 'NOI_BO') === 'NOI_BO'"
+                  <section v-if="laHangCuaHangXuLy(donHangChiTiet.maHangVanChuyen)"
                     class="p-3 rounded-3 mb-3 small" style="background-color: var(--ad-surface-subtle); border: 1px solid var(--ad-border);">
-                    <h3 class="h6 mb-2">Giao hàng và vận đơn</h3>
-                    <p class="mb-2">Bàn giao thủ công · Phí giao dựa trên biểu phí khu vực của cửa hàng.</p>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <h3 class="h6 mb-0">Giao hàng và vận đơn</h3>
+                      <span class="admin-badge admin-badge-neutral">Cửa hàng xử lý</span>
+                    </div>
+                    <p class="mb-2">Cửa hàng xử lý &amp; bàn giao thủ công · Phí giao dựa trên biểu phí khu vực của cửa hàng.</p>
                     <p v-if="donHangChiTiet.ghiNhanVanDonAt" class="mb-2">
                       {{ donHangChiTiet.tenHangTrenBienNhan }} · <strong>{{ donHangChiTiet.maVanDonTrenBienNhan }}</strong>
                     </p>
@@ -1289,20 +1299,20 @@ onMounted(async () => {
                         <Truck :size="15" class="text-success" />
                         <span>Điều phối hãng vận chuyển &amp; Vận đơn</span>
                       </strong>
-                      <span class="admin-badge admin-badge-neutral">{{ donHangChiTiet.maHangVanChuyen || 'NOI_BO' }}</span>
+                      <span class="admin-badge admin-badge-neutral">{{ layNhanHangVanChuyen(donHangChiTiet.maHangVanChuyen, donHangChiTiet.tenHangVanChuyen) }}</span>
                     </div>
                     <div class="row g-2 mb-2">
                       <div class="col-6">
-                        <strong>Hãng xử lý:</strong> {{ donHangChiTiet.tenHangVanChuyen || donHangChiTiet.maHangVanChuyen || 'NOI_BO' }}
+                        <strong>Hãng xử lý:</strong> {{ layNhanHangVanChuyen(donHangChiTiet.maHangVanChuyen, donHangChiTiet.tenHangVanChuyen) }}
                       </div>
                       <div class="col-6">
-                        <strong>Gói dịch vụ:</strong> {{ donHangChiTiet.tenDichVuVanChuyen || donHangChiTiet.maDichVuVanChuyen || 'Tiêu chuẩn' }}
+                        <strong>Gói dịch vụ:</strong> {{ donHangChiTiet.tenDichVuVanChuyen || layTenDichVuTheoMa(donHangChiTiet.maHangVanChuyen, donHangChiTiet.maDichVuVanChuyen, 'Tiêu chuẩn') }}
                       </div>
                       <div class="col-6">
                         <strong>Mã vận đơn:</strong> {{ donHangChiTiet.maVanDonDoiTac || 'Chưa tạo' }}
                       </div>
                       <div class="col-6">
-                        <strong>Trạng thái hãng:</strong> {{ donHangChiTiet.trangThaiVanDonDoiTac || 'CHUA_TAO' }}
+                        <strong>Trạng thái hãng:</strong> {{ layNhanTrangThaiVanDon(donHangChiTiet.trangThaiVanDonDoiTac) }}
                       </div>
                       <div class="col-6" v-if="donHangChiTiet.khoiLuongGram">
                         <strong>Khối lượng:</strong> {{ donHangChiTiet.khoiLuongGram }} g
@@ -1323,7 +1333,7 @@ onMounted(async () => {
                               :value="h.maHang"
                               :disabled="!h.dangBat"
                             >
-                              {{ h.tenHang }}{{ h.dangBat ? '' : ' (Đang tắt)' }}
+                              {{ layNhanHangVanChuyen(h.maHang, h.tenHang) }}{{ h.dangBat ? '' : ' (Đang tắt)' }}
                             </option>
                           </select>
                         </div>
