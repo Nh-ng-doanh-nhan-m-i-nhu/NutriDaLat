@@ -87,7 +87,7 @@ async function chonPhien(phienId, bangTay = true) {
     if (lanNay !== lanTai) return
     danhSachTinNhan.value = res?.duLieu || []
     danhDauDaDoc(phienId)
-    cuonXuongCuoi()
+    await cuonXuongCuoi()
   } catch (err) {
     thongBaoLoiChat.value = err.message || 'Lỗi khi tải lịch sử tin nhắn'
   } finally {
@@ -179,8 +179,8 @@ onBeforeUnmount(() => {
     <div class="row g-3">
       <!-- Cột trái: Danh sách phiên chat -->
       <div class="col-12 col-md-5 col-xl-4">
-        <div class="admin-card overflow-hidden h-100 d-flex flex-column" style="min-height: 580px;">
-          <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
+        <div class="admin-card overflow-hidden khung-cot-chat d-flex flex-column">
+          <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-shrink-0" style="background-color: var(--ad-bg);">
             <div class="d-flex align-items-center gap-2">
               <MessageSquare :size="16" class="text-muted" />
               <span class="fw-bold small" style="color: var(--ad-text-heading);">CUỘC TRÒ CHUYỆN</span>
@@ -222,9 +222,9 @@ onBeforeUnmount(() => {
 
       <!-- Cột phải: Khung hội thoại & Phản hồi -->
       <div class="col-12 col-md-7 col-xl-8">
-        <div class="admin-card overflow-hidden h-100 d-flex flex-column" style="min-height: 580px;">
+        <div class="admin-card overflow-hidden khung-cot-chat d-flex flex-column">
           <!-- Đầu hội thoại -->
-          <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: var(--ad-bg);">
+          <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-shrink-0" style="background-color: var(--ad-bg);">
             <div class="d-flex align-items-center gap-2" v-if="phienDuocChon">
               <div class="d-flex align-items-center gap-2">
                 <span class="status-dot status-dot-success"></span>
@@ -249,12 +249,12 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Lỗi tin nhắn nếu có -->
-          <div v-if="thongBaoLoiChat" class="alert alert-warning py-2 px-3 m-3 mb-0 small rounded-3">
+          <div v-if="thongBaoLoiChat" class="alert alert-warning py-2 px-3 m-3 mb-0 small rounded-3 flex-shrink-0">
             {{ thongBaoLoiChat }}
           </div>
 
           <!-- Nội dung tin nhắn -->
-          <div ref="hopTinNhanRef" class="khung-tin-nhan p-3 p-md-4 flex-grow-1 overflow-auto">
+          <div ref="hopTinNhanRef" class="khung-tin-nhan p-3 p-md-4 flex-grow-1">
             <div v-if="!phienDuocChon" class="h-100 d-flex flex-column align-items-center justify-content-center text-muted py-5">
               <MessageSquare :size="48" class="text-muted opacity-40 mb-3" />
               <div class="fw-semibold">Chọn một phiên chat bên trái</div>
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Ô nhập tin nhắn phản hồi của nhân viên -->
-          <div class="p-3 border-top bg-white" v-if="phienDuocChon">
+          <div class="p-3 border-top bg-white flex-shrink-0" v-if="phienDuocChon">
             <div class="d-flex align-items-center gap-2">
               <input
                 v-model="noiDungTraLoi"
@@ -343,8 +343,13 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.khung-cot-chat {
+  height: clamp(460px, calc(100vh - 280px), 640px);
+}
+
 .danh-sach-phien-chat {
-  max-height: 520px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .item-phien-chat {
@@ -384,7 +389,8 @@ onBeforeUnmount(() => {
 
 .khung-tin-nhan {
   background-color: var(--ad-bg);
-  min-height: 400px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .dong-tin-nhan {
