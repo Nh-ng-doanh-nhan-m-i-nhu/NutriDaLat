@@ -57,6 +57,7 @@ import TrangThaiThanhToanTab from '@/components/admin/TrangThaiThanhToanTab.vue'
 import KiemDuyetNhanXetTab from '@/components/admin/KiemDuyetNhanXetTab.vue'
 import QuanLyVoucherTab from '@/components/admin/QuanLyVoucherTab.vue'
 import HoTroChatAdminTab from '@/components/admin/HoTroChatAdminTab.vue'
+import QuanLyLienHeTab from '@/components/admin/QuanLyLienHeTab.vue'
 import QuanLyDanhMucSanPhamTab from '@/components/admin/QuanLyDanhMucSanPhamTab.vue'
 import NoiDungWebsiteTab from '@/components/admin/NoiDungWebsiteTab.vue'
 import QuanLyKhoSanPhamTab from '@/components/admin/QuanLyKhoSanPhamTab.vue'
@@ -111,6 +112,7 @@ const danhSachMenu = computed(() => {
     { ma: 'voucher', ten: 'Khuyến mãi', icon: Tag, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') || vaiTro.includes('QUAN_LY_KHO') },
     { ma: 'thanh-toan', ten: 'Thanh toán', icon: Package, hien: false },
     { ma: 'nhan-xet', ten: 'Kiểm duyệt nhận xét', icon: MessageSquare, hien: coQuyen('DANH_GIA_KIEM_DUYET') },
+    { ma: 'lien-he', ten: 'Liên hệ', icon: MessageSquare, hien: coQuyen('LIEN_HE_XEM') },
     { ma: 'chat', ten: 'Hỗ trợ khách hàng', icon: MessageSquare, hien: laAdmin || vaiTro.includes('NHAN_VIEN_BAN_HANG') },
 
     { ma: 'tai-khoan', ten: 'Người dùng', icon: Users, hien: laAdmin && (coQuyen('TAI_KHOAN_QUAN_LY') || coQuyen('KHACH_HANG_QUAN_LY')) },
@@ -1524,6 +1526,7 @@ onMounted(async () => {
           </section>
           <QuanLyPhanQuyenTab />
         </div>
+        <QuanLyLienHeTab v-else-if="tabHienTai === 'lien-he'" />
         <HoTroChatAdminTab v-if="coQuyenChat" v-show="tabHienTai === 'chat'"
           :dang-hien="tabHienTai === 'chat'" @chua-doc="soPhienChatChuaDoc = $event" />
       </main>
