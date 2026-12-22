@@ -42,7 +42,6 @@ import {
   ChevronDown,
 } from 'lucide-vue-next'
 import { useXacThucStore } from '@/stores/xacThuc'
-import { useChuyenCanhStore } from '@/stores/chuyenCanh'
 import { goiApi, dinhDangTienVnd } from '@/services/apiClient'
 import {
   layDanhSachDichVuHang,
@@ -67,9 +66,7 @@ import QuanLyPhanQuyenTab from '@/components/admin/QuanLyPhanQuyenTab.vue'
 const router = useRouter()
 const route = useRoute()
 const xacThucStore = useXacThucStore()
-const chuyenCanhStore = useChuyenCanhStore()
 
-const vuaChuyenVao = computed(() => chuyenCanhStore.vuaChuyenVao)
 
 const coBaoCaoTongQuan = computed(() => xacThucStore.laAdmin ||
   xacThucStore.nguoiDung?.vaiTros?.some(vaiTro => ['NHAN_VIEN_BAN_HANG', 'QUAN_LY_KHO'].includes(vaiTro)))
@@ -781,6 +778,7 @@ function layChuCaiDau(hoTen) {
 
 watch(tabHienTai, maTab => {
   moModalChiTiet.value = false
+  nextTick(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   if (maTab === 'tong-quan') {
     trangThaiLoc.value = ''
     tuKhoa.value = ''
@@ -831,9 +829,10 @@ onMounted(async () => {
         </button>
       </div>
 
-      <nav id="menu-quan-tri" class="danh-sach-menu-sidebar" :class="{ 'menu-dang-mo': moMenuDiDong }" aria-label="Điều hướng quản trị">
+      <nav id="menu-quan-tri" class="danh-sach-menu-sidebar" :class="{ 'menu-dang-mo': moMenuDiDong }"
+        aria-label="Điều hướng quản trị" tabindex="0">
         <ul class="list-unstyled mb-0 danh-sach-chuc-nang">
-          <li v-for="item in danhSachMenu" :key="item.ma">
+          <li v-for="(item, i) in danhSachMenu" :key="item.ma" :style="{ '--menu-delay': (Math.min(i, 8) * 30) + 'ms' }">
             <button type="button" class="nav-link-item" :class="{ 'active-menu': tabHienTai === item.ma }"
               :aria-label="item.ten" :aria-current="tabHienTai === item.ma ? 'page' : undefined" :title="item.ten" @click="chuyenTab(item.ma)">
               <component :is="item.icon" :size="17" class="flex-shrink-0" />
@@ -864,11 +863,8 @@ onMounted(async () => {
       </header>
 
       <!-- VÙNG NỘI DUNG NẰM DƯỚI TOPBAR -->
-      <main
-        class="vung-noi-dung-cuon flex-grow-1"
-        :class="{ 'chuyen-canh-hien-ra': vuaChuyenVao }"
-        style="--thu-tu: 2;"
-      >
+      <main class="vung-noi-dung-cuon flex-grow-1">
+        <span :key="tabHienTai" class="admin-tab-accent" aria-hidden="true"></span>
         <div v-if="tabHienTai === 'tong-quan'" class="mo-dau-quan-tri">
           <div class="mo-dau-noi-dung">
             <h1>Tổng quan</h1>
@@ -922,12 +918,12 @@ onMounted(async () => {
              ============================================================ -->
         <div v-if="tabHienTai === 'tong-quan'" class="tab-tong-quan">
           <div class="tong-quan-chi-so" aria-label="Chỉ số đơn hàng">
-            <article v-for="muc in chiSoTongQuan" :key="muc.ten" class="admin-card the-chi-so">
+            <article v-for="(muc, i) in chiSoTongQuan" :key="muc.ten" class="admin-card the-chi-so" :style="{ '--card-delay': (i * 60) + 'ms' }">
               <div class="d-flex justify-content-between align-items-center gap-2">
                 <span class="nhan-chi-so">{{ muc.ten }}</span>
                 <span class="dau-chi-so" :class="muc.mau"><component :is="muc.icon" :size="18" /></span>
               </div>
-              <strong>{{ dangTai && !danhSachDonHang.length ? '…' : muc.giaTri }}</strong>
+              <strong><span :key="muc.giaTri" class="nd-chi-so-hien-thi">{{ dangTai && !danhSachDonHang.length ? '…' : (typeof muc.giaTri === 'number' ? muc.giaTri.toLocaleString('vi-VN') : muc.giaTri) }}</span></strong>
               <small>{{ muc.moTa }}</small>
             </article>
           </div>
@@ -1901,24 +1897,6 @@ onMounted(async () => {
   to { transform: rotate(360deg); }
 }
 
-/* CHUYỂN CẢNH */
-.chuyen-canh-hien-ra {
-  animation: truotVaoSoLe 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(140ms + 75ms * var(--thu-tu, 0));
-}
-
-@keyframes truotVaoSoLe {
-  0% {
-    opacity: 0;
-    transform: translateX(65px);
-    filter: blur(7px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-    filter: blur(0);
-  }
-}
 
 .tab-don-hang { min-width:0; }
 .don-dang-chon > td { background:var(--ad-primary-subtle); }
@@ -1929,19 +1907,10 @@ onMounted(async () => {
   .admin-card:hover { box-shadow:0 5px 20px #244f3814; }
 }
 @keyframes mo-chi-tiet { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .tab-tong-quan > * { animation: hien-khoi-quan-tri .4s ease-out both; }
-  .tab-tong-quan > :nth-child(2) { animation-delay: 60ms; }
-  .tab-tong-quan > :nth-child(3) { animation-delay: 120ms; }
-}
 
-@keyframes hien-khoi-quan-tri {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .chuyen-canh-hien-ra, .spin-anim { animation: none; }
+  .spin-anim { animation: none; }
 }
 
 
@@ -2019,4 +1988,191 @@ onMounted(async () => {
 
 .dau-hieu-quan-tri { --rong-logo: 40px; }
 .logo-phieu-in { margin: 9.5px; }
+/* Surfaces and light movement stay inside the administration shell. */
+.bo-cuc-quan-tri {
+  background: radial-gradient(ellipse at 80% 5%, #d2a76c26, transparent 42%),
+    radial-gradient(ellipse at 25% 35%, #a6bd9a29, transparent 50%), var(--ad-bg);
+}
+.cot-sidebar-quan-tri {
+  background: linear-gradient(175deg, #183d2e, var(--ad-sidebar-bg) 72%);
+}
+.thanh-dieu-huong-sidebar {
+  background: #193b2e;
+  border-inline-end: 1px solid #d1dec31e;
+}
+.nav-link-item { border-radius: 11px; }
+.nav-link-item.active-menu {
+  background: #d6e5cd29;
+  box-shadow: inset 0 0 0 1px #d7ead62b;
+}
+.mo-dau-quan-tri {
+  background: radial-gradient(ellipse at 100% 0%, #af835c91, transparent 58%),
+    linear-gradient(120deg, #194536, #326147 90%);
+  border: 1px solid #e9e8d433;
+  box-shadow: 0 10px 28px #1b473420;
+  border-radius: 24px;
+}
+.mo-dau-quan-tri .viec-can-lam { border-radius: 16px; background: #ffffff15; }
+.tab-tong-quan .the-chi-so, .tab-tong-quan :deep(.bao-cao-nhanh), .tab-thong-ke :deep(.admin-kpi-card) {
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: 19px;
+  box-shadow: 0 4px 22px #2549380c;
+}
+@supports (backdrop-filter: blur(10px)) {
+  .thanh-dieu-huong-sidebar { background-color: #193b2eea; backdrop-filter: blur(8px); }
+  .tab-tong-quan .the-chi-so, .tab-tong-quan :deep(.bao-cao-nhanh), .tab-thong-ke :deep(.admin-kpi-card) {
+    backdrop-filter: blur(8px);
+  }
+}
+@media (min-width: 992px) {
+  .thanh-dieu-huong-sidebar { border-radius: 0 19px 19px 0; }
+  .thanh-dieu-huong-sidebar.thu-gon { width: 78px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thanh-dieu-huong-sidebar { transition: width .24s ease, padding .24s ease; }
+  .nav-link-item { transition: background .18s ease, box-shadow .18s ease; }
+  .the-chi-so { transition: transform .18s ease, box-shadow .18s ease; }
+  .the-chi-so:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #244f3822; }
+
+}
+@media (prefers-reduced-motion: reduce) {
+  .bo-cuc-quan-tri, .bo-cuc-quan-tri * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* Retain native scrolling and show a subtle thumb when the menu overflows. */
+:global(html:has(.bo-cuc-quan-tri)) {
+  scrollbar-width: thin;
+  scrollbar-color: #789783 transparent;
+}
+.danh-sach-menu-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #a6beaa #183d2e;
+}
+.danh-sach-menu-sidebar::-webkit-scrollbar { width: 7px; height: 7px; }
+.danh-sach-menu-sidebar::-webkit-scrollbar-track { background: #183d2e; }
+.danh-sach-menu-sidebar::-webkit-scrollbar-thumb { background: #a6beaa; border-radius: 8px; }
+.danh-sach-menu-sidebar:focus-visible { outline: 2px solid #ad8548; outline-offset: -2px; }
+.danh-sach-menu-sidebar .nav-link-item:focus-visible { outline-offset: -3px; }
+@media (min-width: 992px) {
+  .danh-sach-menu-sidebar { scrollbar-gutter: stable; }
+}
+
+.vung-noi-dung-cuon { position: relative; isolation: isolate; }
+.admin-tab-accent {
+  position: absolute;
+  top: -.55rem;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #97b29388, transparent 70%);
+  pointer-events: none;
+}
+.nav-link-item { position: relative; isolation: isolate; }
+.nav-link-item.active-menu { background: transparent; box-shadow: none; }
+.nav-link-item.active-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 11px;
+  background: #d6e5cd29;
+  box-shadow: inset 0 0 0 1px #d7ead62b;
+}
+.ten-menu { overflow: hidden; white-space: nowrap; max-inline-size: 210px; }
+@media (min-width: 992px) {
+  .thu-gon .ten-menu { display: block; max-inline-size: 0; opacity: 0; transform: translateX(-6px); }
+  .thu-gon .nav-link-item { gap: 0; }
+}
+.tab-tong-quan .the-chi-so, .tab-thong-ke :deep(.admin-kpi-card) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tab-tong-quan .the-chi-so::after, .tab-thong-ke :deep(.admin-kpi-card::after) {
+  content: '';
+  pointer-events: none;
+  z-index: -1;
+  position: absolute;
+  width: 92px;
+  height: 52px;
+  top: -20px;
+  right: -12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #85ba842f, transparent 72%);
+}
+.bo-cuc-quan-tri :deep(.nd-chi-so-hien-thi) {
+  display: inline-block;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.bo-cuc-quan-tri :deep(.nd-chi-so-hien-thi::after) {
+  content: '';
+  position: absolute;
+  bottom: -.15em;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #85bd8b88, #cdac7033, transparent);
+  transform: scaleX(1);
+  transform-origin: left;
+  pointer-events: none;
+  opacity: .45;
+}
+@supports (backdrop-filter: blur(8px)) {
+  :global(:root:not([data-theme="dark"])) .bo-cuc-quan-tri .the-chi-so,
+  :global(:root:not([data-theme="dark"])) .bo-cuc-quan-tri :deep(.bao-cao-nhanh),
+  :global(:root:not([data-theme="dark"])) .bo-cuc-quan-tri :deep(.admin-kpi-card) { background-color: #fffffff0; }
+  :global([data-theme="dark"]) .bo-cuc-quan-tri .the-chi-so,
+  :global([data-theme="dark"]) .bo-cuc-quan-tri :deep(.bao-cao-nhanh),
+  :global([data-theme="dark"]) .bo-cuc-quan-tri :deep(.admin-kpi-card) { background-color: #1b2f25ed; }
+}
+@keyframes admin-decor-enter {
+  from { opacity: 0; transform: translateX(-8px); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes admin-card-glow {
+  from { opacity: 0; transform: translateY(7px); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes admin-menu-trace {
+  from { opacity: .7; transform: translateX(-4px); }
+  to { opacity: 0; transform: none; }
+}
+@keyframes admin-metric-accent {
+  from { transform: scaleX(var(--metric-start, 0)); opacity: .8; }
+  to { transform: scaleX(1); opacity: .45; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ten-menu { transition: max-inline-size .22s ease, opacity .16s ease, transform .22s ease; }
+  .nav-link-item.active-menu::before { animation: admin-decor-enter .24s ease-out both; }
+
+  .danh-sach-chuc-nang li .nav-link-item { transition-delay: 0ms; }
+  .danh-sach-chuc-nang li .nav-link-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 11px;
+    pointer-events: none;
+    border: 1px solid #cce4c61a;
+    animation: admin-menu-trace .25s ease-out var(--menu-delay) both;
+  }
+  .admin-tab-accent { animation: admin-decor-enter .28s ease-out both; }
+  .tab-tong-quan .the-chi-so::after, .tab-thong-ke :deep(.admin-kpi-card::after) {
+    animation: admin-card-glow .45s ease-out var(--card-delay, 0ms) both;
+  }
+  .bo-cuc-quan-tri :deep(.nd-chi-so-hien-thi::after) { animation: admin-metric-accent .8s cubic-bezier(.2,.65,.2,1) both; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bo-cuc-quan-tri { background: var(--ad-bg); }
+  .thanh-dieu-huong-sidebar { background: var(--ad-sidebar-bg); backdrop-filter: none; }
+  .bo-cuc-quan-tri .the-chi-so, .bo-cuc-quan-tri :deep(.bao-cao-nhanh),
+  .bo-cuc-quan-tri :deep(.admin-kpi-card) { background: var(--ad-surface) !important; backdrop-filter: none; }
+  .tab-tong-quan .the-chi-so::after, .tab-thong-ke :deep(.admin-kpi-card::after) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bo-cuc-quan-tri, .bo-cuc-quan-tri :deep(*), .bo-cuc-quan-tri :deep(*::before), .bo-cuc-quan-tri :deep(*::after) {
+    transition: none !important; animation: none !important;
+  }
+}
 </style>
